@@ -24,7 +24,7 @@ const meta = (over = {}) => ({
   title: '放弃训练集原料',
   description: '不现实。',
   status: 'draft',
-  generated: { by: 'dsh-scribe/0.9.3', at: '2026-12-07T11:00:00Z' },
+  generated: { by: 'dsh-cobweb/0.9.3', at: '2026-12-07T11:00:00Z' },
   ...over,
 })
 const BODY = '训练集原料这个目标不现实，不要了。\n'

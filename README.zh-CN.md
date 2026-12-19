@@ -4,543 +4,270 @@
 </p>
 
 <p align="center">
-  <img src="icon.svg" width="72" height="72" alt="dsh-scribe">
+  <img src="icon.svg" width="72" height="72" alt="dsh-cobweb">
 </p>
 
-<h1 align="center">dsh-scribe</h1>
+<h1 align="center">dsh-cobweb</h1>
 
 <p align="center">
-  会话与文档 → <strong>OKF 知识包</strong><br>
-  <sub>DeepSeek Harness 插件 · 逐字引文 · 只增不删的历史 · 面板、仪表盘、树视图</sub>
+  理论、案例、项目决策 → <strong>一张派生网络</strong><br>
+  <sub>DeepSeek Harness 插件 · 项目优先记忆 · 只读案例与理论 · 4 个工具 · 原生五页面板</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lime634/dsh-scribe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Lime634/dsh-scribe/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <a href="https://github.com/Lime634/dsh-scribe/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Lime634/dsh-scribe?style=flat-square"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/Lime634/dsh-scribe?style=flat-square"></a>
+  <a href="https://github.com/Lime634/dsh-cobweb/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Lime634/dsh-cobweb/ci.yml?branch=main&style=flat-square&label=CI"></a>
+  <a href="https://github.com/Lime634/dsh-cobweb/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Lime634/dsh-cobweb?style=flat-square"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/Lime634/dsh-cobweb?style=flat-square"></a>
   <a href="package.json"><img alt="Node >= 20" src="https://img.shields.io/badge/node-%E2%89%A520-339933?style=flat-square"></a>
   <a href="https://www.deepseek.com/harness/"><img alt="DeepSeek Harness plugin" src="https://img.shields.io/badge/DeepSeek%20Harness-plugin-4b6bfb?style=flat-square"></a>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dashboard-dark.png">
-    <img src="docs/assets/dashboard-light.png" width="100%" alt="dsh-scribe 仪表盘：知识包构成、项目状态、本会话产出与影响记录">
-  </picture>
-</p>
+dsh-cobweb 是 DeepSeek Harness（DSH）的**项目优先记忆**插件。项目根下的 `<项目根>/cobweb/` 是 OKF v0.3 扩展，由维护项目的 agent 在改工程时读取和维护。围绕它，插件还维护本地 OKF 知识库（理论包）、只读案例语料和用户级笔记，并用**声明数据 + 派生视图**把三者连起来：
 
-<p align="center"><sub><code>/okf/dash</code> 仪表盘：知识包构成、项目、本会话产出、影响记录。</sub></p>
+- **理论**（`~/okf-lib/packs/`，只读）：按内容摘要固定版本的 OKF 概念包。
+- **案例**（`~/okf-lib/cases/`，只读）：包内旧案例 + 新式 OKF 案例包格式，配有逐字引文的 `annotations` 侧车。
+- **项目**（`<项目根>/cobweb/`，可写）：七类概念、结构化 `Decision` 字段、锚点、`basis.json`，以及引用理论与案例的 `influences`。
 
-dsh-scribe 是 DeepSeek Harness（DSH）的插件。它读取会话事件或文档文件，抽取断言，逐条核对断言与原文中的连续引文，再与既有知识包判重，最后写出带 YAML frontmatter 的 Markdown 概念文件。产物是一个 OKF 知识包：编辑器可直接读，词面索引（以及可选的语义索引）可检索，DSH agent 可通过命令与 13 个工具查询；同一份数据还渲染成侧边栏面板、独立仪表盘和自包含树视图。
+这张网不是另一份图存储。边由声明（`influences`、`implements`、`superseded_by`、`anchors`、相同 `question_key`）和用户级 overlay 笔记派生；不自动排名，没有记录证据时不说“更好”。
+
+> **0.3.0 已发布到 GitHub（tag [`v0.3.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0)）。** npm 包 `@lime634/dsh-cobweb@0.3.0` 尚未发布（发布需要 2FA 动态码，稍后补）；旧名 [`@lime634/dsh-scribe@0.2.1`](https://www.npmjs.com/package/@lime634/dsh-scribe) 仍是 npm 上一版。安装见[安装](#安装)。
+
+## 曾用名 dsh-scribe
+
+2026-12-19，项目由 `dsh-scribe` 全量更名为 `dsh-cobweb`。更名前被放弃的旧 `dsh-cobweb` 原型已移至 `dsh-cobweb-old-20261219`，不在本代码库中。为兼容仍依赖旧名的会话/客户端，保留一版旧名入口：
+
+| 表面 | 0.3.0 |
+|---|---|
+| 包 | `@lime634/dsh-cobweb`（本次发布）；npm 旧名 `@lime634/dsh-scribe` |
+| 命令 | `/cobweb` 为主；`/scribe` 保留一版，指向同一 handler |
+| 工具 | `cobweb_find`、`cobweb_show`、`cobweb_write`、`cobweb_check`；`scribe_ask` / `scribe_show` 保留一版别名 |
+| 状态目录 | `~/.local/state/dsh-cobweb`（旧 `dsh-scribe` 只作回退读取） |
+| 环境变量 | `DSH_COBWEB_*` 为主；旧 `DSH_SCRIBE_*` 只作回退读取 |
+| 生成署名 | `dsh-cobweb/<版本>` |
+| HTTP 头 | `x-scribe: 1` 保留；提示词段 id `scribe:library`、`scribe:library-map` 保留 |
+| 已移除 | `/scribe run`、`scribe_list`、`scribe_lint`、`scribe_case`、`scribe_build`、`scribe_fill` 与 6 个验收工具不再注册 |
+
+`/blueprint` 只保留 `lint`。完整 0.3.0 变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 目录
 
-- [入口](#入口)
 - [功能](#功能)
-- [流水线](#流水线)
-- [知识包结构](#知识包结构)
-- [会话蒸馏](#会话蒸馏)
-- [文档抽取](#文档抽取)
-- [检索](#检索)
-- [侧边栏面板](#侧边栏面板)
-- [仪表盘](#仪表盘)
-- [树视图](#树视图)
-- [蓝图层](#蓝图层)
+- [三类对象如何协同](#三类对象如何协同)
+- [项目知识网](#项目知识网)
+- [案例](#案例)
+- [理论](#理论)
+- [检索与模型工具](#检索与模型工具)
+- [面板](#面板)
 - [命令](#命令)
-- [Agent 工具](#agent-工具)
-- [配置](#配置)
-- [宿主接线](#宿主接线)
+- [HTTP 接口](#http-接口)
 - [安装](#安装)
-- [开发](#开发)
+- [配置与状态](#配置与状态)
+- [验证现状](#验证现状)
 - [边界](#边界)
-- [License](#license)
-
-## 入口
-
-| 入口 | 形式 | 覆盖 |
-|---|---|---|
-| 命令 | `/scribe …` | 蒸馏、抽取、检索、体检、状态、树渲染、确认、库管理 |
-| 命令 | `/blueprint …` | 案例校验、蓝图构建与填料、策划、验收、签字、项目流程 |
-| Agent 工具 | 13 个 `scribe_*` | 同样的操作，参数为 JSON，输出为结构化对象 |
-| 侧边栏面板 | 知识库面板 | 概览、项目、检索、源 |
-| 浏览器页面 | `/okf/dash`、`/okf/viz/<key>`、`/okf/sample` | 仪表盘、单包树视图、随包示例 |
-| 命令行 | `node tools/ask.mjs`、`node tools/blueprint/*.mjs` | 零模型检索、确定性的蓝图步骤 |
+- [文档](#文档)
+- [许可](#许可)
 
 ## 功能
 
-- **会话蒸馏。** 读取结构化会话事件，跳过不能当证据的材料，把其余部分切成有 token 上限的段，让模型给出带引文的断言。每个会话有一个游标记录最后处理的序号，重复运行只处理新消息。
-- **文档抽取。** 读取 `md`、`txt`、URL 抓取的 HTML、`docx`、`pptx`，以及经 `pdftotext` 转换的 `pdf`；按标题切段，走同一条抽取与校验路径。内容哈希保证同一份文档不被重复抽取。
-- **逐字闸门。** 只有归一化（去掉标点与空白）后仍是原文连续子串的引文才被接受；用省略号拼接的引文一律拒绝。断言对引文的覆盖率、自足性和确定性另有检查。
-- **只增不删的概念历史。** 概念以 `status: draft` 写入；只存在 `add`、`retire`、`no-op` 三种操作。被弃用的概念保留正文，改为 `status: deprecated`，可写 `superseded_by`，变更追加到 `log.md`；正文不会被原地改写。
-- **可交付性闸门。** 断言的出处必须是公开 URL、随包交付的文件，或具名证言（`human:<id>`）。读者打不开的路径会被逐条丢弃；显式要求时复制进 `assets/`。
-- **判重。** 同一次运行内的断言按 token Jaccard（0.75）去重；模型对最接近的既有概念做关系判定；随后对整包做一次机械比对（Jaccard 0.9），近似重复降级为 `no-op`。
-- **检索。** 命令、命令行、面板、评测共用同一份词面实现（IDF 加权、查询覆盖率、长度归一化）。可选的语义层（`Xenova/bge-small-zh-v1.5`，经 `@huggingface/transformers`）用倒数排名融合合并。
-- **面板。** 四个视图：概览（计数、蒸馏预览与运行、体检、召回开关）、项目（推进、策划、报告、验收、导出、删除）、检索、源（收起产出、采用、启用停用、从目录或 git 地址添加）。
-- **仪表盘与树视图。** 两者都是由同一份知识包数据渲染的自包含 HTML 页面；树视图内联 JavaScript 与 CSS，不依赖 CDN。
-- **蓝图层。** 案例按四张表校验；同族案例机械合并成蓝图骨架；槽从包内概念找填料；策划、执行报告与验收把蓝图推进成带闸门的项目。
-- **额度账本。** 每次模型调用按天、按次计入账本；面板在运行前给出估算，可临时放宽本次或当天的上限，放宽记录写在库的状态目录而不是插件配置里。
-- **并发控制。** 进程内队列加文件租约（`O_EXCL` + 过期时间），同一个包目录的写者串行。
-- **影响记录。** 召回注入、带命中的翻库、被打开的概念、蒸馏产出，都按会话追加到 `<库>/.state`，作为本机记录。
+- **项目网。** `<项目根>/cobweb/` 记录项目是什么、怎么搭起来、有哪些契约和做法、什么不能破，以及*为什么*做某个决定。agent 通过 4 个 `cobweb_*` 工具读写。
+- **每轮项目地图。** 提示词段只注入项目网入口和概念标题（默认约 200 token），不注入正文。项目有标记但还没有项目网时，只给一句建网提示。
+- **只读案例。** 包内 12 个旧案例之外，新增 `<库>/cases/<id>/` 的 OKF 案例包格式（`assets/src/` 下是快照源文件、锚点指向源文件、`case.md` 带结构化决定）。`annotations.json` 提供推断的 `question_key`、锚点与备选，附逐字引文；它不覆盖案例，也不改信任层。
+- **带摘要的理论。** 本地 OKF 包保留概念、出处与信任层。决定按实际用过的理论版本（`pack@digest`）固定；版本过期或缺失会显示出来，不静默改写历史决定。
+- **一套词面检索。** 项目概念、案例决定/锚点、理论节点共用同一实现，分三桶返回。`cobweb_find` 给命中卡片，`cobweb_show` 按切片打开。
+- **原生面板。** 右侧面板五页——项目（橙/可写）、案例（绿/只读）、理论（蓝/只读）、检索、关系；有当前项目时直接落在项目页。
+- **不做验收、不自动下判断。** 没有报告、门、签字、评分卡或项目流程。`cobweb_check` 只校结构，不校真假；没有功能会自动挑“最佳选项”或把案例排名成“更好”。
 
-## 流水线
+## 三类对象如何协同
+
+| 对象 | 存在哪里 | 谁写 | 身份 |
+|---|---|---|---|
+| 理论 | `<库>/packs/**`（OKF） | 库入库与人确认；项目网络只读 | `theory:<pack>@sha256:<digest>/<rel>` |
+| 案例 | `<库>/packs/*/cases/*.md`（旧）或 `<库>/cases/<id>/`（新） | 对 agent 只读；人用 `/cobweb case freeze\|add` 冻结/登记 | `case:c-<10hex>`，另有 `#dN` / `#aN` 锚点 |
+| 项目 | `<项目根>/cobweb/` | `cobweb_write` 与 `/cobweb project …`；`basis.json` 存 pin | `project:p-<uuid>`，锚点 `#aN` |
+
+**声明链接。** 项目 `Decision` 带 `question_key`、`options`、`choice`、`why`、`influences[]`，可选 `alternatives`、`outcome`、`review`、`decided_at`。每条影响写明节点（`theory:` / `case:` / 项目概念）、角色（`decisive` / `constraint` / `option` / `framing` / `post_hoc`）、作用与证据；`decisive` 还必须给反事实与证据。锚点（`at: path#Lx-Ly` 或符号）把概念/决定绑到真实代码或文档，`implements` 把概念连到锚点。
+
+**什么算影响。** 只有 `influences` 算。`refs` 引用、搜索命中、打开页面都不算。`activity.jsonl` 只记读过/搜过什么；overlay 笔记与边在用户状态目录，绝不写进项目、证据或 `basis.json`。
+
+**网络派生什么。** 关系页与 `/okf/net/graph` 围绕根（当前项目、案例、理论或包）构建 1–4 层 ego 视图。边分为证据（`influences`、`implements`、`superseded_by`）、引用/导航、推断、个人 overlay。`same_question` 边只在打开引用/导航边时计算；没有持久图索引、全局力导向图，本版也不画 `derived_from` 边。
+
+**一轮典型循环。** 改架构前，agent 先搜（`cobweb_find`）、打开相关决定和案例（`cobweb_show`）、查约束。做选择时写一条 `Decision`：问题键、实际考虑过的选项、选择，以及约束或框定它的理论/案例/项目节点——不知道的字段留空。做完后更新受影响的概念与锚点。人可以据此冻结一个新案例并加入库。
+
+## 项目知识网
+
+`<项目根>/cobweb/` 是 OKF v0.3 扩展（`okf_version: "0.3"`、`cobweb_version: "0.1"`），有七类概念：
+
+| 类型 | 回答什么 |
+|---|---|
+| `Overview` | 这个项目是什么，从哪里开始？ |
+| `Architecture` | 主要部分是什么，怎么组合？ |
+| `Element` | 某个具体组件、目录或数据对象是什么？ |
+| `Interface` | 某部分对外提供或消费什么契约？ |
+| `Procedure` | 某类重复任务怎么做？ |
+| `Constraint` | 什么不能破，为什么？ |
+| `Decision` | 选了什么、还考虑过什么、受什么影响？ |
+
+概念都有 `type`、`title`、`description`、`generated: { by, at }`，可选 `paths`、`refs`、`sources`、`tags`、`status`、`verified`、`anchors`。`paths` 必须存在于项目内；`refs` 可指向库内包、理论/案例/项目节点或 URL。写入会重建根与目录 `index.md` 并追加 `log.md`；`cobweb_write` 先校验路径、锚点、引用、Decision 字段与 `influences`，校验失败零落盘。
+
+`cobweb/basis.json` 是唯一保留的非概念文件：项目身份、名称、理论 pin 与可选公开字段。没有 git 仓库和公开链接时，身份用随机 `project_id` 加内容摘要；`git`、`public` 为 null。项目可登记到用户状态、绑定会话，并用 `/cobweb project init|status|list|use` 查看与切换。
+
+写入按项目串行、读回合并，乐观锁 `if_match` 拒绝过期更新（`E_CONFLICT`）。`Decision` 是 append-only：`cobweb_write` 拒绝删除或改类型；更正应新建决定，并把旧决定标 `deprecated` + `superseded_by`。原地改写旧决定只给 `W_DECISION_CHANGED`，可能留下正文与字段矛盾。`if_match`、`E_CONFLICT` 与 `decisive` 字段校验有效；但工具只校形状，不校真假。
+
+## 案例
+
+两代只读案例并存：
+
+- **旧案例**原样留在 `<库>/packs/*/cases/*.md`（12 个；4 个共 6 条决定，ui-design 8 个 0 决定）。ID 由 `legacy:<pack>/<rel>` 推导。
+- **新式案例包**在 `<库>/cases/<id>/`，含 `index.md`、`case.md`、`assets/src/**`。`case.md` 有 `case_id`、frontmatter 决定、失败、checks、锚点、`sources` 与 `snapshot`（复制的文件 + 指纹）。锚点指向复制后的源文件，库移动后证据仍在。
+
+`<库>/cases/annotations.json` 是旧 12 案例的推断侧车：35 条 `question_key`、40 个锚点、6 条决定的 options/alternatives，每条都有逐字引文与 `inferred: true`。它不进声明证据、`basis.json` 或信任层；面板把声明与推断分栏显示。
+
+人用以下命令创建案例：
 
 ```text
-会话事件 ─┐
-          ├─ 过滤 ─ 切段 ─ 抽取 ─ 引文闸门 ─ 可交付性闸门 ─ 判重
-文档/URL ─┘                                    │
-                                               ├─ 关系判定（包里已有概念时调用模型）
-                                               ├─ add / retire / no-op
-                                               ├─ 原子写入概念文件
-                                               ├─ 重建 index.md 与各目录索引
-                                               ├─ 追加 log.md
-                                               └─ 提交游标（只在写盘之后）
+/cobweb case freeze <源> [--case 草稿.md] [--id c-…] [--linked] [--source-url <url>] [--include <相对路径>]…
+/cobweb case add <外部目录> [--case 文件]
+/cobweb case list
+/cobweb case check
 ```
 
-## 知识包结构
+`freeze` 把锚点/source 目标复制进 `assets/src/`、改写路径、计算快照指纹、写 `status: draft`、删旧 `verified`，先在临时目录组装并校验，通过后再 rename 就位。`--linked` 不复制：锚点必须全为 URL，草稿须自带非 local source。`add` 只把已建好的外部案例目录登记到用户状态。`list`、`check` 只读。`case new`（从零起草）与批量导入未实现。
 
-库是目录树，包是树里的一个 OKF bundle。
+## 理论
 
-```text
-<库>/
-├── packs/<slug>/            启用；唯一被检索扫描的目录
-├── disabled/<slug>/         停用；物理上不在扫描路径
-├── downloads/<slug>/        从目录下载、尚未采用
-├── local/<工作区>/          会话蒸馏的产出，每个工作区一个包
-├── runs/<slug>/             由蓝图产生的项目目录
-├── notes/                   笔记投影（Markdown 笔记 + INDEX.md）
-├── .state/                  manifest、锁、额度放宽、影响记录、回收站
-├── trash/                   被删除的下载与项目
-└── LIBRARY.md               给人看的库目录
-```
+理论是本地 OKF 知识库（默认 `~/okf-lib`，支持多库）：`packs/` 下每个包有概念、各级 `index.md`、`log.md`、`sources`、`generated` 与可选的人确认 `verified`。入库概念从 `draft` 开始，只有人确认才升为 `stable`；信任层由当前确认记录推导。检索是词面的，与项目网共用；安装 `@huggingface/transformers` 时可融合可选的语义层。
 
-启用与停用是目录移动，不是布尔位。扫描范围只有 `<库>/packs/`；检索、体检、包列表都只读这个目录。
+决定按 `pack@sha256:<digest>/<rel>` 固定理论节点。包变化不会改写旧决定；面板与 `check` 会报版本过期或缺失，`cobweb_show` 仍显示当前正文并注明固定版本已变。蓝图不再作为知识层：3 份已有蓝图只读保留，不进图、不进检索桶、不进 `basis`，`/blueprint` 只保留 `lint`。
 
-包内部：
+## 检索与模型工具
 
-```text
-<包>/
-├── index.md                 包索引，每次写入后重建
-├── log.md                   只追加的变更日志
-├── preferences/  constraints/  decisions/  procedures/  facts/
-├── cases/                   案例文件（蓝图层）
-├── blueprints/              蓝图文件（蓝图层）
-├── assets/                  按需复制进包的文件
-└── project.json、plan.json、report.json、PLAN.md …   （位于 runs/<slug>/）
-```
+注册给模型的有 4 个工具，另保留 2 个一版别名。都接受可选 `library`；`cobweb_*` 接受可选 `root`。未知参数报 `E_ARGS`；不能传 `generated`、`verified`、`at`。工具不调模型、不弹确认框、不写签字。
 
-### 概念文件
-
-```yaml
----
-type: Procedure
-title: 用临时库跑 lint
-description: 没有现成库时先建临时包，再跑体检。
-status: stable
-sources:
-  - id: s1
-    resource: https://example.org/spec
-generated:
-  by: dsh-scribe/0.2.1
-  at: 2026-12-10T12:00:00.000Z
-verified:
-  - by: human:owner
-    at: 2026-12-10T12:30:00.000Z
-prior: likely
----
-先建临时包，跑体检，保留结果。[^s1]
-
-[^s1]: https://example.org/spec
-```
-
-| 字段 | 取值 / 含义 |
+| 工具 | 用途 |
 |---|---|
-| `type` | `Preference`、`Constraint`、`Decision`、`Procedure`、`Fact` |
-| `title` | 至多 40 字；转为文件名后作为概念 id |
-| `description` | 至多 120 字，优先在标点处截断 |
-| `status` | `draft`、`stable`、`deprecated` |
-| `sources[]` | `id`、`resource`，可选 `title` / `author` |
-| `generated` | `by`（生产者标识）与 `at`（RFC 3339 时间） |
-| `verified[]` | `by`（`human:<id>` 或 `ai:<id>`）与 `at`；时间必须不早于 `generated.at` |
-| `superseded_by` | 指向替代概念的包内绝对路径（仅 deprecated 概念） |
-| `prior` | `likely`（模型大概率已知的参考资料）、`unlikely`（本项目实测或具名证言）、`unknown` |
-| `stale_after` | 可选的 RFC 3339 时间 |
+| `cobweb_find` | 搜项目、案例、理论三桶；返回命中卡片（标题、ref、信任、版本、命中方式、锚点），不返正文。`scope` = `all`（默认）/`project`/`case`/`theory`；过滤 `family`、`question_key`、`kind`；`include_inferred`；`top` 每桶默认 10、上限 30。空 `query` 只在有收窄过滤或 scope 时列清单。 |
+| `cobweb_show` | 打开一个节点或切片：项目概念、项目锚点、案例概览/failures/checks、案例决定 `#dN`、案例锚点 `#aN`、理论节点。`section` 可给标题或 `L<a>-L<b>`；`max_chars` 默认 2000（200–8000）。返回声明边、警告和明确的截断提示。 |
+| `cobweb_write` | 新建/更新/移除项目概念；校验字段、维护索引/日志/`basis.json`，返回写后结构检查。省略字段保留、`[]` 清空、`null` 拒绝。`if_match` 提供乐观并发。 |
+| `cobweb_check` | 只读结构检查，`scope` 为 `project`（默认）/`case`/`all`，并给数据就绪度计数与缺口。`ok: true` 只表示本 scope 无 `FAIL`，不表示内容为真或有价值。 |
+| `scribe_ask` | 一版别名：只查案例+理论的 `cobweb_find`。 |
+| `scribe_show` | 一版别名：`cobweb_show`，另兼容旧 `{slug, file}` 形式。 |
 
-信任层是推导出来的，不落盘：当前 `verified[]` 中有 `human:` 记录为 `human-reviewed`；只有机器签名为 `machine-confirmed`；其余为 `unverified`。
+`cobweb_find`/`cobweb_show` 记用户级 `activity`（查阅/搜索，不是影响）；`cobweb_check` 不写。`find` 与 `/cobweb ask` 共用 IDF/覆盖打分，按标题、标签、描述、正文加权；不跨桶排名，也不判断内容。
 
-## 会话蒸馏
+插件注册唯一随包 skill `cobweb`，覆盖项目网格式、决定规则、4 个工具、OKF 出处规则与明确不做的事。
 
-### 输入与游标
+## 面板
 
-会话事件按序号排好。每个会话一个游标记录最后一次提交的序号，只有其后的新事件参与处理。游标在写盘成功后前移，一次只推进一个段，因此中断后从最后提交的段继续，而不是从旧游标重来。
+原生面板是单个手写浏览器模块（无构建步骤）。它注册右侧标签页、全宽会话视图与输入框 chip；不再内嵌 `/okf/dash`，也不再是旧三栏库面板。
 
-切段前先过滤：
+- **项目（橙/可写）**：项目头、决定时间线（options/choice/why、influences、alternatives、outcome、review；未记录显示“未记录”）、方法与锚点、声明依据 vs 查阅依据、数据就绪度、健康/漂移警告、最近活动，以及可复制的“评估并更新”提示词。提示词不自动调模型、不生成评分。
+- **案例（绿/只读）**：列表与筛选、概览、决定、失败、checks、锚点切片、同问题/相邻问题分组、声明 vs 推断 `question_key`、overlay 笔记与跳转关系页。
+- **理论（蓝/只读）**：包、概念索引、role 计数、详情（正文/出处/信任/`pack@digest`、哪些决定以什么角色采纳、旧 digest 提示、overlay 笔记），以及库管理（状态/动作/体检/检索评测/目录/下载/召回/切库，走 `/okf/lib/*`）。
+- **检索**：一次查询三桶，支持范围与过滤；同 `question_key` 分组并排；不显示 score；显示命中方式、锚点、信任、版本；空结果与 OOV 给下一步。
+- **关系**：`/okf/net/graph` 的 ego 派生视图，深度 1–4，证据/引用·导航/推断/个人边开关（默认只开证据），可展开锚点与案例决定，分层列表 + SVG + 边清单（键盘/读屏可用），节点/边详情（证据、作者、时间、路径），overlay 加删边。`aligns_with` 必须带证据，`related` 可个人。限制：80 节点/160 边，无全局力导向、无时间线回放；`role`/`question_key` 服务端与检索页有过滤，关系页 UI 未放控件。
 
-- 工具输出默认丢弃，只有被标记为错误、或开头 200 字符像错误的才保留；保留下来的工具输出最多 2 000 字符。
-- 助手消息截断到 400 字符。
-- 段前附带 `contextTurns`（默认 2）轮上下文，只用于消解指代，不产出断言；其总长度上限为 800 估计 token。
-
-### 切段
-
-切段同时用汉字字数与英文词数估计 token，取较大值，按 `maxInputTokens`（默认 4 000）的 90% 做预算。整轮不切开，除非单轮就超预算，此时截断该轮并标记。段带序号区间，支撑按段提交与断点续跑。
-
-### 抽取
-
-一次模型调用收到段内容、上下文轮次、包标题与包内文件清单，返回 `{"claims": [...]}` 形式的 JSON。每段允许一次修复重试；输出宽松解析（容忍代码围栏与前后说明文字）。
-
-每条断言包含：
-
-| 字段 | 含义 |
-|---|---|
-| `kind` | `preference`、`constraint`、`decision`、`procedure`、`fact` |
-| `title` | 至多 40 字 |
-| `statement` | 至多 400 字；方括号表示从上下文补入的内容 |
-| `quote` | 至多 800 字；必须是原文的连续子串 |
-| `speaker` | `user`、`assistant`、`document` |
-| `certainty` | `certain`、`hedged` |
-| `scope` | `knowledge`（写入包）、`instruction`、`aside` |
-| `provenance` | `work`、`document`、`chat` |
-| `resource` | `assistant` 断言必填；公开 URL 或包内路径 |
-| `declared` | 只在明确要求写入时为 `true`；这是默认不收 `user` 断言的唯一例外 |
-
-### 闸门
-
-断言按顺序通过以下检查才会写入：
-
-1. **形状。** JSON 符合 schema；任何一条形状错误都整批丢弃并重试或进隔离区。
-2. **逐字。** 去掉标点与空白后，引文必须是原文的连续子串且至少 6 字符；含 `...` 或 `…` 直接拒绝。断言覆盖率（汉字按 LCS 字符、英文按 LCS token）低于 0.50 失败，低于 0.70 警告。中文断言配英文引文（或反向）降级为不可核警告，不判失败。
-3. **自足。** 以指代词开头、或含 `we` / `our` / `the paper` / `该仓库` / `本项目` 等自指措辞的断言被拒绝；含变更史措辞（`改成`、`改为`、`换成`、`仍然`）被拒绝；频率词必须出现在引文里；引文带推测语气时断言不能写成确定。
-4. **可交付。** 出处必须是公开 URL、包内文件或 `human:<id>`；`user` 断言允许会话描述符。不可交付的断言逐条丢弃；原文可由 `ingest --export` 复制进 `assets/`。
-5. **价值。** 记录"谁说了什么/谁决定了什么"、计划与提议、以代词开头的碎片，作为非知识丢弃。
-6. **策略。** 没有出处的 `assistant` 断言、未明确要求写入的 `user` 断言，按规则丢弃，不重试。
-
-### 关系判定
-
-包内已有概念时，按词面相似度挑出至多 12 条候选交给模型，对每条新断言判定关系：
-
-| 关系 | 操作 |
-|---|---|
-| `duplicate` | `no-op` |
-| `unrelated` / `refinement` / `exception` | `add` |
-| `contradiction` + 核验通过的撤回原话 | `add` + `retire`（撤回原话要在原文里核对） |
-| `contradiction` + 区分变量 | `add`，区分变量记为待办 |
-| `contradiction`，无区分变量 | `add`，标未裁决 |
-| 判定缺失 | `add`（安全方向） |
-
-随后对整包做一次机械比对：与在用概念的 token Jaccard 达到 0.9 的断言降级为 `no-op`。
-
-### 写盘
-
-`add` 新建文件，写入 `status: draft`、`generated.by`（生产者标识）与 `generated.at`（运行时间），并删除模型可能给出的 `verified` 字段。frontmatter 按固定字段顺序序列化；写入先落临时文件再改名。索引从磁盘上的文件重建，各类型目录索引一并重建，`log.md` 按日期追加一行。`retire` 只改目标的 `status`、`superseded_by`、`verified` 字段并追加日志，有撤回原话时一并写入。`runId` 标记本次操作文件；同一个 `runId` 重放是空操作。
-
-### 中断与失败
-
-每个成功的段写一份断点记录，保存该段断言；中断后继续时不再为这些调用付费。一段失败即停止本次运行：已完成的段先落盘，游标停在最后一个成功段。同一位置连续失败 3 次后跳过该段并记账。失败或被拒的材料写入 `<包>/.scribe/<包名>/quarantine/`，保留原始断言与原因，30 天后清理。空抽取是合法结果：游标照常前移，不写概念。
-
-### 额度
-
-每次模型调用把用量计入当天账本与本次运行计数。默认单次运行 50 000 token、每天 100 000 token；`0` 表示不限。日上限是库级的，不按工作区重置。运行前面板请求预览，按历史均值估算段数与花费；装不下的运行在边界停下，已完成段落盘，并报告剩余段数。面板放宽的上限写在 `<库>/.state/budget.json`，同一处可恢复默认。
-
-### 锁
-
-写者先进入进程内队列，再取 `<库>/.state/locks` 里的文件租约。租约带过期时间，持有者崩溃不会永久占住包；拿不到锁时以 `E_LOCKED` 中止本次运行，游标不动。
-
-### 投影
-
-写盘成功后，`okf` 与 `notes` 两个投影以纯代码运行：
-
-- `okf/`（包本身）是不可变、可交付的那一层。
-- `notes/` 是可改、可 grep 的一层：一条概念一个 Markdown 笔记，另有 `INDEX.md`；已有笔记不覆盖，被弃用的概念只在笔记末尾补一行，不删除。
-
-### 影响记录
-
-`recall`、`ask`、`open`、`distill` 事件按会话追加到 `<库>/.state`。仪表盘与面板读这份记录；它记录注入了什么、查了什么、打开了什么、产出了什么，不记录结论为何改变。
-
-## 文档抽取
-
-### 输入
-
-| 输入 | 处理 |
-|---|---|
-| `http(s)://…` | 抓取；HTML 转文本，接受 `text/html` 与 `text/plain` 响应 |
-| `.md`、`.txt` | 直接读取 |
-| `.docx` | 从 OOXML zip 中取出 `word/document.xml` 转文本 |
-| `.pptx` | 按顺序取幻灯片，一页一段 |
-| `.pdf` | 用 `pdftotext -layout` 转文本；缺这个程序时报出可执行的提示 |
-| 其他 | 拒绝，并列出支持的格式 |
-
-`--export` 把源文件复制进 `<包>/assets/`，出处记为包内路径；不加时出处是绝对路径或 URL。
-
-### 切段与哈希
-
-Markdown 标题定义段；没有标题的文本按空行切分再合并。段在约 2 600 字符处切分（超过 3 900 字符才强制拆开），短于 400 字符的段与相邻段合并，每份文档至多 24 段。段边界不会切开句子。文档正文的 SHA-256 前缀记入 `ingest.json`；同一份文本与同一出处再次抽取时直接返回，不调模型。
-
-### 抽取式
-
-`--span` 切到抽取式路径：文档切成 60–400 字符的句子，模型只报句子编号，引文由代码按编号切出。引文因此由代码产生，不是模型写的。该路径只能得到单句断言。它的状态键带 `:span` 后缀，两种模式互不覆盖记录。
-
-### 证据
-
-写入的断言在本地保留一份证据账本，记录概念路径、引文与出处。`/scribe why <路径>` 读取操作记录，打印最近三条对应引文。
-
-## 检索
-
-### 词面打分
-
-索引覆盖概念的标题、描述与标签。查询切成汉字二元组、英文词与数字；同义表在查询侧扩展七组词。得分为：
-
-```text
-idf(词) 之和 × 命中词数 / 查询词数 ÷ sqrt(文档长度)
-```
-
-`--baseline` 去掉同义扩展与覆盖率，用来复现旧公式做对比。
-
-### 语义融合
-
-装好 `@huggingface/transformers` 且模型可用时，用 `Xenova/bge-small-zh-v1.5` 为概念计算向量，缓存在 `<库>/packs/.scribe/vectors/`；模型缓存在 `<库>/packs/.scribe/models/`。词面排名与语义排名用倒数排名融合（默认 alpha 0.7）。没有该依赖时只用词面索引；查询参数 `lexical=1` 强制走词面。
-
-### 评测
-
-`evals/retrieval-cases.json` 有 36 题，其中 12 题留出。`/scribe eval` 报告有效题数、排名、MRR 与 Top-5 结果；`--verbose` 列出未进 Top-5 的题；`--baseline` 跑旧公式。目标概念已不在库里的题按失效处理，不计入指标。
-
-### 诊断
-
-查询后报告库里没有的查询词、区分度太低的词，以及最佳命中对上的查询词数。超过一半查询词不在库里，或最佳命中只对上至多一个稀有词时，给出一行提示。
-
-### 命令行
-
-```bash
-node tools/ask.mjs "主题" --top 20
-node tools/ask.mjs "主题" --all
-node tools/ask.mjs "主题" --pack agent-engineering
-node tools/ask.mjs "主题" --lib /path/to/library --baseline
-node tools/ask.mjs --slot 族/槽
-```
-
-命令行、`/scribe ask` 与面板使用同一份索引与打分代码。
-
-## 侧边栏面板
-
-侧边栏面板注册四个视图，切换时保持各自挂载。
-
-<p align="center">
-  <img src="docs/assets/panel-views.gif" width="340" alt="侧边栏面板在概览、项目、检索、源之间切换">
-  <br><sub>概览 → 项目 → 检索 → 源（演示数据；循环 GIF）</sub>
-</p>
-
-### 概览
-
-- 计数：在用概念、停用概念、包数。
-- 蒸馏卡片：预览（段数、估计 token、每段花费、剩余额度）、开始、部分完成后的继续、按段显示进度。
-- 额度控制：放宽当天或单次上限，恢复默认。
-- 体检：跑包体检（错误数、警告数、实测概念占比），跑检索评测，切换本会话的召回注入。
-- 多库时的库切换；项目有变化时的巡检角标；示例包、库目录与刷新的入口。
-
-### 项目
-
-<p align="center">
-  <img src="docs/assets/panel-projects.png" width="340" alt="项目行与它的更多菜单">
-  <br><sub>项目行：推进、打开，以及策划、报告、验收、填料结果、导出、删除。</sub>
-</p>
-
-每个 `runs/<slug>/` 项目一行，显示阶段、被卡住的阶段与材料数。行内动作：推进/查看状态、打开，以及策划、报告、验收、填料结果、Office 导出、删除。新建项目时选包与蓝图，创建 run 目录。
-
-### 检索
-
-查询框调用同一个检索接口，显示语义是否生效、命中数、诊断提示、结果行（标题、类型、先验、分数），并可内联读取概念正文与相关链接。
-
-### 源
-
-分为本地产出、待采用、在用、停用与添加源。添加源支持目录搜索、采用，或直接用 git 地址装入 `packs/`。包行展开后显示蓝图清单、案例文件、各类型概念数与确认状态；确认会写 `verified[]`，AI 签字路径要求对账文件与当前内容哈希一致。
-
-### HTTP 接口
-
-| 路径 | 方法 | 用途 |
-|---|---|---|
-| `/okf/lib` | GET | 面板数据与动作（`op=state`、`show`、`artifact`、`report`、`watch`、`export`、`project`、`confirm`、`catalog`、`ask`、`concept`、`eval`、`dashboard`、`check`、`distill-preview`、`distill`、`distill-progress`、`budget`、`act`） |
-| `/okf/lib/report` | GET / POST | 读取或写入项目报告 |
-| `/okf/dash` | GET | 仪表盘页面 |
-| `/okf/viz/<key>` | GET | 按包名或已登记目录打开的树页面 |
-| `/okf/sample` | GET | 随包示例知识库 |
-| `/okf/tokens.css` | GET | 面板与独立页面共用的设计令牌 |
-
-改变状态的动作要求 `x-scribe: 1` 请求头，跨站请求无法设置该头。
-
-## 仪表盘
-
-`/okf/dash` 用库的状态渲染一页：
-
-- KPI 行：包数、概念数、召回次数与 token、翻库次数与命中数、打开概念数、蒸馏次数、当天产出概念数。
-- 本会话产出：本会话写入的概念、蒸馏次数、召回 token、最近查询。
-- 知识包构成：每个包按类型与主题的概念数。
-- 项目：最近 run 的阶段与被卡住的阶段。
-- 近七天最常被用到的概念（命中与打开合计）。
-- 本会话的库事件时间线，连续召回注入合并为一条。
-- 停用包数与停用概念数。
-
-## 树视图
-
-`/scribe viz [包名]` 写出一个自包含 HTML 文件（有 web 宿主时返回同源 URL）。页面按包 → 类型 → 主题 → 概念渲染，带详情面板、反向链接与搜索。JavaScript 与 CSS 内联；Markdown 渲染把原始 HTML 当文本，链接只放行 http(s)。`/okf/sample` 用同一渲染器提供随包示例。
-
-<p align="center">
-  <img src="docs/assets/tree.png" width="720" alt="树视图：一个 UI 设计包按类型与主题钻取">
-  <br><sub>包 → 类型 → 主题 → 概念，带详情面板与反向链接。</sub>
-</p>
-
-## 蓝图层
-
-蓝图层把同族案例变成可复用、带闸门的施工策划。
-
-### 案例
-
-案例的 frontmatter 带 `type: Case`、`family`、`kind`（`paper`、`oss`、`commercial`、`internal`、`talk`、`postmortem`）、`verifiability`（`public`、`attested`、`none`），正文有四张表：
-
-| 表 | 列 |
-|---|---|
-| `## 槽` | 槽、类型、依赖、输入、输出、不变量、验收、变体 |
-| `## 取值` | 槽、案例、值 |
-| `## 失败` | 槽、症状、原因、怎么发现、代价 |
-| `## 实现`（可选） | 槽、件、形态、位置、契约、替换 |
-
-案例校验要求 `parts`、可钉住的出处，以及 `commercial` 之外至少一条失败。
-
-### 蓝图
-
-蓝图带 `type: Blueprint`、`family`、`status: draft|confirmed`、`confirmed_slots` 列表，正文表与案例相同（实现表可选）。`build` 合并同族至少两条案例：槽名、取值、失败、实现件按机械规则抄过来，不变量、验收、契约留空。`fill` 逐槽在包里找候选，写出包外的 `slot-index.json`；`plan` 产出 `PLAN.md`、`plan.json` 与空的 `report.json`；`check` 对 `report.json` 里的验收式求值，返回 `pass`、`fail` 或 `unknown`；`confirm` 写入签名。
-
-### 命令行顺序
-
-```bash
-node tools/blueprint/case.mjs <文件> --kind paper --family <族> [--out cases/x.md]
-node tools/blueprint/build.mjs --pack <包> --family <族> [--write]
-node tools/blueprint/fill.mjs --family <族> [--write]
-node tools/blueprint/plan.mjs --blueprint <文件> --out <run 目录>
-node tools/blueprint/check.mjs --blueprint <文件> --report <report.json>
-node tools/blueprint/verify.mjs --family <族>
-node tools/blueprint/confirm.mjs --root <包> --blueprint <文件> --all --by human:<id>
-node tools/blueprint/project.mjs new|run|status --family <族> [--project <run 目录>]
-node tools/blueprint/office.mjs --project <run 目录>
-node tools/blueprint/watch.mjs
-node tools/blueprint/export.mjs --blueprint <文件> [--out <文件>]
-```
-
-每个工具成功返回 `0`，验收失败或文件不合格返回 `1`，用法错误返回 `2`；`--json` 在最后一行输出一个 JSON 对象。
-
-### 项目阶段
-
-`runs/<slug>/project.json` 记录阶段顺序 `cases → blueprint → fill → plan → report → check → done`。`project run` 推进到第一个需要输入的闸门就停，并把缺什么写进 `project.json`，不跳过闸门。`watch` 对比前后两次阶段快照，只报变化：某道门新通过、某个缺口新出现、材料清单有更新。
-
-### Office 导出
-
-`office.mjs` 在项目目录写出 `交付.xlsx`（一张验收表：槽、判据、状态、理由、值、出处）与 `交付.docx`（目标、阶段、验收表、出处清单、剩余缺口）。两者都从项目文件生成，不额外调用模型。
+可读文案进 `zh`/`en` 字典，数据值不翻译。样式只用共享 `--sb-*` 语义令牌，当前态由 `aria-*` 驱动。面板只写用户 overlay；项目/案例/理论写入走工具或命令。
 
 ## 命令
 
-| 命令 | 动作 |
+`/cobweb`（默认 `status`）；`/scribe` 一版内指向同一 handler。`/blueprint` 只保留 `lint`。
+
+| 命令 | 作用 |
 |---|---|
-| `/scribe run` | 把本会话的新事件蒸馏进当前包 |
-| `/scribe ingest <文件\|URL> [--span] [--export] [--title 名] [--out 目录]` | 抽取一份文档或网址 |
-| `/scribe ask <查询>` | 检索库，打印命中、类型分布与标题 |
-| `/scribe eval [--verbose\|--baseline]` | 跑检索评测 |
-| `/scribe map` | 重建库地图文件 |
-| `/scribe lint [deliver]` | 按 `local` 或 `deliver` 规则体检包 |
-| `/scribe status` | 概念数、游标、进度、连续失败、隔离区大小、token 用量、模型、自动模式、包目录、召回状态 |
-| `/scribe viz [包名]` | 渲染树页面 |
-| `/scribe verify <路径>` | 写入 `human:<id>` 确认，并把 `draft` 提升为 `stable` |
-| `/scribe why <路径>` | 打印该概念最近三条引文记录 |
-| `/scribe lib list\|json\|show\|catalog\|get\|adopt\|drop\|open\|add\|enable\|disable\|collect\|recall\|trash\|undo\|notes` | 管理库与包 |
+| `/cobweb ingest <文件\|网址> [--span] [--export] [--title 名字] [--out 目录]` | 把文档/网址抽进库（唯一会调模型的路径） |
+| `/cobweb ask <主题>` | 库词面翻库；记库侧 `influence.jsonl` + `activity.jsonl` |
+| `/cobweb eval [--verbose\|--baseline]` | 固定 36 题检索评测 |
+| `/cobweb map` | 重建库地图文件 |
+| `/cobweb lint [deliver]`、`/cobweb verify <路径>`、`/cobweb why <路径>` | 库产出包检查与人确认 |
+| `/cobweb viz [包名\|cobweb\|produce] [--out 文件]` | 渲染或返回树视图；渲染产物不写进项目目录 |
+| `/cobweb lib …` | 库管理（show/catalog/check/act/notes/eval 等） |
+| `/cobweb project init\|status\|list\|use` | 生成/更新 `basis.json`、看就绪度与依据、列登记项目、绑定当前会话/默认项目 |
+| `/cobweb case list\|check\|freeze\|add` | 案例发现/检查与冻结/登记（见[案例](#案例)） |
+| `/cobweb link\|note\|pin\|unpin …` | 只写用户级 overlay（`human:<userName>`）；不改项目/证据/`basis` |
+| `/blueprint lint [包]` | 旧只读 lint；`build`/`fill`/`case` 报已下线 |
 
-`/blueprint` 接受 `case`、`build`、`lint`、`fill`、`plan`、`check`、`verify`、`confirm`、`project`，参数同上一节。
+## HTTP 接口
 
-## Agent 工具
+仅在存在 DSH web 宿主时注册。`/okf/net/*` 要求 `x-scribe: 1`，缺头回 403；`GET` 只读；`POST /okf/net/overlay` 是唯一写入口。
 
-只读（6 个）：`scribe_list`、`scribe_show`、`scribe_ask`、`scribe_lint`、`scribe_verify`、`scribe_check`。
+| 路由 | 作用 |
+|---|---|
+| `GET /okf/net` | 服务信息 |
+| `GET /okf/net/state` | 当前项目/候选/绑定、库与案例摘要 |
+| `GET /okf/net/project` | 项目头、决定、锚点、依据、就绪度、健康、活动 |
+| `GET /okf/net/case?ref=` | 案例概览/决定/锚点（记 activity） |
+| `GET /okf/net/theory?pack=\|ref=` | 理论包/节点详情（记 activity） |
+| `GET /okf/net/search` | 三桶统一检索与过滤（记 activity） |
+| `GET /okf/net/graph` | 根的 ego 图、深度、边开关、截断上限 |
+| `GET /okf/net/anchor?ref=` | 锚点切片 |
+| `POST /okf/net/overlay` | 加/删 overlay 边、笔记、置顶（16 KB 体上限；服务端写 `human:local`） |
 
-写入（7 个）：`scribe_case`、`scribe_build`、`scribe_fill`、`scribe_confirm`、`scribe_plan`、`scribe_report`、`scribe_project`。
-
-每个工具接受可选的 `library` 参数，用于多库。写工具默认只预览；`scribe_build` 与 `scribe_confirm` 必须显式给出写入参数才落盘。工具执行前的许可策略在覆盖蓝图、签字、从原始材料新建案例文件时询问；只预览、写包外索引、新建策划目录、查看或推进项目、写报告都不询问。
-
-## 配置
-
-`cordis.patch.yml` 给出默认配置，每个键也可以由 profile 传入。
-
-| 键 | 默认 | 含义 |
-|---|---|---|
-| `bundleDir` | `''` | 空 = `<库>/local/<工作区>`；相对路径按会话工作目录解析 |
-| `libraryDir` | `''` | 空 = `~/okf-lib` |
-| `maxInputTokens` | `4000` | 单次抽取调用的输入预算 |
-| `contextTurns` | `2` | 为消解指代附带的前置轮数 |
-| `maxClaims` | `12` | 单次运行最多写入的断言数；溢出部分进隔离区 |
-| `allowAssistant` | `true` | 接受带公开 URL 的 `assistant` 断言 |
-| `includeUserClaims` | `false` | 是否收录未明确要求写入的 `user` 断言 |
-| `subagentHints` | `true` | 子 agent 用匹配到的包指针替代全局库地图 |
-| `maxTokensPerRun` | `50000` | 单次运行 token 上限；`0` = 不限 |
-| `maxTokensPerDay` | `100000` | 每天、全库 token 上限；`0` = 不限 |
-| `provider` / `model` | `deepseek-account` / `deepseek-flash` | 必须与 profile 的默认模型一致 |
-| `auto` | `false` | 空闲自动蒸馏 |
-| `idleMinutes` | `10` | 自动运行前的空闲分钟数 |
-| `userName` | `owner` | 写入 `human:<id>` 签名里的名字 |
-| `map` | `true` | 把库地图注入系统提示词 |
-| `projections` | `["okf","notes"]` | 写盘后产生的层 |
-| `notesDir` | `notes` | 笔记目录，相对库根 |
-
-## 宿主接线
-
-插件声明 `commands`、`llm`、`systemPrompt`、`tools`；`webServer` 是可选依赖，只在存在 web 宿主时使用。
-
-- 命令：`/scribe` 与 `/blueprint`。
-- 系统提示词：`scribe:library-map`（包清单与命令行路径）与 `scribe:library`（召回指针，本会话关闭时为空串）。启用 `subagentHints` 时，子 agent 用匹配到的包指针替代全局地图。
-- 事件：`agent/created` 登记活动会话供面板触发蒸馏，并为子 agent 注册定向提示；`agent/disposed` 移除登记；`tools/pre-execute` 执行写工具许可策略。
-- 模型调用走宿主的 `llm` 服务；每次调用后记账。
+`/okf/lib/*` 服务库管理（state、show、catalog、ask、concept、eval、dashboard、check、act）。`/okf/dash` 保留一版为 deprecated 旧仪表盘，客户端不再引用。保留 `/okf/viz/*`、`/okf/sample`、`/okf/tokens.css`。报告、项目、成果、导出、巡检、确认、蒸馏、额度等旧路由未注册。
 
 ## 安装
 
-已发布到 npm：[`@lime634/dsh-scribe`](https://www.npmjs.com/package/@lime634/dsh-scribe)。在 DSH 中打开「插件 → 安装」，使用以下任一地址：
+在 DSH 里打开 **插件 → 安装**，使用下列地址。仓库根就是插件包。
 
-| 方式 | 地址 | 适合 |
+| 方式 | 地址 | 说明 |
 |---|---|---|
-| npm 包 | `@lime634/dsh-scribe@0.2.1` | 常规安装；升级走 registry |
-| Git 提交 | `github:Lime634/dsh-scribe#<commit SHA>` | 钉在某个提交 |
-| Release tarball | `file:/绝对路径/lime634-dsh-scribe-<版本>.tgz` | 离线或内网 |
-| 本地目录 | `link:/path/to/dsh-scribe` | 改代码调试 |
+| npm | `@lime634/dsh-cobweb@0.3.0` | 尚未发布（发布待 2FA 动态码）；npm 上一版是旧 `@lime634/dsh-scribe@0.2.1`。当前请用 GitHub / tarball / 本地目录 |
+| Release tarball | `file:/绝对路径/lime634-dsh-cobweb-0.3.0.tgz` | 在本仓库跑 `npm pack`；适合离线/内网 |
+| 本地目录 | `link:/绝对路径/dsh-cobweb` | 改源码时用 |
+| Git commit | `github:Lime634/dsh-cobweb#<commit SHA>` | 仓库 `Lime634/dsh-cobweb`；旧 `Lime634/dsh-scribe` 链接由 GitHub 重定向 |
 
-仓库根目录就是插件包：`package.json` 声明入口，`cordis.patch.yml` 带默认配置，插件作为 bundle 装入 DSH profile。Release 页的 `lime634-dsh-scribe-<版本>.tgz` 由 `npm pack` 生成，只含运行所需文件。安装后右侧边栏会出现「知识库」面板。
+> **在运行中的 profile 里替换 `dsh-scribe`：** 换包后重启 DSH web（或重载插件）。两个客户端都注册 sidebar tab kind `scribe`；旧进程未重启前，界面仍是旧客户端，新客户端激活失败。当前源码已在干净启动下验证。
 
-## 开发
+`npm pack` 只含运行文件：`index.js`、`client.js`、`src/`、`skills/`、`cobweb/`（本项目自己的网，27 概念/5 决策）、`tools/`、`viewer/`、`locale/`、`evals/retrieval-cases.json`、`cordis.patch.yml`、`icon.svg`、中英 README、LICENSE、CHANGELOG 与 `docs/{DETAIL,DESIGN,NETWORK}.md`。测试、plans 与 fixtures 留在仓库里。
 
-```bash
-npm test        # Node 内置测试运行器
-npm pack --dry-run
-```
+## 配置与状态
 
-要求 Node ≥ 20，无运行时依赖。CI 在 Node 20、22、24 上跑同一套测试，并检查打包文件清单。
+`cordis.patch.yml` 带默认值，其余键用 `index.js` 的 `DEFAULTS`；每个键也可在 DSH profile 里设置。
 
-```text
-.
-├── index.js            # 宿主接线：命令、工具、提示段、HTTP 路由
-├── client.js           # 侧边栏面板（React，无构建步骤）
-├── cordis.patch.yml    # 默认配置
-├── src/                # 流水线、存储、检索、面板 API、蓝图层
-├── viewer/             # 仪表盘与树视图的浏览器侧
-├── tools/              # ask.mjs 与 blueprint/*.mjs 命令行
-├── skills/             # OKF 与蓝图的操作指引
-├── locale/             # 英文与中文字符串
-├── evals/              # 36 道检索题（12 道留出）
-├── test/               # 63 个测试文件
-└── docs/assets/        # README 截图与 GIF
-```
+| 键 | 默认 | 含义 |
+|---|---|---|
+| `libraryDir` | `''` → `~/okf-lib` | 命令与提示词段的默认库 |
+| `libraries` | 未设置 | 多库列表（路径或 `{id,name,path}`），与登记文件取并集 |
+| `cobwebDir` | `cobweb` | 项目网目录；必须是项目内相对路径 |
+| `cobwebRecall` / `cobwebTokens` | `true` / `200` | 注入每轮项目地图；预算（60–2000） |
+| `map` / `subagentHints` | `true` / `true` | 全局库地图；子 agent 定向提示 |
+| `provider` / `model` | `deepseek-account` / `deepseek-flash` | `/cobweb ingest` 使用的模型 |
+| `maxTokensPerRun` / `maxTokensPerDay` | `50000` / `100000` | 入库额度；`0` 不限 |
+| `userName` | `owner` | `/cobweb verify` 与 overlay 命令写 `human:<名字>` |
+| `projections` / `notesDir` | `["okf","notes"]` / `notes` | 输出层与笔记目录 |
+| `auto`、`idleMinutes`、`allowAssistant`、`includeUserClaims`、`maxInputTokens`、`contextTurns`、`maxClaims` | — | 为兼容而解析；未接线 |
+
+状态在 `~/.local/state/dsh-cobweb`（可用 `DSH_COBWEB_STATE_DIR` 或 `XDG_STATE_HOME` 覆盖）：`projects.json`、`bindings.json`、`cases.json`、`overlay/`、`activity.jsonl`。库状态在 `<库>/.state/` 与 `<库>/local/.scribe/local-okf/`；案例与 annotations 在 `<库>/cases/`。锁文件默认在系统临时目录的 `dsh-cobweb-locks/`；ingest 用 `<库>/.state/locks/`。旧 `DSH_SCRIBE_*` 环境变量与旧 `dsh-scribe` 状态目录只作回退读取。
+
+## 验证现状
+
+- **测试：** 工作区 `npm test`（Node 内置 runner）77 个测试文件，**658 / 658 通过**（约 43s，更名 + `case freeze/add` + 右栏滚动修复后）。本发布仓库没有工作区的 `examples/` 与 `research/` 夹具，运行结果为 655 通过、3 跳过、0 失败；CI 在 Node 20/22/24 上跑同一套测试并检查 `npm pack --dry-run`。
+- **检索评测：** 固定 36 题词面评测。Top-5 不能读作 agent 效果。
+- **网络评测：** 12 个固定任务（T01–T12）分别在基线快照与网络快照上作答，再做独立盲评。结论：理论翻转假设 0/4（未观察到）；项目约束差异化 0/4；干净差分 2/4（T05 同问题键+新案例；T08 信任层/不排名），边缘触线；引用 0 缺失、反向改/编造 0；面板可用性（H4）未判定。两臂快照不止一个变量不同，网络组副本还缺 `test/`/`evals/`（35 个 `E_PATH_MISSING`），因此只是方向性观察，不是受控证明。
+- **成本（事后提取，2026-12-19）：** 盲评后从持久化的答题会话日志提取。网络组：92 次模型调用、164 次工具调用、21.19M totalTokens、10 分 15 秒；基线组：67 次模型调用、114 次工具调用、11.96M totalTokens、7 分 24 秒。**本次运行网络组四项成本都更高**，不支持“省成本”假设；两臂快照/工具/写入探针不同，属单次、非受控。详见 `docs/plans/eval/runs/cost-20261219.md`。
+- **GUI 走查（AI，2026-12-19）：** lead 的脚本化无头 Chromium W1–W8 走查 + 2 名独立 AI 评审已归档在 `docs/plans/eval/runs/walkthrough-20261219/`（lead 与两名评审都是 AI，不是人类）。主路径可发现，边界文案存在（角色标签、信任层、“未记录”、采纳 vs 查阅、不排名）。走查发现并已修：代码符号锚点片段只显示文件头而不是命中符号；不可点的“展开更多”；缺 `anchorKind.*` 与 `case.detail.noCites` 字典；`casefile:sha256:`/`snapshot:sha256:` 短哈希错位；未核实原因不显示；案例把自己列为同问题先例；两条同名“侧栏与仪表盘…”案例（新试点改名为“（冻结试点）”；旧 12 案例未改）；复制失败时没有可选提示词文本（加 `显示提示词` 只读文本域与“不要原地改写既有决定”的提示词规则）；2026-12-19 深夜补修右侧栏面板没有滚动条（宿主 `.tabBody` 是 `overflow:hidden`，`layout=panel` 的 `.net-app` 原先未自滚；现由 `.net-app` 自滚、sticky 头贴滚动口），以及窄栏关系页加边表单被 `select` 最长 option 撑宽、提示词兜底框越界。clean-boot 3081 复测五页可滚到底、无横向溢出。无数据问题“哪条决定被理论翻转”仍只给词面命中，现固定显示检索词面边界与“未记录”上下文；检索不判断因果。**live 3080 注意：** 该 DSH web 进程启动于更名前，仍挂着旧 `dsh-scribe` 客户端模块；两个客户端都注册 tab kind `scribe`（`sidebarRight: tab kind "scribe" is already registered`），新客户端无法激活。用干净启动（`dsh web --port 3081`）验证了当前客户端与修复（含右栏滚动）；请方便时重启一次 `dsh-web`，让新客户端在 3080 生效。**这不是 H4。**
+- **未做：** **人类** 2–3 名独立评审的真实 GUI 走查（W1–W8，至少 1 名新人）；受控/重复的成本对照（单次事后提取见 `docs/plans/eval/runs/cost-20261219.md`）；跨机器 clone/zip 的 ID 稳定性；每条命令的交互式端到端。`cobweb_check` 全绿与测试全绿都不是内容或效果证据。
+- **已知工具边界：** `if_match` / `E_CONFLICT`、`E_DECISIVE_*` 有效，但占位反事实/证据可以通过，原地改写旧决定只给 `W_DECISION_CHANGED`。出处是否诚实仍取决于写的人。细节见 `docs/plans/eval/runs/judge-20261219/report.md` 与本项目自己的 `cobweb/constraints/provenance-and-trust.md`。
 
 ## 边界
 
-- Node.js ≥ 20；无运行时依赖。
-- 语义检索需要可选的 `@huggingface/transformers` 并下载模型；没有时走词面检索。
-- PDF 抽取需要 poppler-utils 提供的 `pdftotext`。
-- 面板与仪表盘需要 DSH 的 web 宿主；命令与工具不依赖它。
-- 模型调用只发生在抽取（每段一次）、判重（包里已有概念时整次运行一次）与修复重试（每段或每节一次）。
-- 隔离区内容 30 天后清理。
-- 召回开启时每次请求多一段固定句子；关闭时贡献 0 token。
-- 扫描路径只有 `<库>/packs/`；`disabled/` 里的包对检索与体检不可见。
-- 面板的项目列表读 `runs/`；没有 `project.json` 的目录不列出。
+- **不设计验收链。** 没有门、报告、签字、评分卡、项目流程或 AI 签。结构 `ok` 不等于“通过”。
+- **不做对话蒸馏。** `/scribe run` 与空闲自动触发已移除；`auto`/`idleMinutes` 无效。唯一会调模型的是 `/cobweb ingest`（每段 1 次，每段至多 1 次修复；`--span` 为抽取式）。
+- **不自动摘要案例，不把自动推断写进共享数据。** 推断 annotations 与 overlay 分开并标注；activity 不是影响。
+- **不排名“更好”。** 关系页与检索显示声明和同问题分组，不替人选项。`outcome`/`review` 未知时留空，面板显示“未记录”。
+- **案例与理论对 agent 只读。** `cobweb_write` 只写项目网。
+- **无 git/公开链接身份。** `project_id` 是本地 UUID；理论按内容寻址；案例 ID 是本地 ID；`basis.git`、`basis.public` 为 null。复制项目会共用同一 `project_id`；分叉语义留给后续版本。
+- **Node.js ≥ 20**，无运行时依赖。可选语义检索需 `@huggingface/transformers` 并下载模型；PDF 入库需 `pdftotext`；docx/pptx 抽取需 `unzip`。
+- **web 宿主可选。** 命令、工具、CLI 无宿主也能用；`/okf/net`、原生面板与 `/okf/viz` 需要 DSH web 宿主。
+- **旧文件仍在。** `src/tools/`、`tools/blueprint/` 未注册；`/okf/dash`、`/blueprint` 其他子命令与 `scribe_*` 别名保留一版。
 
-## License
+## 文档
+
+- [docs/DETAIL.md](docs/DETAIL.md) — 当前实现：schema、ID、工具、命令、路由、状态、测试与已知缺口。
+- [docs/DESIGN.md](docs/DESIGN.md) — v0.3 网络层与更早项目网重构的决策记录，含查库记录与明确未做的事。
+- [docs/NETWORK.md](docs/NETWORK.md) — v0.2 设计提案（保留历史，顶部有落地状态）。
+- `docs/plans/` — 独立方案、六部分细化、评测任务/运行记录与夹具。
+- 仓库自己的 [`cobweb/`](cobweb/) 是格式示例：七类共 27 概念、5 条决定，带 `basis.json` 与指向本代码的锚点。
+
+## 许可
 
 [MIT](LICENSE)

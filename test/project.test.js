@@ -23,11 +23,11 @@ const sample = (over = {}) => ({
     title: '放弃训练集原料',
     description: '训练集原料这个目标不现实。',
     status: 'draft',
-    generated: { by: 'dsh-scribe/0.4.0', at: '2026-12-07T11:00:00Z' },
+    generated: { by: 'dsh-cobweb/0.4.0', at: '2026-12-07T11:00:00Z' },
     sources: [{ id: 's1', resource: 'conversation transcript', author: 'human:owner' }],
     ...over,
   },
-  body: '训练集原料这个目标不现实，不要了。[^s1]\n\n[^s1]: 用户口述（human:owner），dsh-scribe 转录\n',
+  body: '训练集原料这个目标不现实，不要了。[^s1]\n\n[^s1]: 用户口述（human:owner），dsh-cobweb 转录\n',
 })
 
 test('笔记：一条一文件，人读的形状，没有 frontmatter', () => {
@@ -47,7 +47,7 @@ test('笔记：一条一文件，人读的形状，没有 frontmatter', () => {
 test('笔记索引：最近 + 按类别，链接指向笔记', () => {
   const { parent, root } = bundleWith([
     ['decisions/x.md', sample().meta, sample().body],
-    ['constraints/y.md', { ...sample().meta, type: 'Constraint', title: '锁文件提交', description: '锁文件必须提交。', generated: { by: 'dsh-scribe/0.4.0', at: '2026-12-06T10:00:00Z' } }, '锁文件必须提交。\n'],
+    ['constraints/y.md', { ...sample().meta, type: 'Constraint', title: '锁文件提交', description: '锁文件必须提交。', generated: { by: 'dsh-cobweb/0.4.0', at: '2026-12-06T10:00:00Z' } }, '锁文件必须提交。\n'],
   ])
   project({ root, projections: ['okf', 'notes'], notesDir: 'notes' })
   const index = fs.readFileSync(path.join(parent, 'notes', 'INDEX.md'), 'utf8')

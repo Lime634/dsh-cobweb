@@ -8,7 +8,7 @@
 ;(function () {
   'use strict'
 
-  // 信任层的中文说法与 /scribe lint 输出一致：同一件事，不要两套词。
+  // 信任层的中文说法与 /cobweb lint 输出一致：同一件事，不要两套词。
   const STATUS_LABEL = { stable: '稳定', draft: '草稿', deprecated: '已弃用' };
   const TIER_LABEL = { 'human-reviewed': '人确认', 'machine-confirmed': '机器确认', unverified: '未核实' };
 

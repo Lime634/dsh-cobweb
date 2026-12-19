@@ -3,6 +3,11 @@
 // 而不是猜——猜错一个字段，可能把"程序写的"读成"人确认的"。
 //
 // 支持：标量（可带引号）、行内映射 {a: 1}、行内序列 [a, b]、块序列（- 开头）、嵌套映射。
+// 引号规则（P4 §5）：
+//   - 双引号只认 `\\` 与 `\"` 两种转义，其他未知转义 fail closed（不引入 \n 等）；
+//   - 单引号按 YAML 的 '' → '，反斜杠不转义；
+//   - 引号只在 token 起始（行首 / `:`、`-`、`[`、`{`、`,` 后）开启，所以 `it's a # b` 里的撇号不开引号；
+//   - 反斜杠按“连续反斜杠奇偶”判转义。
 
 export class YamlError extends Error {
   constructor(message, line) {
@@ -12,18 +17,62 @@ export class YamlError extends Error {
   }
 }
 
-// 去掉行尾注释，但不碰引号里和 URL 里的 #
-function stripComment(text) {
-  let quote = null
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i]
-    if (quote) {
-      if (ch === quote && text[i - 1] !== '\\') quote = null
-    } else if (ch === '"' || ch === "'") {
-      quote = ch
-    } else if (ch === '#' && (i === 0 || /\s/.test(text[i - 1]))) {
-      return text.slice(0, i).trimEnd()
+// 第 i 个字符前面是否紧跟奇数个反斜杠（即被转义）。
+function escapedAt(text, i) {
+  let n = 0
+  for (let j = i - 1; j >= 0 && text[j] === '\\'; j--) n++
+  return n % 2 === 1
+}
+
+function atTokenStart(text, i) {
+  let j = i - 1
+  while (j >= 0 && (text[j] === ' ' || text[j] === '\t')) j--
+  if (j < 0) return true
+  const ch = text[j]
+  if (ch === ':' || ch === ',' || ch === '[' || ch === '{') return true
+  if (ch === '-' && (j === 0 || /\s/.test(text[j - 1]))) return true
+  return false
+}
+
+// 从 i 处的引号找到闭合引号的下标；找不到返回 -1。单引号里 '' 是转义的单引号。
+function findQuoteClose(text, i) {
+  const q = text[i]
+  let j = i + 1
+  while (j < text.length) {
+    if (q === '"') {
+      if (text[j] === '\\') {
+        j += 2
+        continue
+      }
+      if (text[j] === '"') return j
+      j++
+    } else {
+      if (text[j] === "'") {
+        if (text[j + 1] === "'") {
+          j += 2
+          continue
+        }
+        return j
+      }
+      j++
     }
+  }
+  return -1
+}
+
+// 去掉行尾注释，但不碰引号里和 URL 里的 #。
+function stripComment(text) {
+  let i = 0
+  while (i < text.length) {
+    const ch = text[i]
+    if ((ch === '"' || ch === "'") && atTokenStart(text, i)) {
+      const close = findQuoteClose(text, i)
+      if (close < 0) return text.trimEnd()
+      i = close + 1
+      continue
+    }
+    if (ch === '#' && (i === 0 || /\s/.test(text[i - 1]))) return text.slice(0, i).trimEnd()
+    i++
   }
   return text.trimEnd()
 }
@@ -31,30 +80,77 @@ function stripComment(text) {
 function splitTopLevel(text, sep) {
   const parts = []
   let depth = 0
-  let quote = null
   let start = 0
-  for (let i = 0; i < text.length; i++) {
+  let i = 0
+  while (i < text.length) {
     const ch = text[i]
-    if (quote) {
-      if (ch === quote && text[i - 1] !== '\\') quote = null
+    if ((ch === '"' || ch === "'") && atTokenStart(text, i)) {
+      const close = findQuoteClose(text, i)
+      i = close < 0 ? text.length : close + 1
       continue
     }
-    if (ch === '"' || ch === "'") quote = ch
-    else if (ch === '[' || ch === '{' || ch === '(') depth++
+    if (ch === '[' || ch === '{' || ch === '(') depth++
     else if (ch === ']' || ch === '}' || ch === ')') depth--
     else if (ch === sep && depth === 0) {
       parts.push(text.slice(start, i))
       start = i + 1
     }
+    i++
   }
   parts.push(text.slice(start))
   return parts
 }
 
+// 引号外第一个冒号（键分隔）；引号里的冒号不算。
+function firstUnquotedColon(text) {
+  let i = 0
+  while (i < text.length) {
+    const ch = text[i]
+    if ((ch === '"' || ch === "'") && atTokenStart(text, i)) {
+      const close = findQuoteClose(text, i)
+      i = close < 0 ? text.length : close + 1
+      continue
+    }
+    if (ch === ':') return i
+    i++
+  }
+  return -1
+}
+
 function unquote(s) {
   const t = s.trim()
-  if (t.length >= 2 && ((t[0] === '"' && t.at(-1) === '"') || (t[0] === "'" && t.at(-1) === "'"))) {
-    return t.slice(1, -1)
+  if (t.length >= 2 && t[0] === '"' && t.at(-1) === '"') {
+    let out = ''
+    for (let i = 1; i < t.length - 1; i++) {
+      const ch = t[i]
+      if (ch === '\\') {
+        if (i + 1 >= t.length - 1) throw new YamlError('双引号字符串里有悬空转义（未闭合）')
+        const n = t[i + 1]
+        if (n === '\\') out += '\\'
+        else if (n === '"') out += '"'
+        else throw new YamlError(`双引号字符串里有未知转义：\\${n}`)
+        i++
+      } else if (ch === '"') {
+        // 旧数据里有多重转义后被当成字面量的引号（如 CAMEL 标题的 6 个反斜杠 + "）：
+        // 引号只由首尾定界，中间未转义的 " 按字面量保留（不抛）。
+        out += ch
+      } else out += ch
+    }
+    return out
+  }
+  if (t.length >= 2 && t[0] === "'" && t.at(-1) === "'") {
+    let out = ''
+    for (let i = 1; i < t.length - 1; i++) {
+      if (t[i] === "'") {
+        if (t[i + 1] === "'" && i + 1 < t.length - 1) {
+          out += "'"
+          i++
+        } else {
+          out += "'"
+        }
+      } else out += t[i]
+    }
+    return out
   }
   return t
 }
@@ -93,7 +189,7 @@ function parseFlowMapping(text) {
   const out = {}
   if (inner === '') return out
   for (const pair of splitTopLevel(inner, ',')) {
-    const idx = pair.indexOf(':')
+    const idx = firstUnquotedColon(pair)
     if (idx < 0) throw new YamlError(`行内映射缺少冒号：${pair.trim()}`)
     put(out, unquote(pair.slice(0, idx)), parseScalar(pair.slice(idx + 1)))
   }
@@ -119,6 +215,15 @@ function parseBlock(lines, start, indent) {
   return parseMapping(lines, start, indent)
 }
 
+// 序列项 `- k: v` 的判据：引号外有冒号，且冒号后是空白/行尾（`- https://x` 不算映射）。
+function isMappingItem(rest) {
+  if (rest.startsWith('{') || rest.startsWith('[')) return false
+  const idx = firstUnquotedColon(rest)
+  if (idx <= 0) return false
+  const after = rest[idx + 1]
+  return after === undefined || after === ' ' || after === '\t'
+}
+
 function parseSequence(lines, start, indent) {
   const out = []
   let i = start
@@ -133,7 +238,7 @@ function parseSequence(lines, start, indent) {
       i = next
       continue
     }
-    if (/^[^:]+:/.test(rest) && !rest.startsWith('"') && !rest.startsWith("'") && !rest.startsWith('{')) {
+    if (isMappingItem(rest)) {
       // "- k: v" —— 一个映射项，后续同缩进的 k2: v2 属于同一项
       const itemIndent = indent + 2
       const sub = [{ indent: itemIndent, text: rest, line: lines[i].line }]
@@ -160,7 +265,7 @@ function parseMapping(lines, start, indent) {
   while (i < lines.length && lines[i].indent === indent) {
     const { text, line } = lines[i]
     if (text.startsWith('- ')) break
-    const idx = text.indexOf(':')
+    const idx = firstUnquotedColon(text)
     if (idx < 0) throw new YamlError(`缺少冒号：${text}`, line)
     const key = unquote(text.slice(0, idx))
     const rest = text.slice(idx + 1).trim()

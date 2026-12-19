@@ -119,7 +119,7 @@ test('确认蓝图：没有实现件的 draft 不能升 stable（会被拒绝）
 
 test('--by 不是 human:* 时拒绝（程序不能替人确认）', () => {
   const { pack } = tmpPack()
-  const r = run(['--root', pack, '--case', 'cases/a.md', '--by', 'dsh-scribe/0.1', '--json'])
+  const r = run(['--root', pack, '--case', 'cases/a.md', '--by', 'dsh-cobweb/0.1', '--json'])
   assert.equal(r.status, 2)
   assert.match(r.stderr, /human/)
 })

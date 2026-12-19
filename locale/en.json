@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Knowledge (dsh-scribe)",
-    "description": "Distils conversations and documents into deliverable OKF knowledge packs, and grows blueprints and project plans from same-family cases: every concept keeps a verbatim quote and an openable source, cases and blueprints need human confirmation, and recall is an explicit action. The side panel searches, audits, confirms, and advances projects.",
+    "title": "Knowledge Network (dsh-cobweb)",
+    "description": "Turns a project itself into a readable OKF knowledge web (cobweb/) and shows three kinds of knowledge in a native panel: project (what we commit to now, writable), cases (how others did it, read-only), and theory (why, read-only). Search across them by question key, explore relations, and keep consultation separate from adoption; library packs, sources, checks and recall live under Library management on the Theory page.",
     "detail": "README.md"
   }
 }

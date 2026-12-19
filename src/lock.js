@@ -22,7 +22,7 @@ const LEASE_TTL = 30_000
 const queues = new Map()
 
 export function defaultLockRoot() {
-  return path.join(os.tmpdir(), 'dsh-scribe-locks')
+  return path.join(os.tmpdir(), 'dsh-cobweb-locks')
 }
 
 // 锁文件按"目录的绝对路径"命名，而不是按包名：同一个目录不管从哪条路径进来都是同一把锁。
@@ -133,7 +133,7 @@ export async function withBundleLock(dir, task, { lockRoot = defaultLockRoot(), 
   return enqueue(key, async () => {
     const lock = acquireFileLock(key, { lockRoot, ttlMs, now })
     if (!lock) {
-      const e = new Error(`另一个 dsh-scribe 进程正在写这个包：${key}`)
+      const e = new Error(`另一个 dsh-cobweb 进程正在写这个包：${key}`)
       e.code = 'E_LOCKED'
       throw e
     }

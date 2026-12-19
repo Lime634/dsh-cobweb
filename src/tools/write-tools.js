@@ -119,7 +119,7 @@ export function createWriteTools({ getLib }) {
     {
       name: 'scribe_fill',
       description:
-        '给蓝图每个槽在包里找候选填料，缺的进 gaps（必选槽有缺口会挡住策划）。不用于写知识条目（它只写包外索引）。输入：family 来自 scribe_list。默认只预览，write=true 才写 slot-index（可重算，可反复跑）。',
+        '给蓝图每个槽在包里找候选填料，缺的进 gaps（必选槽有缺口会记进 gaps）。不用于写知识条目（它只写包外索引）。输入：family 来自 scribe_list。默认只预览，write=true 才写 slot-index（可重算，可反复跑）。',
       parameters: {
         type: 'object',
         properties: {

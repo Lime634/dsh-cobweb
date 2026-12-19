@@ -6,7 +6,7 @@
 //
 // 三层来源，后者不覆盖前者，只做并集（同一个目录只留第一次出现的）：
 // 1. 配置里的 `libraries`（字符串或 `{id,name,path}`）——显式声明，优先级最高；
-// 2. 登记文件 `<DSH_SCRIBE_LIBS | ~/.local/share/dsh-scribe/libraries.json>`——
+// 2. 登记文件 `<DSH_COBWEB_LIBS | ~/.local/share/dsh-cobweb/libraries.json>`——
 //    面板/CLI 都能改，不用重启；
 // 3. 默认库 `~/okf-lib`（或在用的 `libraryDir`）——兜底，永远在。
 //
@@ -18,9 +18,9 @@ import path from 'node:path'
 import { slugify, resolveLibraryDir, DEFAULT_LIBRARY_NAME } from './library.js'
 
 export function registryFile() {
-  const env = String(process.env.DSH_SCRIBE_LIBS ?? '').trim()
+  const env = String(process.env.DSH_COBWEB_LIBS ?? process.env.DSH_SCRIBE_LIBS ?? '').trim()
   if (env) return env
-  return path.join(os.homedir(), '.local', 'share', 'dsh-scribe', 'libraries.json')
+  return path.join(os.homedir(), '.local', 'share', 'dsh-cobweb', 'libraries.json')
 }
 
 export function readRegistry(file = registryFile()) {

@@ -182,7 +182,7 @@ test('助手断言只有仓库路径作证：不进包，但本地留档', async
               quote: 'type 必填，其余字段都可以不给',
               speaker: 'assistant',
               certainty: 'certain',
-              resource: 'dsh-scribe/docs/architecture.png',
+              resource: 'dsh-cobweb/docs/architecture.png',
             },
           ],
         })
@@ -255,7 +255,7 @@ test('模型漏判的近似重复：整包二次复核把它降级成 noop', asy
   fs.mkdirSync(path.join(root, 'preferences'), { recursive: true })
   fs.writeFileSync(
     path.join(root, 'preferences/依赖管理.md'),
-    '---\ntype: Preference\ntitle: 依赖管理\nstatus: draft\ngenerated: { by: dsh-scribe/0.3.0, at: 2026-12-07T09:00:00Z }\nsources: [ { id: s1, resource: conversation transcript, author: "human:owner" } ]\n---\n依赖安装用 pnpm。\n',
+    '---\ntype: Preference\ntitle: 依赖管理\nstatus: draft\ngenerated: { by: dsh-cobweb/0.3.0, at: 2026-12-07T09:00:00Z }\nsources: [ { id: s1, resource: conversation transcript, author: "human:owner" } ]\n---\n依赖安装用 pnpm。\n',
   )
   const r = await runPipeline({
     events: [{ seq: 1, role: 'user', text: '依赖安装用 pnpm，别用 npm。' }],
@@ -517,7 +517,7 @@ test('工作中的结论不必带外部 URL；闲聊和愿想一件不留', asyn
   assert.equal(concepts.size, 1, '只留 work 那一条')
   const meta = [...concepts.values()][0].meta
   assert.equal(meta.sources[0].resource, 'conversation transcript')
-  assert.equal(meta.sources[0].author, 'process:dsh-scribe', '凭据是这次工作本身，不是外部 URL')
+  assert.equal(meta.sources[0].author, 'process:dsh-cobweb', '凭据是这次工作本身，不是外部 URL')
   assert.equal(r.unportable.count, 1, '闲聊那条被记账')
 })
 

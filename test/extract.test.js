@@ -138,7 +138,7 @@ test('助手条目只给仓库路径：给一次改的机会，仍不改就按�
   const r = await extractSegment({
     callModel: async () => {
       calls++
-      return JSON.stringify({ claims: [userClaim, assistantClaim('dsh-scribe/docs/architecture.png')] })
+      return JSON.stringify({ claims: [userClaim, assistantClaim('dsh-cobweb/docs/architecture.png')] })
     },
     turns: TURNS2,
     allowAssistant: true,
@@ -149,7 +149,7 @@ test('助手条目只给仓库路径：给一次改的机会，仍不改就按�
   assert.deepEqual(r.claims.map((c) => c.title), ['type 必填'])
   assert.equal(r.dropped.length, 1)
   assert.equal(r.dropped[0].code, 'D_UNPORTABLE')
-  assert.equal(r.dropped[0].resource, 'dsh-scribe/docs/architecture.png')
+  assert.equal(r.dropped[0].resource, 'dsh-cobweb/docs/architecture.png')
 })
 
 test('重试时改成公开 URL：两条都收', async () => {

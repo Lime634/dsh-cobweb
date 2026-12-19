@@ -73,8 +73,8 @@ test('stale_after 到期就是过期；解析不了也当过期', () => {
 test('信任层照 §5 算：只有不早于 generated.at 的人确认才算数', () => {
   const verified = (by, at) => `\nverified:\n  - by: "${by}"\n    at: "${at}"`
   const root = bundle({
-    'human.md': CONCEPT('Metric', `\ngenerated:\n  by: "dsh-scribe/0.6.0"\n  at: "2026-12-01T00:00:00Z"${verified('human:owner', '2026-12-02T00:00:00Z')}`),
-    'stale-verify.md': CONCEPT('Metric', `\ngenerated:\n  by: "dsh-scribe/0.6.0"\n  at: "2026-12-05T00:00:00Z"${verified('human:owner', '2026-12-02T00:00:00Z')}`),
+    'human.md': CONCEPT('Metric', `\ngenerated:\n  by: "dsh-cobweb/0.6.0"\n  at: "2026-12-01T00:00:00Z"${verified('human:owner', '2026-12-02T00:00:00Z')}`),
+    'stale-verify.md': CONCEPT('Metric', `\ngenerated:\n  by: "dsh-cobweb/0.6.0"\n  at: "2026-12-05T00:00:00Z"${verified('human:owner', '2026-12-02T00:00:00Z')}`),
     'machine.md': CONCEPT('Metric', `\ngenerated:\n  by: "process:ci"\n  at: "2026-12-01T00:00:00Z"${verified('process:ci', '2026-12-02T00:00:00Z')}`),
     'none.md': CONCEPT('Metric'),
   })

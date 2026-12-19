@@ -80,32 +80,32 @@
     "q": "能不能用期刊审稿意见训练一个模型，给新算法点子打分？"
   },
   {
-    "target": "dsh-scribe-findings/facts/抽取成本.md",
+    "target": "dsh-cobweb-findings/facts/抽取成本.md",
     "phrasing": "jargon",
     "q": "让 agent 跑一篇论文的要点提取，大概要多少钱？一次实验总开销呢？"
   },
   {
-    "target": "dsh-scribe-findings/facts/抽取成本.md",
+    "target": "dsh-cobweb-findings/facts/抽取成本.md",
     "phrasing": "plain",
     "q": "这套蒸馏流程跑一篇论文，钱包要掉多少？"
   },
   {
-    "target": "dsh-scribe-findings/facts/裁判翻转率基线.md",
+    "target": "dsh-cobweb-findings/facts/裁判翻转率基线.md",
     "phrasing": "jargon",
     "q": "同一个模型当评审，同一份材料跑两遍，结论会变吗？变的比例有多大？"
   },
   {
-    "target": "dsh-scribe-findings/facts/裁判翻转率基线.md",
+    "target": "dsh-cobweb-findings/facts/裁判翻转率基线.md",
     "phrasing": "plain",
     "q": "让模型给自己的产出打分，前后评两次，分数会飘吗？"
   },
   {
-    "target": "dsh-scribe-findings/decisions/单段预算定-2600.md",
+    "target": "dsh-cobweb-findings/decisions/单段预算定-2600.md",
     "phrasing": "jargon",
     "q": "为了省 token 把每段允许的字数调小，真的划算吗？会先损失什么？"
   },
   {
-    "target": "dsh-scribe-findings/decisions/单段预算定-2600.md",
+    "target": "dsh-cobweb-findings/decisions/单段预算定-2600.md",
     "phrasing": "plain",
     "q": "把每段字数压小能省钱吗？会不会少写东西？"
   },
@@ -150,7 +150,7 @@
     "holdout": true
   },
   {
-    "target": "dsh-scribe-findings/facts/保留率误差约五个点.md",
+    "target": "dsh-cobweb-findings/facts/保留率误差约五个点.md",
     "phrasing": "plain",
     "q": "让评审模型判断一条内容该留还是该删，同一个判断重复跑，结果会稳定吗？上下浮动多少算正常？",
     "holdout": true

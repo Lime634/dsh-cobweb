@@ -34,7 +34,7 @@ test('路径字段以 / 开头是从包根算，不是本机绝对路径（§6�
 })
 
 test('仓库路径不算：读者手里没有那个文件', () => {
-  for (const r of ['dsh-scribe/docs/architecture.png', 'docs/decisions.md', 'architecture.svg', '../outside.md']) {
+  for (const r of ['dsh-cobweb/docs/architecture.png', 'docs/decisions.md', 'architecture.svg', '../outside.md']) {
     const v = classifyResource(r, { bundleFiles: files })
     assert.equal(v.portable, false, r)
     assert.equal(v.kind, 'unportable')
@@ -77,13 +77,13 @@ test('分流：能交付的留下，留不下的带理由交给调用方', () =>
   const { kept, dropped } = partitionClaims([
     { title: '偏好', speaker: 'user', statement: '用 pnpm。' },
     { title: '外部规范', speaker: 'assistant', statement: '……', resource: 'https://example.com/spec' },
-    { title: '自家文档', speaker: 'assistant', statement: '……', resource: 'dsh-scribe/docs/architecture.png' },
+    { title: '自家文档', speaker: 'assistant', statement: '……', resource: 'dsh-cobweb/docs/architecture.png' },
     { title: '没证据', speaker: 'assistant', statement: '……' },
   ], { sourceText: '参考 https://example.com/spec 这份规范。' })
   assert.deepEqual(kept.map((c) => c.title), ['偏好', '外部规范'])
   assert.deepEqual(dropped.map((d) => d.claim.title), ['自家文档', '没证据'])
   assert.ok(dropped.every((d) => d.code === 'D_UNPORTABLE' && d.message))
-  assert.equal(dropped[0].resource, 'dsh-scribe/docs/architecture.png')
+  assert.equal(dropped[0].resource, 'dsh-cobweb/docs/architecture.png')
   assert.equal(kept[0].resolvedSource, undefined, '用户条目的出处落盘时才定（human:<userName>）')
   assert.equal(kept[1].resolvedSource, 'https://example.com/spec')
 })

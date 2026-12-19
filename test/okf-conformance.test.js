@@ -18,7 +18,7 @@ const NOW = Date.parse('2026-12-07T10:00:00Z')
 const claim = (over = {}) => ({
   kind: 'decision',
   title: '放弃某个目标',
-  statement: '训练集原料这个目标不现实，不要了 [在 dsh-scribe 里]。',
+  statement: '训练集原料这个目标不现实，不要了 [在 dsh-cobweb 里]。',
   quote: '不要什么训练集',
   speaker: 'user',
   certainty: 'certain',
@@ -84,7 +84,7 @@ test('§6.2：superseded_by 写成根绝对路径（否则会按文件目录解�
   const a = writeOne(root, claim({ title: '旧结论' }))
   const oldPath = a.written[0]
   const { ops } = decideOps({
-    claims: [claim({ title: '新结论', statement: '训练集原料这个目标不现实，不要了 [在 dsh-scribe 里，改主意了]。' })],
+    claims: [claim({ title: '新结论', statement: '训练集原料这个目标不现实，不要了 [在 dsh-cobweb 里，改主意了]。' })],
     decisions: [{ index: 1, relation: 'contradiction', target: oldPath, retractedBy: '那个目标不现实' }],
     existing: [{ id: oldPath, title: '旧结论', statement: '旧', status: 'draft' }],
     sourceText: '……那个目标不现实，算了，不要了。',
@@ -114,7 +114,7 @@ test('§5.1：用户断言的材料是会话记录，作者记在 author 上', (
   const { meta } = loadBundle(root).concepts.get(r.written[0])
   assert.equal(meta.sources[0].resource, 'conversation transcript')
   assert.equal(meta.sources[0].author, 'human:lime')
-  assert.equal(meta.generated.by.startsWith('dsh-scribe/'), true, '写文件的是程序')
+  assert.equal(meta.generated.by.startsWith('dsh-cobweb/'), true, '写文件的是程序')
   assert.equal(meta.status, 'draft', '程序写的只能是 draft')
 })
 

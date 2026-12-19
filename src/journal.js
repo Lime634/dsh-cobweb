@@ -178,7 +178,7 @@ export function clearStaging(root, sessionId = '*') {
   fs.rmSync(stagingFile(root, sessionId), { force: true })
 }
 
-// 进度：只给人看（`/scribe status`）。写这个不花钱，也不影响判断。
+// 进度：只给人看（`/cobweb status`）。写这个不花钱，也不影响判断。
 export function writeProgress(root, { runId, sessionId = '*', segment, of, lastSeq, now = Date.now() }) {
   writeAtomic(
     path.join(localRoot(root), PROGRESS_FILE),

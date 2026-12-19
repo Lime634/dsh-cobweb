@@ -6,7 +6,7 @@
 
 ## 报告漏洞
 
-**不要开公开 issue。** 用 GitHub 的 [私密漏洞报告](https://github.com/Lime634/dsh-scribe/security/advisories/new)，或邮件联系维护者。
+**不要开公开 issue。** 用 GitHub 的 [私密漏洞报告](https://github.com/Lime634/dsh-cobweb/security/advisories/new)，或邮件联系维护者。
 
 请说明：影响面（是否能远程触发）、复现步骤、涉及版本。
 

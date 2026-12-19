@@ -4,32 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { apply, inject, readConfig } from '../index.js'
-
-// blueprint lint 的最小合法案例：不依赖本机 ~/okf-lib，CI 里也能跑
-const CASE_FIXTURE = `---
-type: Case
-title: 案例 a
-family: f
-status: draft
-source: { kind: paper, resource: https://example.org/a, verifiability: public }
-envelope: { wall_clock: 1h }
-parts:
-  - id: p
-    role: source-inventory
-    impl: { human: 1 }
-    implements:
-      - { kind: data, item: 清单 a, at: inventory/a.md, contract: "收 源码 → 给 清单", swap: "可替换: 人工 / 脚本" }
-failures:
-  - { where: p, symptom: 坏, cause: 因, detection: 怎么发现, cost: 代价 }
-checks:
-  - { claim: x, criterion: "n >= 1", how: manual }
-sources: [ { id: s1, resource: https://example.org/a } ]
----
-
-正文[^s1]
-
-[^s1]: https://example.org/a
-`
+import { setupEnv, cleanupEnv } from './cobweb-env.mjs'
 
 // 这一层不测蒸馏质量，只测"接线接上了没有"：注册一次、子命令分发、错误不外抛。
 function fakeCtx({ text = '{"claims":[]}', withTools = false } = {}) {
@@ -69,53 +44,63 @@ test('声明依赖的命令与模型服务', () => {
   assert.deepEqual(inject, ['commands', 'llm', 'systemPrompt', 'tools'])
 })
 
-test('注册十三个工具：读 6 + 写 7，一动词一工具（不是 action 大工具）', () => {
+test('注册 6 个工具：4 个 cobweb_* + 一版别名 scribe_ask/scribe_show；旧 scribe_* 工具退役', () => {
   const { ctx, tools } = fakeCtx({ withTools: true })
   apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
   assert.deepEqual(tools.map((t) => t.name).sort(), [
+    'cobweb_check',
+    'cobweb_find',
+    'cobweb_show',
+    'cobweb_write',
     'scribe_ask',
-    'scribe_build',
-    'scribe_case',
-    'scribe_check',
-    'scribe_confirm',
-    'scribe_fill',
-    'scribe_lint',
-    'scribe_list',
-    'scribe_plan',
-    'scribe_project',
-    'scribe_report',
     'scribe_show',
-    'scribe_verify',
   ])
   for (const t of tools) {
     assert.equal(t.parameters.type, 'object')
+    assert.equal(t.parameters.additionalProperties, false)
     assert.equal(typeof t.execute, 'function')
     assert.equal(typeof t.output.render, 'function')
+    // 外层统一追加可选 library 参数（多库切换）
+    assert.equal(t.parameters.properties.library?.type, 'string')
+  }
+  // 旧工具（list/lint/case/build/fill 与验收 6 个）不再注册。
+  for (const retired of ['scribe_list', 'scribe_lint', 'scribe_case', 'scribe_build', 'scribe_fill', 'scribe_verify', 'scribe_check', 'scribe_confirm', 'scribe_plan', 'scribe_project', 'scribe_report']) {
+    assert.equal(tools.some((t) => t.name === retired), false, `${retired} 不应再注册`)
   }
 })
 
-test('注册两个命令：scribe 与 blueprint', () => {
+test('注册三个命令：cobweb 主名 + scribe 旧名别名 + blueprint', () => {
   const { ctx, registered } = fakeCtx()
   apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
   assert.deepEqual(
     registered.map((r) => r.name),
-    ['scribe', 'blueprint'],
+    ['cobweb', 'scribe', 'blueprint'],
   )
+  const h = (n) => registered.find((r) => r.name === n)?.handler
+  assert.equal(h('cobweb'), h('scribe'))
 })
 
-test('blueprint 命令：未知子命令给错误，lint 能跑', async () => {
-  // 给一份临时库，别落到本机 ~/okf-lib：CI 上没有这个目录
-  const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-lib-'))
-  fs.mkdirSync(path.join(lib, 'packs', 'demo', 'cases'), { recursive: true })
-  fs.writeFileSync(path.join(lib, 'packs', 'demo', 'cases', 'case-a.md'), CASE_FIXTURE)
-  const { ctx, registered } = fakeCtx()
-  apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')), libraryDir: lib })
-  const bp = registered.find((r) => r.name === 'blueprint')
-  const bad = await bp.handler({ agent: {}, rawInput: 'nonsense' })
-  assert.equal(bad.kind, 'error')
-  const ok = await bp.handler({ agent: {}, rawInput: 'lint' })
-  assert.equal(ok.kind, 'success', ok.text)
-  assert.match(ok.text, /通过|0 FAIL/)
+test('blueprint 命令：只留 lint（只读）；build/fill/case 报错并指向 /cobweb case', async () => {
+  const env = setupEnv()
+  try {
+    const { ctx, registered } = fakeCtx()
+    apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')), libraryDir: env.lib })
+    const bp = registered.find((r) => r.name === 'blueprint')
+    const bad = await bp.handler({ agent: {}, rawInput: 'nonsense' })
+    assert.equal(bad.kind, 'error')
+    const ok = await bp.handler({ agent: {}, rawInput: 'lint' })
+    assert.equal(ok.kind, 'success', ok.text)
+    assert.match(ok.text, /通过|0 FAIL/)
+    for (const sub of ['build --family x', 'fill --family x', 'case x.md']) {
+      const r = await bp.handler({ agent: {}, rawInput: sub })
+      assert.equal(r.kind, 'error', sub)
+      assert.match(r.text, /已下线|只留 lint|\/cobweb case/)
+    }
+    const help = await bp.handler({ agent: {}, rawInput: 'nonsense' })
+    assert.match(help.text, /未知子命令/)
+  } finally {
+    cleanupEnv(env)
+  }
 })
 
 test('未知子命令给错误，不抛', async () => {
@@ -135,12 +120,12 @@ test('status 在空包上也能回答', async () => {
   assert.match(r.text, /0 个概念/)
 })
 
-test('没有消息的会话：报错而不是空跑', async () => {
+test('对话蒸馏已移除：/cobweb run 不再是子命令', async () => {
   const { ctx, registered } = fakeCtx()
   apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
   const r = await registered[0].handler({ agent: { session: { events: [] } }, rawInput: 'run' })
   assert.equal(r.kind, 'error')
-  assert.match(r.text, /没有可蒸馏/)
+  assert.match(r.text, /未知子命令/)
 })
 
 test('verify 要求给出路径', async () => {
@@ -212,57 +197,12 @@ test('关掉子 agent 提示后，agent/created 也不再订阅', () => {
   assert.equal(count('agent/created'), 0)
 })
 
-test('打开之后订阅 agent/created 与 session/event', () => {
+test('自动蒸馏已移除：即使配置 auto: true 也不订阅 session/event', () => {
   const { ctx, count, emit } = ctxWithAgents()
   apply(ctx, { auto: true, bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
-  // 1 个是子 agent 提示，1 个是自动触发
-  assert.equal(count('agent/created'), 2)
-  assert.equal(count('session/event'), 1, 'turn/end 只在 session/event 里出现，宿主不会单独发它')
+  assert.equal(count('agent/created'), 1, '只剩子 agent 定向提示那个监听')
+  assert.equal(count('session/event'), 0, '不再挂自动蒸馏')
   emit('agent/created', { agent: fakeAgent(), source: 'test' }) // 不应抛
-})
-
-test('自动触发：一轮结束后排空闲计时器，到点真的跑一次', async () => {
-  const { mock } = await import('node:test')
-  mock.timers.enable({ apis: ['setTimeout'] })
-  try {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-auto-'))
-    const { ctx, emit } = ctxWithAgents()
-    // libraryDir 也要给临时目录：默认库是 ~/okf-lib，沙箱只读时锁文件写不进去（EROFS）
-    apply(ctx, { auto: true, bundleDir: dir, libraryDir: dir, idleMinutes: 1, provider: 'p', model: 'm' })
-    const session = {
-      id: 's1',
-      header: { cwd: dir, delegationDepth: 0 },
-      snapshotEvents: () => [{ type: 'user/message', seq: 1, data: { content: [{ type: 'text', text: 'type 是唯一必填键。' }], source: { kind: 'user' } } }],
-    }
-    emit('agent/created', { agent: { session }, source: 'test' })
-    emit('session/event', session, { type: 'turn/end' })
-    mock.timers.tick(60_000 - 1)
-    await flush()
-    assert.equal(fs.existsSync(path.join(dir, 'index.md')), false, '没到空闲时间不该跑')
-    mock.timers.tick(2)
-    await flush()
-    assert.equal(fs.existsSync(path.join(dir, 'index.md')), true, '空闲到点后应该落盘一个包')
-  } finally {
-    mock.timers.reset()
-  }
-})
-
-test('自动触发：子代理会话不排（delegationDepth 在 header 里）', async () => {
-  const { mock } = await import('node:test')
-  mock.timers.enable({ apis: ['setTimeout'] })
-  try {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-auto-sub-'))
-    const { ctx, emit } = ctxWithAgents()
-    apply(ctx, { auto: true, bundleDir: dir, idleMinutes: 1 })
-    const session = { id: 'sub', header: { cwd: dir, delegationDepth: 1 }, snapshotEvents: () => [{ type: 'user/message', seq: 1, data: { content: [{ type: 'text', text: '子代理的讨论。' }], source: { kind: 'user' } } }] }
-    emit('agent/created', { agent: { session }, source: 'test' })
-    emit('session/event', session, { type: 'turn/end' })
-    mock.timers.tick(120_000)
-    await flush()
-    assert.equal(fs.existsSync(path.join(dir, 'index.md')), false)
-  } finally {
-    mock.timers.reset()
-  }
 })
 
 test('关掉自动触发就不订阅 session/event', () => {
@@ -300,7 +240,7 @@ test('verify 之后：frontmatter 有人确认，索引标出可信层，日志�
   fs.mkdirSync(path.join(dir, 'decisions'), { recursive: true })
   fs.writeFileSync(
     path.join(dir, 'decisions/x.md'),
-    '---\ntype: Decision\ntitle: 甲\ndescription: 甲这件事。\nstatus: draft\ngenerated: { by: dsh-scribe/0.2.2, at: 2026-12-07T10:00:00Z }\nsources: [ { id: s1, resource: human:lime } ]\n---\n正文。\n',
+    '---\ntype: Decision\ntitle: 甲\ndescription: 甲这件事。\nstatus: draft\ngenerated: { by: dsh-cobweb/0.2.2, at: 2026-12-07T10:00:00Z }\nsources: [ { id: s1, resource: human:lime } ]\n---\n正文。\n',
   )
   const r = await registered[0].handler({ agent: {}, rawInput: 'verify decisions/x.md' })
   assert.equal(r.kind, 'success')
@@ -327,74 +267,131 @@ test('status 报今日 token 与上限', async () => {
   assert.match(r.text, /deepseek-account\/deepseek-flash/)
 })
 
-test('今日预算用完：直接拒绝，不去花下一次的钱', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-'))
-  const { addUsage } = await import('../src/usage.js')
-  addUsage(dir, { calls: 3, inputTokens: 5000, outputTokens: 0 })
-  let called = 0
-  const ctx = {
-    effect: (fn) => fn(),
-    commands: { register: (def) => (registered.push(def), () => {}) },
-    systemPrompt: { section: () => () => {} },
-    llm: {
-      async *stream() {
-        called++
-        yield { type: 'text-delta', index: 0, text: '{"claims":[]}' }
-        yield { type: 'finish', reason: { kind: 'stop' } }
-      },
-    },
+test('scribe 命令 hint 提示 4 工具与 project/case/link/note/pin；旧退役项不再出现', () => {
+  const { ctx, registered } = fakeCtx()
+  apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
+  const scribe = registered.find((r) => r.name === 'scribe')
+  const hint = String(scribe.input?.hint ?? '')
+  assert.match(hint, /project init\|status\|list\|use/)
+  assert.match(hint, /case list\|check/)
+  assert.match(hint, /link <from> <to>/)
+  assert.match(hint, /note <ref>/)
+  assert.match(hint, /pin\|unpin/)
+  assert.match(hint, /lib list/)
+  assert.match(hint, /ask <主题>/)
+  assert.match(scribe.description, /cobweb_find\/show\/write\/check|cobweb_find/)
+  for (const gone of ['case <文件>', 'build --family', 'fill --family', '--family 族']) {
+    assert.equal(hint.includes(gone), false, `hint 不该再列退役项 ${gone}`)
   }
-  const registered = []
-  apply(ctx, { bundleDir: dir, libraryDir: dir, maxTokensPerDay: 5000 })
-  const agent = {
-    session: {
-      id: 'S1',
-      events: [{ type: 'user/message', seq: 1, data: { source: { kind: 'user' }, content: [{ type: 'text', text: '用 pnpm' }] } }],
-    },
-  }
-  const r = await registered[0].handler({ agent, rawInput: 'run' })
-  assert.equal(r.kind, 'error')
-  // 报错要能照做：哪条额度、用了多少、上限多少、还有没有别的路
-  assert.match(r.text, /今日额度已用完（5\.0k\/5\.0k/)
-  assert.match(r.text, /侧边栏/)
-  assert.equal(called, 0, '一次模型调用都不该发生')
 })
 
-test('blueprint 命令：按族在库里找包，不再把会话产出目录当 --pack', async () => {
-  const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-lib-'))
-  const pack = path.join(lib, 'packs', 'demo')
-  fs.mkdirSync(path.join(pack, 'cases'), { recursive: true })
-  fs.writeFileSync(path.join(pack, 'index.md'), '---\ntitle: demo\nokf_version: "0.3"\n---\n\n# demo\n')
-  const CASE = (id) => `---
-type: Case
-title: 案例 ${id}
-family: legacy
-status: draft
-source: { kind: paper, resource: https://example.org/${id}, verifiability: public }
-envelope: { wall_clock: 1h }
-parts:
-  - id: ${id}
-    role: source-inventory
-    impl: { human: 1 }
-failures:
-  - { where: ${id}, symptom: 坏, cause: 因, detection: 怎么发现, cost: 代价 }
-checks:
-  - { claim: x, criterion: "n >= 1", how: manual }
-sources: [ { id: s1, resource: https://example.org/${id} } ]
----
-`
-  fs.writeFileSync(path.join(pack, 'cases', 'c1.md'), CASE('c1'))
-  fs.writeFileSync(path.join(pack, 'cases', 'c2.md'), CASE('c2'))
+test('没有 tools/pre-execute 许可钩子（cobweb_* 不弹窗，校验/锁/事务替代）', () => {
+  const { ctx, count } = ctxWithAgents()
+  apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
+  assert.equal(count('tools/pre-execute'), 0)
+})
 
+// ---- 项目知识网接入：工具拿到 exec cwd、写读查链路、每轮项目地图 ----
+
+test('cobweb 配置：默认目录与 token 上限，非法目录直接拒绝', () => {
+  const d = readConfig({})
+  assert.equal(d.cobwebDir, 'cobweb')
+  assert.equal(d.cobwebRecall, true)
+  assert.equal(d.cobwebTokens, 200)
+  assert.throws(() => readConfig({ cobwebDir: '../x' }), /相对目录/)
+  assert.throws(() => readConfig({ cobwebDir: '/abs/x' }), /相对目录/)
+  assert.equal(readConfig({ cobwebTokens: 5 }).cobwebTokens, 200, '低于 60 回到默认')
+  assert.equal(readConfig({ cobwebTokens: 9999 }).cobwebTokens, 2000, '高于 2000 封顶')
+  assert.equal(readConfig({ cobwebRecall: false }).cobwebRecall, false)
+})
+
+test('cobweb 工具：用 exec.agent 的 cwd 写/查/开项目知识网（4 工具 + 别名），并每轮注入项目地图', async () => {
+  const env = setupEnv()
+  try {
+    const { ctx, tools, sections } = fakeCtx({ withTools: true })
+    apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')), libraryDir: env.lib })
+    const byName = new Map(tools.map((t) => [t.name, t]))
+    const exec = { agent: { session: { id: 'glue-sess', header: { id: 'glue-sess', cwd: env.root } } } }
+
+    const w = await byName.get('cobweb_write').execute(
+      {
+        path: 'overview.md',
+        type: 'Overview',
+        title: '演示项目',
+        description: '最小演示项目。',
+        body: '入口见 [app.js](../src/a.js)。',
+      },
+      exec,
+    )
+    assert.equal(w.ok, true)
+    assert.equal(w.created, true)
+    assert.match(w.generated.by, /^dsh-cobweb\//)
+    assert.equal(fs.existsSync(path.join(env.root, 'cobweb', 'index.md')), true)
+    assert.match(fs.readFileSync(path.join(env.root, 'cobweb', 'index.md'), 'utf8'), /okf_version: "0\.3"/)
+    assert.equal(fs.existsSync(path.join(env.root, 'cobweb', 'basis.json')), true)
+
+    const el = await byName.get('cobweb_write').execute(
+      { path: 'elements/app.md', type: 'Element', title: '入口 app.js', description: '项目入口。', body: '启动入口。', paths: ['src/a.js'] },
+      exec,
+    )
+    assert.equal(el.ok, true)
+    const found = await byName.get('cobweb_find').execute({ query: '入口', scope: 'project' }, exec)
+    assert.ok(found.hits.project.length >= 1)
+    assert.equal(found.hits.project[0].read, 'cobweb/elements/app.md')
+
+    // show：拿 find 的 ref 打开（按切片；project 概念）
+    const shown = await byName.get('cobweb_show').execute({ ref: found.hits.project[0].ref }, exec)
+    assert.equal(shown.kind, 'project_concept')
+    assert.match(shown.content.text, /启动入口/)
+
+    // 别名窗口：scribe_ask → find（library）；scribe_show → show。
+    const asked = await byName.get('scribe_ask').execute({ query: '做法甲' }, exec)
+    assert.equal(asked.scope, 'library')
+    assert.ok(asked.hits.theory.length >= 1)
+    assert.ok(asked.notes.some((n) => /cobweb_find/.test(n)))
+    const aliasShown = await byName.get('scribe_show').execute({ ref: 'cobweb/overview.md' }, exec)
+    assert.equal(aliasShown.kind, 'project_concept')
+    assert.ok(aliasShown.notes.some((n) => /cobweb_show/.test(n)))
+
+    const chk = await byName.get('cobweb_check').execute({}, exec)
+    assert.equal(chk.ok, true, JSON.stringify(chk.issues))
+    assert.ok(chk.counts.Overview >= 1)
+    assert.ok(chk.gaps.includes('Architecture'))
+    assert.equal(chk.scope, 'project')
+    assert.ok(chk.data_readiness)
+
+    // 每轮注入：项目地图不带正文，只带概念标题
+    const mapSection = sections.find((s) => s.name === 'cobweb:map')
+    assert.ok(mapSection, '应注册 cobweb:map 提示词段')
+    const map = mapSection.text({ agent: { session: { header: { cwd: env.root } } } })
+    assert.match(map, /演示项目/)
+    assert.doesNotMatch(map, /启动入口。/)
+  } finally {
+    cleanupEnv(env)
+  }
+})
+
+test('/cobweb viz cobweb：把项目自己的知识网渲染成图，渲染产物不进项目目录', async () => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-proj-viz-'))
+  const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-lib-viz-'))
+  fs.writeFileSync(path.join(project, 'package.json'), '{}\n')
   const { ctx, registered } = fakeCtx()
-  apply(ctx, { libraryDir: lib, bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
-  const bp = registered.find((r) => r.name === 'blueprint')
-
-  const ok = await bp.handler({ agent: {}, rawInput: 'build --family legacy' })
-  assert.equal(ok.kind, 'success', ok.text)
-  assert.match(ok.text, /source-inventory/, '草稿表里应有从案例并出来的槽')
-
-  const missing = await bp.handler({ agent: {}, rawInput: 'build --family nope' })
-  assert.equal(missing.kind, 'error')
-  assert.match(missing.text, /库里没有族 nope/)
+  apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')), libraryDir: lib })
+  const cmd = registered.find((r) => r.name === 'scribe')
+  const agent = { session: { header: { cwd: project } } }
+  // 用模块直接建一条 cobweb 概念（避免依赖 ingest 的模型调用）
+  const { writeConcept } = await import('../src/cobweb/index.js')
+  writeConcept({
+    webDir: path.join(project, 'cobweb'),
+    projectRoot: project,
+    rel: 'overview.md',
+    meta: { type: 'Overview', title: '演示项目', description: '最小演示。' },
+    body: '最小演示。',
+    libraryDir: lib,
+  })
+  const r = await cmd.handler({ agent, rawInput: 'viz cobweb' })
+  assert.equal(r.kind, 'success', r.text)
+  assert.equal(fs.existsSync(r.text), true)
+  assert.equal(r.text.startsWith(project), false, '渲染产物不写进项目')
+  assert.match(fs.readFileSync(r.text, 'utf8'), /演示项目/)
 })

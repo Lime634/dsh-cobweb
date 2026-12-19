@@ -1,6 +1,6 @@
 // 模型能调的工具（只读组）。
 //
-// 为什么是 6 个而不是 1 个带 action 的大工具：docs/tool-contracts.md 有推导。
+// 为什么一动词一工具而不是 1 个带 action 的大工具：docs/tool-contracts.md 有推导。
 // 一句话：DSH 的参数根是一张属性表，动作级必填只能靠运行时校验，
 // 而"工具抽象需谨慎设计"恰恰要求参数在 schema 里就说清。
 //
@@ -146,7 +146,7 @@ export function createReadTools({ getLib }) {
     {
       name: 'scribe_show',
       description:
-        '读一份具体对象：某个包、某个族的蓝图、某条案例、某个项目。不用于搜索（那用 scribe_ask）。输入：slug 来自 scribe_list；file 是包内相对路径（如 cases/x.md），不传就返回包的结构摘要。只读，长文件只给前 40 行并标注截断。',
+        '读一份具体对象：某个包、某个族的蓝图或某条案例。不用于搜索（那用 scribe_ask）。输入：slug 来自 scribe_list；file 是包内相对路径（如 cases/x.md），不传就返回包的结构摘要。只读，长文件只给前 40 行并标注截断。',
       parameters: {
         type: 'object',
         properties: {
@@ -198,7 +198,7 @@ export function createReadTools({ getLib }) {
     {
       name: 'scribe_lint',
       description:
-        '检查案例/蓝图能不能被 build/fill/check 使用：四张表结构、frontmatter 字段、族是否成立、判据语法。不用于判断内容好不好（那要人看）。输入：包目录或库根，不传就检查整个库。只读；0 个对象是错误而不是通过。',
+        '检查案例/蓝图能不能被 build/fill 使用：四张表结构、frontmatter 字段、族是否成立、判据语法。不用于判断内容好不好（那要人看）。输入：包目录或库根，不传就检查整个库。只读；0 个对象是错误而不是通过。',
       parameters: {
         type: 'object',
         properties: {

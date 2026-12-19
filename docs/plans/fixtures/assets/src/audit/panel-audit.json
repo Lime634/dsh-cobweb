@@ -1,0 +1,6 @@
+{
+  "checks": [
+    { "id": "aria_current", "claim": "同一时刻只有一个当前项", "criterion": "aria_selected_true == 1", "value": "1" },
+    { "id": "keyboard_reach", "claim": "折叠子项退出 Tab 序时，展开入口仍在 Tab 序里", "criterion": "tabbable_expand_button == 1", "value": "1" }
+  ]
+}

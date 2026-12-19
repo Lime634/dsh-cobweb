@@ -1,0 +1,45 @@
+{
+  "schema": "dsh-cobweb/overlay@1",
+  "scope": { "kind": "project", "id": "p-3f2a1b9c-0d4e-4f5a-9b6c-7d8e9f0a1b2c" },
+  "updated_at": "2026-12-19T12:20:00.000Z",
+  "edges": [
+    {
+      "from": "project:p-3f2a1b9c-0d4e-4f5a-9b6c-7d8e9f0a1b2c/decisions/panel-current-state.md#a1",
+      "to": "case:c-5bff981336#a1",
+      "kind": "aligns_with",
+      "note": "两边都把当前态收成一个布尔，样式与 aria 属性同源。这是推断，不是作者声明的采纳，也不算决策证据。",
+      "evidence": [
+        "case 原文（L34）：当前态用一个布尔同时驱动样式与 aria-current / aria-selected，不许两处各写一份。",
+        "client.js#L1200-L1222：aria-selected 与 tabIndex 都读 view === v.id"
+      ],
+      "by": "ai:p1-fixture",
+      "at": "2026-12-19T12:20:00.000Z"
+    },
+    {
+      "from": "project:p-3f2a1b9c-0d4e-4f5a-9b6c-7d8e9f0a1b2c/decisions/panel-current-state.md",
+      "to": "theory:ui-design@sha256:ad7f95c14b694089f930314f43c1a45686c8e27e9dbc4fbec5c805d441d4cc5b/procedures/按总览-筛选-细节组织面板.md",
+      "kind": "related",
+      "note": "个人联想：下次重做项目页时，先给总览与筛选、再按需展开正文；与当前态无关，只作导航。",
+      "by": "human:owner",
+      "at": "2026-12-19T12:21:00.000Z"
+    }
+  ],
+  "notes": [
+    {
+      "id": "n-1",
+      "node": "project:p-3f2a1b9c-0d4e-4f5a-9b6c-7d8e9f0a1b2c/decisions/panel-current-state.md#a1",
+      "text": "下次改 tab 前先核对：aria-selected 与样式类是否还只有一处来源。",
+      "at": "2026-12-19T12:22:00.000Z"
+    },
+    {
+      "id": "n-2",
+      "node": "case:c-5bff981336#a1",
+      "text": "Carbon 的折叠失分点是键盘多一步；我们保留展开按钮在 Tab 序里。",
+      "at": "2026-12-19T12:23:00.000Z"
+    }
+  ],
+  "pinned": [
+    "project:p-3f2a1b9c-0d4e-4f5a-9b6c-7d8e9f0a1b2c/decisions/panel-current-state.md",
+    "case:c-5bff981336#a1"
+  ]
+}

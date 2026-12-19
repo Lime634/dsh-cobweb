@@ -82,7 +82,7 @@ export function appearsInSource(resource, sourceText) {
 // 助手的话：材料是它给的外部证据（已由闸门保证读者打得开）。
 export function sourcesOf(claim, { userName = 'owner' } = {}) {
   // Agent 自己的工作结论：证据是这次会话本身（逐字引文 + 本地 ops 记录），没有外部 URL。
-  if (claim?.provenance === 'work') return { id: 's1', resource: TRANSCRIPT, author: 'process:dsh-scribe' }
+  if (claim?.provenance === 'work') return { id: 's1', resource: TRANSCRIPT, author: 'process:dsh-cobweb' }
   if (claim?.speaker === 'user') return { id: 's1', resource: TRANSCRIPT, author: `human:${userName}` }
   const resource = String(claim?.resource ?? '').trim()
   return resource ? { id: 's1', resource } : null

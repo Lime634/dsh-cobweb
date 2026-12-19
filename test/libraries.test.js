@@ -61,13 +61,13 @@ test('登记文件读写出得来回，坏文件当空表而不是崩', () => {
 })
 
 test('registryFile 可由环境变量改（测试与多机共用一套库时要用）', () => {
-  const old = process.env.DSH_SCRIBE_LIBS
-  process.env.DSH_SCRIBE_LIBS = '/tmp/x-libs.json'
+  const old = process.env.DSH_COBWEB_LIBS
+  process.env.DSH_COBWEB_LIBS = '/tmp/x-libs.json'
   try {
     assert.equal(registryFile(), '/tmp/x-libs.json')
   } finally {
-    if (old === undefined) delete process.env.DSH_SCRIBE_LIBS
-    else process.env.DSH_SCRIBE_LIBS = old
+    if (old === undefined) delete process.env.DSH_COBWEB_LIBS
+    else process.env.DSH_COBWEB_LIBS = old
   }
 })
 
@@ -78,13 +78,13 @@ test('resolveLibraryRef 给 id 走登记表，给路径就当路径', () => {
   // 用环境变量把登记文件指到临时表，避免碰到真实用户表
   const file = path.join(tmp(), 'libs.json')
   writeRegistry([{ id: 'named', name: 'named', path: dir }], file)
-  const old = process.env.DSH_SCRIBE_LIBS
-  process.env.DSH_SCRIBE_LIBS = file
+  const old = process.env.DSH_COBWEB_LIBS
+  process.env.DSH_COBWEB_LIBS = file
   try {
     assert.equal(resolveLibraryRef('named'), dir)
     assert.equal(resolveLibraryRef(''), path.join(os.homedir(), 'okf-lib'))
   } finally {
-    if (old === undefined) delete process.env.DSH_SCRIBE_LIBS
-    else process.env.DSH_SCRIBE_LIBS = old
+    if (old === undefined) delete process.env.DSH_COBWEB_LIBS
+    else process.env.DSH_COBWEB_LIBS = old
   }
 })

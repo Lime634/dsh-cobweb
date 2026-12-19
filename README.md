@@ -4,542 +4,269 @@
 </p>
 
 <p align="center">
-  <img src="icon.svg" width="72" height="72" alt="dsh-scribe">
+  <img src="icon.svg" width="72" height="72" alt="dsh-cobweb">
 </p>
 
-<h1 align="center">dsh-scribe</h1>
+<h1 align="center">dsh-cobweb</h1>
 
 <p align="center">
-  Conversations and documents → <strong>OKF knowledge packs</strong><br>
-  <sub>DeepSeek Harness plugin · verbatim quotes · immutable history · panel, dashboard, tree</sub>
+  Theory, cases, and project decisions → <strong>one derived network</strong><br>
+  <sub>DeepSeek Harness plugin · project-first memory · read-only cases and theory · 4 tools · native five-page panel</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lime634/dsh-scribe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Lime634/dsh-scribe/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <a href="https://github.com/Lime634/dsh-scribe/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Lime634/dsh-scribe?style=flat-square"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/Lime634/dsh-scribe?style=flat-square"></a>
+  <a href="https://github.com/Lime634/dsh-cobweb/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Lime634/dsh-cobweb/ci.yml?branch=main&style=flat-square&label=CI"></a>
+  <a href="https://github.com/Lime634/dsh-cobweb/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Lime634/dsh-cobweb?style=flat-square"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/Lime634/dsh-cobweb?style=flat-square"></a>
   <a href="package.json"><img alt="Node >= 20" src="https://img.shields.io/badge/node-%E2%89%A520-339933?style=flat-square"></a>
   <a href="https://www.deepseek.com/harness/"><img alt="DeepSeek Harness plugin" src="https://img.shields.io/badge/DeepSeek%20Harness-plugin-4b6bfb?style=flat-square"></a>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dashboard-dark.png">
-    <img src="docs/assets/dashboard-light.png" width="100%" alt="dsh-scribe dashboard: pack composition, project status, session output, and influence log">
-  </picture>
-</p>
+dsh-cobweb is a DeepSeek Harness (DSH) plugin for **project-first agent memory**. A project's own `<project root>/cobweb/` is an OKF v0.3 extension that agents read and maintain while changing the project. Around it, the plugin keeps a local OKF library of theory packs, a read-only case corpus, and user-level notes, and connects the three through declared data plus derived views:
 
-<p align="center"><sub>Dashboard at <code>/okf/dash</code>: pack composition, projects, session output, and the influence log.</sub></p>
+- **Theory** (`~/okf-lib/packs/`, read-only): OKF concept packs pinned by content digest.
+- **Cases** (`~/okf-lib/cases/`, read-only): legacy cases in packs plus a new OKF case package format with a verbatim-quote `annotations` sidecar.
+- **Project** (`<project root>/cobweb/`, writable): seven concept types, structured `Decision` fields, anchors, `basis.json`, and `influences` that cite theory and cases.
 
-dsh-scribe is a plugin for DeepSeek Harness (DSH). It reads session events or document files, extracts claims, checks every claim against a contiguous quote from the source, resolves duplicates against the existing pack, and writes Markdown concepts with YAML frontmatter. The result is an OKF pack that any editor can read, that a lexical index (and an optional dense index) can search, and that DSH agents can query through commands and 13 tools. The same data is rendered in a sidebar panel, a standalone dashboard, and a self-contained tree page.
+The network is not a separate graph store. Edges are derived from declarations (`influences`, `implements`, `superseded_by`, `anchors`, shared `question_key`) and from user-level overlay notes; nothing is ranked automatically and nothing is called "better" without recorded evidence.
+
+> **0.3.0 is released on GitHub (tag [`v0.3.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0)).** The npm package `@lime634/dsh-cobweb@0.3.0` is not published yet (npm publication needs a 2FA one-time code and will follow); the old name [`@lime634/dsh-scribe@0.2.1`](https://www.npmjs.com/package/@lime634/dsh-scribe) remains the previous npm release. See [Install](#install).
+
+## Renamed from dsh-scribe
+
+On 2026-12-19 the project was fully renamed from `dsh-scribe` to `dsh-cobweb`. The old `dsh-cobweb` prototype (an earlier, abandoned project) was moved aside to `dsh-cobweb-old-20261219` and is not part of this codebase. One-version compatibility is kept where existing sessions or clients may depend on old names:
+
+| Surface | 0.3.0 |
+|---|---|
+| Package | `@lime634/dsh-cobweb` (this release); old npm name `@lime634/dsh-scribe` |
+| Command | `/cobweb` primary; `/scribe` kept as a one-version alias to the same handler |
+| Tools | `cobweb_find`, `cobweb_show`, `cobweb_write`, `cobweb_check`; `scribe_ask` / `scribe_show` kept as one-version aliases |
+| State directory | `~/.local/state/dsh-cobweb` (old `dsh-scribe` fallback read only) |
+| Environment | `DSH_COBWEB_*` primary; old `DSH_SCRIBE_*` variables are read only as fallbacks |
+| Generated-by | `dsh-cobweb/<version>` |
+| HTTP header | `x-scribe: 1` kept; prompt-section ids `scribe:library` and `scribe:library-map` kept |
+| Removed names | `/scribe run`, `scribe_list`, `scribe_lint`, `scribe_case`, `scribe_build`, `scribe_fill`, and the six acceptance tools are not registered |
+
+`/blueprint` now keeps only `lint`. See [CHANGELOG.md](CHANGELOG.md) for the full 0.3.0 delta.
 
 ## Contents
 
-- [Surfaces](#surfaces)
 - [What it does](#what-it-does)
-- [Pipeline](#pipeline)
-- [Pack layout](#pack-layout)
-- [Session distillation](#session-distillation)
-- [Document ingestion](#document-ingestion)
-- [Retrieval](#retrieval)
+- [How the three objects coordinate](#how-the-three-objects-coordinate)
+- [Project knowledge web](#project-knowledge-web)
+- [Cases](#cases)
+- [Theory](#theory)
+- [Retrieval and agent tools](#retrieval-and-agent-tools)
 - [Panel](#panel)
-- [Dashboard](#dashboard)
-- [Tree view](#tree-view)
-- [Blueprint layer](#blueprint-layer)
 - [Commands](#commands)
-- [Agent tools](#agent-tools)
-- [Configuration](#configuration)
-- [Host integration](#host-integration)
+- [HTTP endpoints](#http-endpoints)
 - [Install](#install)
-- [Development](#development)
-- [Limits](#limits)
+- [Configuration and state](#configuration-and-state)
+- [Validation status](#validation-status)
+- [Boundaries](#boundaries)
+- [Documentation](#documentation)
 - [License](#license)
-
-## Surfaces
-
-| Surface | Entry point | Scope |
-|---|---|---|
-| Command | `/scribe …` | Distillation, ingestion, search, lint, status, tree rendering, verification, library management |
-| Command | `/blueprint …` | Case validation, blueprint building and filling, planning, acceptance, confirmation, project lifecycle |
-| Agent tools | 13 `scribe_*` tools | The same operations with JSON arguments and structured output |
-| Sidebar panel | Knowledge panel | Overview, projects, search, sources |
-| Browser pages | `/okf/dash`, `/okf/viz/<key>`, `/okf/sample` | Dashboard, per-pack tree view, bundled example pack |
-| CLI | `node tools/ask.mjs`, `node tools/blueprint/*.mjs` | Zero-model retrieval and deterministic blueprint steps |
 
 ## What it does
 
-- **Session distillation.** Reads structured session events, skips material that cannot serve as evidence, splits the rest into token-bounded segments, and asks the model for claims with quotes. A per-session cursor stores the last processed event, so repeated runs process only new messages.
-- **Document ingestion.** Reads `md`, `txt`, HTML fetched from a URL, `docx`, `pptx`, and `pdf` (through `pdftotext`), splits by headings, and runs the same extraction and verification path. A content hash prevents re-processing an unchanged document.
-- **Verbatim gate.** A claim is accepted only when its quote is a contiguous substring of the source after removing punctuation and whitespace; ellipsis-joined quotes are rejected. Statement coverage and self-reference rules add further checks.
-- **Immutable concept history.** Concepts are created with `status: draft`; only `add`, `retire`, and `no-op` operations exist. A retired concept keeps its body, gains `status: deprecated` and an optional `superseded_by`, and the change is appended to `log.md`. Bodies are never rewritten in place.
-- **Portability gate.** A claim survives only when its source is a public URL, a file shipped inside the pack, or a named attestation (`human:<id>`). Paths that a reader cannot open are dropped or copied into `assets/` on request.
-- **Deduplication.** Same-run claims are de-duplicated by token Jaccard (0.75); a model classifies the closest existing concepts; a mechanical whole-pack comparison (Jaccard 0.9) downgrades near-duplicates to `no-op`.
-- **Retrieval.** One lexical implementation (IDF-weighted term match with query coverage and length normalization) is shared by the command, the CLI, the panel, and the evaluation set. An optional dense layer (`Xenova/bge-small-zh-v1.5` through `@huggingface/transformers`) merges with reciprocal rank fusion.
-- **Panel.** Four views: overview (counts, distillation preview and run, health check, recall toggle), projects (advance, plan, report, acceptance, export, delete), search, and sources (collect, adopt, enable, disable, add from a catalog or a git address).
-- **Dashboard and tree.** Both are self-contained HTML pages rendered from the same pack data; the tree view bundles its JavaScript and CSS and does not load from a CDN.
-- **Blueprint layer.** Cases are validated against a four-table format; same-family cases are merged into a blueprint skeleton; slots are filled from pack concepts; a plan, an execution report, and an acceptance check turn the blueprint into a gated project.
-- **Budget ledger.** Every model call is recorded per day and per run; the panel shows an estimate before a run, lets the caps be raised for the next run, and stores the override in the library state rather than in the plugin configuration.
-- **Concurrency control.** An in-process queue plus a file lease (`O_EXCL` with a TTL) serializes writers to the same pack directory.
-- **Influence log.** Recall injections, library queries with their hits, opened concepts, and distillation outputs are appended to `<library>/.state` as local records.
+- **Project web.** `<project root>/cobweb/` records what the project is, how it is built, its contracts and procedures, constraints that must not break, and *why* decisions were made. Agents read and write it through the four `cobweb_*` tools.
+- **Per-turn project map.** A prompt section injects the web's entry point and concept titles (about 200 tokens by default), not concept bodies. A project with markers but no web yet gets a one-line instruction to build one.
+- **Read-only cases.** Twelve legacy cases in packs are joined by a new `<library>/cases/<id>/` OKF package format (snapshot files under `assets/src/`, anchors into source, `case.md` with structured decisions). `annotations.json` supplies inferred `question_key`s, anchors, and alternatives with verbatim quotes; it never overwrites a case or changes its trust tier.
+- **Theory with digests.** Local OKF packs keep their concepts, sources, and trust tiers. Decisions pin the theory version they actually used (`pack@digest`); a stale or missing version is shown, not silently rewritten.
+- **One lexical search.** Project concepts, case decisions/anchors, and theory nodes are searched by the same implementation and returned as three buckets. `cobweb_find` points at cards; `cobweb_show` opens a slice.
+- **Native panel.** The right-sidebar panel has five pages — Project (orange, writable), Cases (green, read-only), Theory (blue, read-only), Search, and Relations — and opens on the current project when there is one.
+- **No acceptance, no automatic judgment.** There are no reports, gates, sign-offs, scoring cards, or project workflow. `cobweb_check` validates structure, not truth; no feature chooses a "best" option or ranks cases as better.
 
-## Pipeline
+## How the three objects coordinate
+
+| Object | Where it lives | Who writes it | Identity |
+|---|---|---|---|
+| Theory | `<library>/packs/**` (OKF) | Library ingest and human confirmation; the project network only reads it | `theory:<pack>@sha256:<digest>/<rel>` |
+| Case | `<library>/packs/*/cases/*.md` (legacy) or `<library>/cases/<id>/` | Read-only for agents; a person freezes/registers a case with `/cobweb case freeze\|add` | `case:c-<10hex>` plus `#dN` / `#aN` anchors |
+| Project | `<project root>/cobweb/` | `cobweb_write` and `/cobweb project …`; `basis.json` holds the pins | `project:p-<uuid>`, anchors `#aN` |
+
+**Declared links.** A project `Decision` carries `question_key`, `options`, `choice`, `why`, `influences[]`, optional `alternatives`, `outcome`, `review`, and `decided_at`. Each influence names a node (`theory:` / `case:` / project concept), a role (`decisive` / `constraint` / `option` / `framing` / `post_hoc`), an effect, and evidence; a `decisive` influence additionally requires a counterfactual and evidence. Anchors (`at: path#Lx-Ly` or a symbol) bind a concept or decision to real code or documents, and `implements` connects a concept to an anchor.
+
+**What counts as influence.** Only `influences` count. A `refs` citation, a search hit, or an opened page does not. `activity.jsonl` records what was read or searched; overlay notes and edges live under the user's state directory and are never written into the project, evidence, or `basis.json`.
+
+**What the network derives.** The relation page and `/okf/net/graph` build an ego view around a root (current project, case, theory, or pack) at depth 1–4. Edges cover evidence (`influences`, `implements`, `superseded_by`), citations/navigation (refs and links), inferred relations, and personal overlay edges. `same_question` edges are computed only when citations/navigation are enabled; there is no persisted graph index, no global force-directed graph, and no `derived_from` edge in this version.
+
+**A typical loop.** Before changing architecture, an agent searches (`cobweb_find`), opens the relevant decisions and cases (`cobweb_show`), and checks constraints. When it makes a choice, it writes a `Decision` with the question key, the options it actually considered, the choice, and the theory/case/project nodes that constrained or framed it — leaving what it does not know empty. After the work, it updates the affected concepts and anchors. A person can freeze a case about the work and add it to the library.
+
+## Project knowledge web
+
+`<project root>/cobweb/` is an OKF v0.3 extension (`okf_version: "0.3"`, `cobweb_version: "0.1"`) with seven concept types:
+
+| Type | Answers |
+|---|---|
+| `Overview` | What is this project, and where do I start? |
+| `Architecture` | What are the main parts and how do they fit? |
+| `Element` | What is one concrete component, directory, or data object? |
+| `Interface` | What contract does a part expose or consume? |
+| `Procedure` | How do we do a recurring task? |
+| `Constraint` | What must not break, and why? |
+| `Decision` | What did we choose, what else was considered, and what influenced it? |
+
+Every concept has `type`, `title`, `description`, `generated: { by, at }`, optional `paths`, `refs`, `sources`, `tags`, `status`, `verified`, and `anchors`. `paths` must exist inside the project; refs may point at library packs, theory/case/project nodes, or URLs. Writes rebuild root and directory `index.md` files and append to `log.md`; `cobweb_write` validates paths, anchors, refs, Decision fields, and `influences` before writing anything.
+
+`cobweb/basis.json` is the one non-concept reserved file: project identity, name, theory pins, and optional public fields. With no git repository or public URL available, the identity is a random `project_id` plus content digests; `git` and `public` are null. A project can be registered in user state, bound to sessions, and listed and switched with `/cobweb project init|status|list|use`.
+
+Writes are serialized per project, use read-modify-write with optimistic `if_match`, and reject stale updates with `E_CONFLICT`. A failed validation writes nothing. Decisions are append-only: `cobweb_write` refuses to remove or change the type of a `Decision`; corrections should create a new decision and mark the old one `deprecated` with `superseded_by`. Editing an existing decision in place only produces `W_DECISION_CHANGED` and can leave prose and fields contradictory. `if_match`, `E_CONFLICT`, and the `decisive` field checks work; the tools validate shape, not truth.
+
+## Cases
+
+Two read-only generations coexist:
+
+- **Legacy cases** stay untouched in `<library>/packs/*/cases/*.md` (12 cases; four carry six decisions total, the ui-design pack has eight cases with no decisions). Their IDs are derived from `legacy:<pack>/<rel>`.
+- **New case packages** live at `<library>/cases/<id>/` with `index.md`, `case.md`, and `assets/src/**`. `case.md` has a `case_id`, frontmatter decisions, failures, checks, anchors, `sources`, and a `snapshot` listing copied files and a fingerprint. Anchors point into copied sources, so a case keeps its evidence even if the library moves.
+
+`<library>/cases/annotations.json` is an inferred sidecar for the legacy 12: 35 `question_key` entries, 40 anchors, and 6 decisions' options/alternatives, each with a verbatim quote and `inferred: true`. It does not enter declared evidence, `basis.json`, or trust tiers; the panel shows declared and inferred columns separately.
+
+A person creates cases with:
 
 ```text
-session events ─┐
-                ├─ filter ─ segment ─ extract ─ quote gate ─ portability gate ─ dedupe
-document/URL ───┘                                  │
-                                                   ├─ decisions (model, when a pack exists)
-                                                   ├─ add / retire / no-op
-                                                   ├─ write concept files atomically
-                                                   ├─ rebuild index.md and per-directory indexes
-                                                   ├─ append log.md
-                                                   └─ commit cursor (only after the write)
+/cobweb case freeze <source> [--case draft.md] [--id c-…] [--linked] [--source-url <url>] [--include <relpath>]…
+/cobweb case add <external-dir> [--case file]
+/cobweb case list
+/cobweb case check
 ```
 
-## Pack layout
+`freeze` copies anchor and source targets into `assets/src/`, rewrites paths, computes the snapshot fingerprint, writes `status: draft`, removes any old `verified`, validates in a temporary directory, and only then renames it into place. `--linked` copies nothing: anchors must be URLs and the draft must carry a non-local source. `add` only registers an already-built external case directory in user state. `list` and `check` are read-only. `case new` (draft from scratch) and bulk import are not implemented.
 
-A library is a directory tree; a pack is one OKF bundle inside it.
+## Theory
 
-```text
-<library>/
-├── packs/<slug>/            enabled; the only directory scanned for retrieval
-├── disabled/<slug>/         disabled; physically outside the scan path
-├── downloads/<slug>/        downloaded from a catalog but not adopted
-├── local/<workspace>/       output of conversation distillation, one pack per workspace
-├── runs/<slug>/             project directories produced from blueprints
-├── notes/                   notes projection (markdown notes + INDEX.md)
-├── .state/                  manifest, locks, budget overrides, influence log, trash
-├── trash/                   removed downloads and projects
-└── LIBRARY.md               human-readable catalog of the library
-```
+Theory is a local OKF library (`~/okf-lib` by default, multi-library capable): packs under `packs/`, each with concepts, `index.md` files, `log.md`, `sources`, `generated`, and optional human `verified` records. Ingested concepts start as `draft` and only a human confirmation promotes them to `stable`; trust tiers are derived from current records. Retrieval is lexical and shared with the project web; an optional dense layer can be merged when `@huggingface/transformers` is installed.
 
-Enable and disable are directory moves, not boolean flags. The scan path is `<library>/packs/`; retrieval, linting, and the pack list read only that directory.
+Decisions pin the theory node by `pack@sha256:<digest>/<rel>`. A changed pack does not rewrite old decisions; the panel and `check` report a stale or missing version, and `cobweb_show` still shows the current text with a note that the pinned version has changed. Blueprints are no longer a knowledge layer: three existing blueprints stay read-only, are excluded from the graph, search buckets, and `basis`, and `/blueprint` only runs `lint`.
 
-A pack contains:
+## Retrieval and agent tools
 
-```text
-<pack>/
-├── index.md                 pack index, rebuilt on every write
-├── log.md                   append-only change log
-├── preferences/  constraints/  decisions/  procedures/  facts/
-├── cases/                   case files (blueprint layer)
-├── blueprints/              blueprint files (blueprint layer)
-├── assets/                  files copied into the pack on request
-└── project.json, plan.json, report.json, PLAN.md …   (inside runs/<slug>/)
-```
+Four tools are registered for models, plus two aliases kept for one version. All accept an optional `library`; the `cobweb_*` tools accept an optional `root`. Unknown parameters are `E_ARGS`; `generated`, `verified`, and `at` cannot be passed. No tool calls a model, pops a confirmation dialog, or writes a sign-off.
 
-### Concept file
-
-```yaml
----
-type: Procedure
-title: Run the lint with a temporary library
-description: Build a temporary pack before running the lint when no library exists.
-status: stable
-sources:
-  - id: s1
-    resource: https://example.org/spec
-generated:
-  by: dsh-scribe/0.2.1
-  at: 2026-12-10T12:00:00.000Z
-verified:
-  - by: human:owner
-    at: 2026-12-10T12:30:00.000Z
-prior: likely
----
-Build a temporary pack, run the lint against it, and keep the result.[^s1]
-
-[^s1]: https://example.org/spec
-```
-
-| Field | Values / meaning |
+| Tool | Purpose |
 |---|---|
-| `type` | `Preference`, `Constraint`, `Decision`, `Procedure`, `Fact` |
-| `title` | up to 40 characters; used as the file name after slugification |
-| `description` | up to 120 characters, clipped at a punctuation boundary |
-| `status` | `draft`, `stable`, `deprecated` |
-| `sources[]` | `id`, `resource`, optional `title` / `author` |
-| `generated` | `by` (producer id) and `at` (RFC 3339 timestamp) |
-| `verified[]` | `by` (`human:<id>` or `ai:<id>`) and `at`; must be at or after `generated.at` |
-| `superseded_by` | pack-absolute path to the replacement concept (deprecated concepts only) |
-| `prior` | `likely` (reference material a model probably already knows), `unlikely` (project measurement or human attestation), `unknown` |
-| `stale_after` | optional RFC 3339 timestamp |
+| `cobweb_find` | Search project, case, and theory buckets; returns hit cards (title, ref, trust, version, matched field, anchor), not bodies. `scope` = `all` (default) / `project` / `case` / `theory`; filters `family`, `question_key`, `kind`; `include_inferred`; `top` per bucket (default 10, max 30). Empty `query` lists items only with a narrowing filter or scope. |
+| `cobweb_show` | Open one node or slice: project concept, project anchor, case overview/failures/checks, case decision `#dN`, case anchor `#aN`, theory node. `section` is a heading or `L<a>-L<b>`; `max_chars` defaults to 2000 (200–8000). Returns declared edges, warnings, and an explicit truncation note. |
+| `cobweb_write` | Create, update, or remove a project concept; validates all fields, maintains indexes/log/`basis.json`, and returns the post-write structural check. Omitted fields are kept, `[]` clears, `null` is rejected. `if_match` gives optimistic concurrency. |
+| `cobweb_check` | Read-only structural check for `project` (default), `case`, or `all`, plus data readiness counts and gaps. `ok: true` means no `FAIL` in that scope, not that content is true or useful. |
+| `scribe_ask` | One-version alias: `cobweb_find` restricted to case + theory. |
+| `scribe_show` | One-version alias: `cobweb_show`, also accepting the old `{slug, file}` form. |
 
-Trust tiers are derived, not stored: `human-reviewed` when a current `verified[]` entry starts with `human:`, `machine-confirmed` when only machine signatures are current, `unverified` otherwise.
+`cobweb_find` and `cobweb_show` append user-level `activity` entries (read/search events, never influence); `cobweb_check` writes nothing. `find` scores by the same IDF/coverage implementation as `/cobweb ask`, with title, tag, description, and body weights; it does not rank across buckets and does not judge content.
 
-## Session distillation
-
-### Input and cursor
-
-Session events are kept in order with sequence numbers. A per-session cursor records the last committed sequence; only events after it are processed. The cursor moves after a successful write, one segment at a time, so an interrupted run resumes at the last committed segment rather than at the last cursor value.
-
-Events are filtered before segmentation:
-
-- Tool output is dropped unless it is marked as an error or its first 200 characters look like an error; retained tool output is capped at 2 000 characters.
-- Assistant messages are truncated to 400 characters.
-- The preceding `contextTurns` (default 2) turns accompany a segment only for pronoun resolution; they do not produce claims, and their combined size is capped at 800 estimated tokens.
-
-### Segmentation
-
-Segmentation estimates tokens from Han characters and Latin words, takes the larger of the two estimates, and budgets 90 % of `maxInputTokens` (default 4 000). A turn is not split unless it alone exceeds the budget, in which case it is truncated and marked. Each segment carries its sequence range, which makes per-segment commits and resume possible.
-
-### Extraction
-
-A model call receives the segment, the context turns, the pack title, and the file list, and returns JSON of the form `{"claims": [...]}`. One repair attempt is allowed per segment; output is parsed loosely (code fences and surrounding prose are tolerated).
-
-Each claim carries:
-
-| Field | Meaning |
-|---|---|
-| `kind` | `preference`, `constraint`, `decision`, `procedure`, `fact` |
-| `title` | at most 40 characters |
-| `statement` | at most 400 characters; bracketed text marks content supplied from context |
-| `quote` | at most 800 characters; must be a contiguous substring of the source |
-| `speaker` | `user`, `assistant`, `document` |
-| `certainty` | `certain`, `hedged` |
-| `scope` | `knowledge` (written to the pack), `instruction`, `aside` |
-| `provenance` | `work`, `document`, `chat` |
-| `resource` | required for `assistant` claims; a public URL or an in-pack path |
-| `declared` | `true` only when a write was explicitly requested; the single exception to the user-claim default |
-
-### Gates
-
-A claim is written only after passing all of the following:
-
-1. **Shape** — the JSON matches the schema; a batch with any shape error is discarded as a whole and retried or quarantined.
-2. **Verbatim** — after removing punctuation and whitespace, the quote must be a contiguous substring of the source and at least 6 characters; any `...` or `…` rejects the claim. Statement coverage (LCS over Han characters, LCS over Latin tokens) below 0.50 fails, below 0.70 warns. A Chinese statement with an English quote (or the reverse) is downgraded to an unverifiable warning instead of a failure.
-3. **Self-containment** — statements starting with a demonstrative or containing self-referential wording (`we`, `our`, `the paper`, `该仓库`, `本项目`, …) are rejected; change-history wording (`改成`, `改为`, `换成`, `仍然`) is rejected; frequency words must appear in the quote; a hedged quote cannot produce a certain claim.
-4. **Portability** — the source must be a public URL, a file inside the pack, or `human:<id>`. A session descriptor is accepted for human-attested statements. Unportable claims are dropped per claim, and the original text can be copied into `assets/` by `ingest --export`.
-5. **Value** — claims that record who said or decided something, plans and proposals, or fragments starting with a pronoun are dropped as non-knowledge.
-6. **Policy** — assistant claims without a resource and user claims that were not explicitly requested are dropped by rule, not retried.
-
-### Decisions
-
-When the pack is not empty, the closest existing concepts (up to 12 from a shortlist drawn by lexical similarity) are presented to a model, which classifies each new claim:
-
-| Relation | Operation |
-|---|---|
-| `duplicate` | `no-op` |
-| `unrelated` / `refinement` / `exception` | `add` |
-| `contradiction` + verified retraction quote | `add` + `retire` (the retraction quote is checked against the source text) |
-| `contradiction` + discriminator | `add`, with the discriminator recorded as an open note |
-| `contradiction`, no discriminator | `add`, marked unresolved |
-| Classification missing | `add` (the safe direction) |
-
-A mechanical whole-pack comparison then downgrades claims whose token Jaccard with a live concept is at least 0.9.
-
-### Write path
-
-`add` writes a new file with `status: draft`, `generated.by` = producer id and `generated.at` = run timestamp, and deletes any `verified` field supplied by the model. Frontmatter is serialized deterministically; writes go to a temporary file and are renamed into place. The index is rebuilt from the files on disk, the per-type directory indexes are rebuilt, and `log.md` gets a dated line per operation. `retire` rewrites only the `status`, `superseded_by`, and `verified` fields of the target and appends a log line, including the retraction quote when one exists. A `runId` marks the operation file; replaying the same `runId` is a no-op.
-
-### Resume and failure handling
-
-Each successful segment writes a staging record containing its claims, so an interrupted run resumes without paying for those calls again. A failed segment stops the run; completed segments are written first, and the cursor stops at the last successful segment. Three consecutive failures at the same starting sequence cause that segment to be skipped and recorded. Failed or rejected material is written to `<bundle>/.scribe/<pack>/quarantine/` with the raw claims and reasons, pruned after 30 days. An empty extraction is legal: the cursor advances without writing concepts.
-
-### Budget
-
-Each model call adds its usage to a per-day ledger and a per-run counter. Defaults are 50 000 tokens per run and 100 000 per day; `0` disables a cap. The day cap is library-wide, not per workspace. Before a run, the panel requests a preview that estimates the number of segments and their cost from the historical average; a run that does not fit stops at the boundary, commits finished segments, and reports the remaining segment count. A cap raised from the panel is stored in `<library>/.state/budget.json`, and the default can be restored from the same place.
-
-### Lock
-
-Writers take an in-process queue entry and a file lease in `<library>/.state/locks`. The lease has a TTL so a crashed holder does not block the pack permanently; `E_LOCKED` aborts the run without moving the cursor.
-
-### Projections
-
-After a successful write, the `okf` and `notes` projections run as pure code:
-
-- `okf/` (the pack itself) is the immutable, deliverable layer.
-- `notes/` is a mutable, greppable layer with one Markdown note per concept and an `INDEX.md`; existing notes are not overwritten, and retired concepts gain a closing line instead of being deleted.
-
-### Influence log
-
-`recall`, `ask`, `open`, and `distill` events are appended under `<library>/.state`, keyed by session. The dashboard and the panel read this log; it records what was injected, queried, opened, or produced, not why a conclusion changed.
-
-## Document ingestion
-
-### Inputs
-
-| Input | Handling |
-|---|---|
-| `http(s)://…` | Fetched; HTML is converted to text, `text/html` and `text/plain` responses are accepted |
-| `.md`, `.txt` | Read directly |
-| `.docx` | `word/document.xml` extracted from the OOXML zip and converted to text |
-| `.pptx` | Slides extracted in order, one section per slide |
-| `.pdf` | Converted with `pdftotext -layout`; a missing binary produces an actionable error |
-| Anything else | Rejected with the list of accepted formats |
-
-`--export` copies the source file into `<pack>/assets/` and records an in-pack path as the resource; without it the resource is the absolute path or URL.
-
-### Sections and hash
-
-Markdown headings define sections; text without headings is split on blank lines and re-merged. Sections are split around 2 600 characters (a section may grow to 3 900 characters before it is split), sections shorter than 400 characters are merged with an adjacent section, and a document yields at most 24 sections. Section boundaries never split a sentence. The SHA-256 prefix of the document text is stored in `ingest.json`; re-ingesting the same text with the same resource returns early without a model call.
-
-### Span mode
-
-`--span` switches to an extractive path: the document is split into sentences (60–400 characters), the model reports sentence indices, and the code cuts the quote from those sentences. The quote is therefore produced by the code, not written by the model. Only single-sentence claims are possible in this mode. Its state key carries a `:span` suffix, so the two modes do not overwrite each other's records.
-
-### Evidence
-
-Written claims keep a local evidence ledger mapping the concept path to its quote and source. `/scribe why <path>` reads the operation records and prints the last three matching quotes.
-
-## Retrieval
-
-### Lexical scoring
-
-The index covers concept titles, descriptions, and tags. A query is tokenized into Han bigrams, Latin words, and numbers; synonyms expand seven hand-written groups on the query side. Score is:
-
-```text
-idf(term) sum × matched / query terms ÷ sqrt(document length)
-```
-
-`--baseline` removes synonym expansion and coverage to reproduce an older formula, for comparison only.
-
-### Dense hybrid
-
-When `@huggingface/transformers` is installed and the model is available, embeddings from `Xenova/bge-small-zh-v1.5` are computed for concepts and cached under `<library>/packs/.scribe/vectors/`; the model is cached under `<library>/packs/.scribe/models/`. Lexical and dense rankings are merged with reciprocal rank fusion (alpha 0.7 by default). Without the dependency, the plugin uses the lexical index only; a query parameter `lexical=1` forces the lexical path.
-
-### Evaluation
-
-`evals/retrieval-cases.json` contains 36 cases, 12 of them holdout. `/scribe eval` reports feasible cases, rank, MRR, and Top-5 results; `--verbose` lists cases outside Top-5; `--baseline` runs the older formula. A case whose target concept is no longer present is reported as inactive rather than scored.
-
-### Diagnostics
-
-After a query, the code reports out-of-vocabulary terms, terms that are too common to discriminate, and the number of query terms matched by the best hit. A hint is shown when half of the query terms are absent from the library or the best hit matches at most one rare term.
-
-### CLI
-
-```bash
-node tools/ask.mjs "topic" --top 20
-node tools/ask.mjs "topic" --all
-node tools/ask.mjs "topic" --pack agent-engineering
-node tools/ask.mjs "topic" --lib /path/to/library --baseline
-node tools/ask.mjs --slot family/slot
-```
-
-The CLI uses the same index and scoring code as the command and the panel.
+The plugin registers one bundled skill, `cobweb`, covering the web format, decision rules, the four tools, OKF provenance rules, and what is explicitly out of scope.
 
 ## Panel
 
-The sidebar panel registers four views and keeps each mounted while switching.
+The native panel is one hand-written browser module (no build step). It registers a right-sidebar tab, a full-width session view, and a composer chip; it no longer embeds `/okf/dash` or the old three-view library panel.
 
-<p align="center">
-  <img src="docs/assets/panel-views.gif" width="340" alt="Sidebar panel switching between Overview, Projects, Search, and Sources">
-  <br><sub>Overview → Projects → Search → Sources (demo data; looping GIF)</sub>
-</p>
+- **Project (orange, writable):** project header, decision timeline with options/choice/why, influences, alternatives, outcome and review (missing fields show “not recorded”), methods and anchors, declared-vs-consulted basis, data readiness, health/drift warnings, recent activity, and a copyable prompt to evaluate and update the web. The prompt never calls a model or produces a score.
+- **Cases (green, read-only):** list and filters, overview, decisions, failures, checks, anchors and slices, same-question and adjacent-question groups, declared vs inferred `question_key`, overlay notes, and a jump to the relation page.
+- **Theory (blue, read-only):** packs, concept index, role counts, details with sources/trust/digest, which decisions adopted the node and in which role, stale-digest notice, overlay notes, and library management (status, actions, check, retrieval eval, catalog, download, recall, library switch) over `/okf/lib/*`.
+- **Search:** one query across the three buckets, with scope and filters; same `question_key` groups sit side by side; no score is displayed; matched field, anchor, trust, and version are shown. Empty results and out-of-vocabulary queries give a next step.
+- **Relations:** ego-derived view from `/okf/net/graph`, depth 1–4, edge switches for evidence, citations/navigation, inferred, and personal edges (evidence only by default), node expansion for anchors and case decisions, a layered list plus SVG plus an edge list for keyboard/screen-reader use, evidence/author/time/path details, and overlay add/remove. `aligns_with` edges require evidence; `related` may be personal. Limits: 80 nodes/160 edges, no global force-directed graph, no timeline replay; `role`/`question_key` filters exist server-side and in Search, not as Relation-page controls.
 
-### Overview
-
-- Counts: enabled concepts, disabled concepts, packs.
-- Distillation card: preview (`segments`, estimated tokens, per-segment cost, remaining budget), start, continue for a partial run, and a progress readout per segment.
-- Budget controls: raise the day cap or the run cap for the next run, restore defaults.
-- Health bar: runs pack lint (fail/warn counts and project-measured concept ratio), runs the retrieval evaluation, and toggles the recall injection for the session.
-- Library switcher when more than one library is registered; watch badge when projects changed since the last scan; links to the example pack, the library directory, and a refresh action.
-
-### Projects
-
-<p align="center">
-  <img src="docs/assets/panel-projects.png" width="340" alt="Project row and its More menu">
-  <br><sub>A project row: advance, open, and a menu for plan, report, acceptance, fill results, export, and delete.</sub>
-</p>
-
-A row per `runs/<slug>/` project with its stage, blocked stage, and material count. Row actions: advance/status, open, and a menu for plan, report, acceptance, fill results, office export, and delete. New projects select a pack and a blueprint and create the run directory.
-
-### Search
-
-A query box that calls the same retrieval endpoint, with the dense indicator, hit count, the diagnostic hint, result rows (title, type, prior, score), and an inline concept reader with related links.
-
-### Sources
-
-Sections for local output, downloads, enabled packs, disabled packs, and an add-source form (catalog search, adopt, or a git address installed directly into `packs/`). A pack row expands to its blueprint list, case files, concept counts per type, and confirmation state; confirmation writes `verified[]` and the AI signature path requires a matching verification file.
-
-### HTTP endpoints
-
-| Path | Method | Purpose |
-|---|---|---|
-| `/okf/lib` | GET | Panel data and actions (`op=state`, `show`, `artifact`, `report`, `watch`, `export`, `project`, `confirm`, `catalog`, `ask`, `concept`, `eval`, `dashboard`, `check`, `distill-preview`, `distill`, `distill-progress`, `budget`, `act`) |
-| `/okf/lib/report` | GET / POST | Read or write a project report |
-| `/okf/dash` | GET | Dashboard page |
-| `/okf/viz/<key>` | GET | Tree page for a pack slug or a registered directory |
-| `/okf/sample` | GET | Bundled example pack |
-| `/okf/tokens.css` | GET | Design tokens shared by the panel and the standalone pages |
-
-Actions that change state require the `x-scribe: 1` request header, which cross-site requests cannot set.
-
-## Dashboard
-
-`/okf/dash` renders a single page from the library state:
-
-- KPI row: packs, concepts, recall events and tokens, queries and hits, opened concepts, distillations, concepts produced today.
-- Session output: concepts written in the current session, distillation count, recall tokens, recent queries.
-- Pack composition: per pack, concept counts by type and topic.
-- Projects: stage and blocked stage for the most recent runs.
-- Most-used concepts over seven days (hits and opens).
-- Timeline of the current session's library events, merging consecutive recall injections.
-- Disabled pack count and concept count.
-
-## Tree view
-
-`/scribe viz [pack]` writes a self-contained HTML file (or returns a same-origin URL when a web host is available). The page renders pack → type → topic → concept, with a details pane, backlinks, and search. Its JavaScript and CSS are inlined; Markdown rendering sanitizes raw HTML and only allows http(s) links. `/okf/sample` serves the bundled example pack through the same renderer.
-
-<p align="center">
-  <img src="docs/assets/tree.png" width="720" alt="Tree view: a UI design pack drilled down by type and topic">
-  <br><sub>Pack → type → topic → concept, with a details pane and backlinks.</sub>
-</p>
-
-## Blueprint layer
-
-The blueprint layer turns same-family cases into a reusable, gated construction plan.
-
-### Case format
-
-A case has frontmatter with `type: Case`, `family`, `kind` (`paper`, `oss`, `commercial`, `internal`, `talk`, `postmortem`), `verifiability` (`public`, `attested`, `none`), and four body tables:
-
-| Table | Columns |
-|---|---|
-| `## 槽` (slots) | slot, kind, dependency, input, output, invariant, acceptance, variant |
-| `## 取值` (values) | slot, case, value |
-| `## 失败` (failures) | slot, symptom, cause, detection, cost |
-| `## 实现` (implementation, optional) | slot, artifact, form, location, contract, replacement |
-
-Case validation requires `parts`, a pinned source, and at least one failure for kinds other than `commercial`.
-
-### Blueprint format
-
-A blueprint has `type: Blueprint`, `family`, `status: draft|confirmed`, a `confirmed_slots` list, and the same tables (the implementation table is optional). `build` merges at least two same-family cases: slot names, values, failures, and implementation rows are copied mechanically; invariants, acceptance, and contracts are left empty. `fill` searches the pack for candidates per slot and writes `slot-index.json` outside the pack; `plan` produces `PLAN.md`, `plan.json`, and an empty `report.json`; `check` evaluates the acceptance expressions in `report.json` and returns `pass`, `fail`, or `unknown`; `confirm` writes the signature.
-
-### CLI sequence
-
-```bash
-node tools/blueprint/case.mjs <file> --kind paper --family <family> [--out cases/x.md]
-node tools/blueprint/build.mjs --pack <pack> --family <family> [--write]
-node tools/blueprint/fill.mjs --family <family> [--write]
-node tools/blueprint/plan.mjs --blueprint <file> --out <run-dir>
-node tools/blueprint/check.mjs --blueprint <file> --report <report.json>
-node tools/blueprint/verify.mjs --family <family>
-node tools/blueprint/confirm.mjs --root <pack> --blueprint <file> --all --by human:<id>
-node tools/blueprint/project.mjs new|run|status --family <family> [--project <run-dir>]
-node tools/blueprint/office.mjs --project <run-dir>
-node tools/blueprint/watch.mjs
-node tools/blueprint/export.mjs --blueprint <file> [--out <file>]
-```
-
-Each tool exits `0` on success, `1` on a failed acceptance or invalid file, and `2` on a usage error; `--json` prints one JSON object on the last line.
-
-### Project stages
-
-`runs/<slug>/project.json` records the stage order `cases → blueprint → fill → plan → report → check → done`. `project run` advances until the first gate that needs input and records what is missing; it does not skip a gate. `watch` diffs the current stage snapshot against the previous one and reports only changes: a gate newly passed, a gap newly opened, a material list updated.
-
-### Office export
-
-`office.mjs` writes `交付.xlsx` (one acceptance sheet: slot, criterion, state, reason, value, source) and `交付.docx` (goal, stages, acceptance table, source list, remaining gaps) into the project directory. Both are generated from the project files without additional model calls.
+Readable strings live in `zh`/`en` dictionaries; data values are not translated. Styles use the shared `--sb-*` semantic tokens and `aria-*` current-state attributes. The panel only writes user overlay; project, case, and theory writes go through tools or commands.
 
 ## Commands
 
+`/cobweb` (default `status`); `/scribe` is the same handler for one version. `/blueprint` keeps only `lint`.
+
 | Command | Action |
 |---|---|
-| `/scribe run` | Distill new session events into the current pack |
-| `/scribe ingest <file\|url> [--span] [--export] [--title T] [--out dir]` | Distill a document or URL |
-| `/scribe ask <query>` | Search the library and print hits, type distribution, and titles |
-| `/scribe eval [--verbose\|--baseline]` | Run the retrieval evaluation |
-| `/scribe map` | Rebuild the library map file |
-| `/scribe lint [deliver]` | Lint the pack with `local` or `deliver` rules |
-| `/scribe status` | Concept count, cursor, progress, failure streak, quarantine size, token usage, model, auto mode, pack directory, recall state |
-| `/scribe viz [pack]` | Render the tree page |
-| `/scribe verify <path>` | Write a `human:<id>` verification and promote `draft` to `stable` |
-| `/scribe why <path>` | Print the last three quotes recorded for a concept |
-| `/scribe lib list\|json\|show\|catalog\|get\|adopt\|drop\|open\|add\|enable\|disable\|collect\|recall\|trash\|undo\|notes` | Manage libraries and packs |
+| `/cobweb ingest <file\|url> [--span] [--export] [--title T] [--out dir]` | Extract a document or URL into the library (the only path that calls a model) |
+| `/cobweb ask <topic>` | Search packs lexically; records a library `influence.jsonl` + `activity.jsonl` event |
+| `/cobweb eval [--verbose\|--baseline]` | Fixed 36-question retrieval evaluation |
+| `/cobweb map` | Rebuild the library map file |
+| `/cobweb lint [deliver]`, `/cobweb verify <path>`, `/cobweb why <path>` | Library output bundle checks and human confirmation |
+| `/cobweb viz [pack\|cobweb\|produce] [--out file]` | Render or return a tree view; never writes render output into the project |
+| `/cobweb lib …` | Library management (show, catalog, check, act, notes, eval, …) |
+| `/cobweb project init\|status\|list\|use` | Create/update `basis.json`, inspect readiness/basis, list registered projects, bind the current session/default project |
+| `/cobweb case list\|check\|freeze\|add` | Case discovery/checks and freeze/register (see [Cases](#cases)) |
+| `/cobweb link\|note\|pin\|unpin …` | User-level overlay only (`human:<userName>`); never changes project, evidence, or `basis` |
+| `/blueprint lint [pack]` | Legacy read-only lint; `build`/`fill`/`case` report that they are retired |
 
-`/blueprint` accepts `case`, `build`, `lint`, `fill`, `plan`, `check`, `verify`, `confirm`, and `project` with the arguments listed above.
+## HTTP endpoints
 
-## Agent tools
+Routes are registered only when a DSH web host exists. `/okf/net/*` requires `x-scribe: 1`; missing header → 403. `GET` is read-only; `POST /okf/net/overlay` is the only write.
 
-Read-only (6): `scribe_list`, `scribe_show`, `scribe_ask`, `scribe_lint`, `scribe_verify`, `scribe_check`.
+| Route | Purpose |
+|---|---|
+| `GET /okf/net` | Service info |
+| `GET /okf/net/state` | Current project/candidates/bindings, library and case summary |
+| `GET /okf/net/project` | Project header, decisions, anchors, basis, readiness, health, activity |
+| `GET /okf/net/case?ref=` | Case overview/decisions/anchors (records activity) |
+| `GET /okf/net/theory?pack=\|ref=` | Theory pack/node detail (records activity) |
+| `GET /okf/net/search` | Unified three-bucket search with filters (records activity) |
+| `GET /okf/net/graph` | Ego graph for a root, depth, edge switches, limits |
+| `GET /okf/net/anchor?ref=` | Anchor slice |
+| `POST /okf/net/overlay` | Add/remove overlay edges/notes/pins (16 KB body limit; server sets `human:local`) |
 
-Write (7): `scribe_case`, `scribe_build`, `scribe_fill`, `scribe_confirm`, `scribe_plan`, `scribe_report`, `scribe_project`.
-
-Each tool accepts an optional `library` argument for multi-library setups. Write tools preview by default; `scribe_build` and `scribe_confirm` write only with explicit arguments, and a tool pre-execute policy asks before replacing a blueprint, signing a file, or creating a case file from source material. Preview-only calls, slot indexes, plan directories, project status, and reports proceed without a prompt.
-
-## Configuration
-
-`cordis.patch.yml` contains the plugin configuration. Every key can also be passed by the profile.
-
-| Key | Default | Meaning |
-|---|---|---|
-| `bundleDir` | `''` | Empty = `<library>/local/<workspace>`; a relative value resolves against the session working directory |
-| `libraryDir` | `''` | Empty = `~/okf-lib` |
-| `maxInputTokens` | `4000` | Input budget for one extraction call |
-| `contextTurns` | `2` | Preceding turns attached for pronoun resolution |
-| `maxClaims` | `12` | Maximum claims written per run; the overflow is quarantined |
-| `allowAssistant` | `true` | Accept assistant claims that carry a public URL |
-| `includeUserClaims` | `false` | Include statements attributed to the session participant unless explicitly requested |
-| `subagentHints` | `true` | Replace the global library map with a matched-pack pointer for sub-agents |
-| `maxTokensPerRun` | `50000` | Per-run token cap; `0` = unlimited |
-| `maxTokensPerDay` | `100000` | Per-day, library-wide token cap; `0` = unlimited |
-| `provider` / `model` | `deepseek-account` / `deepseek-flash` | Must match the profile's default model |
-| `auto` | `false` | Idle auto-distillation |
-| `idleMinutes` | `10` | Idle minutes before an automatic run |
-| `userName` | `owner` | Name written into `human:<id>` signatures |
-| `map` | `true` | Inject the library map into the system prompt |
-| `projections` | `["okf","notes"]` | Output layers produced after a write |
-| `notesDir` | `notes` | Notes directory, relative to the library root |
-
-## Host integration
-
-The plugin declares `commands`, `llm`, `systemPrompt`, and `tools`; `webServer` is an optional dependency used only when a web host exists.
-
-- Commands: `/scribe` and `/blueprint`.
-- System prompt: `scribe:library-map` (pack inventory and the CLI path) and `scribe:library` (the recall pointer, empty when recall is off for the session). Sub-agents receive a matched-pack pointer in place of the global map when `subagentHints` is enabled.
-- Events: `agent/created` registers live agents for panel-triggered distillation and sub-agent hints; `agent/disposed` removes them; `tools/pre-execute` applies the write policy.
-- Model calls go through the harness `llm` service; usage is recorded after every call.
+`/okf/lib/*` serves library management (state, show, catalog, ask, concept, eval, dashboard, check, act). `/okf/dash` remains for one version as a deprecated old dashboard; the client no longer references it. `/okf/viz/*`, `/okf/sample`, and `/okf/tokens.css` are retained. Routes for reports, projects, artifacts, exports, watch, confirm, distill, and budget are not registered.
 
 ## Install
 
-The package is published to npm as [`@lime634/dsh-scribe`](https://www.npmjs.com/package/@lime634/dsh-scribe). In DSH, open **Plugins → Install** and use one of these addresses:
+In DSH, open **Plugins → Install** and use one of these addresses. The repository root is the plugin package.
 
-| Method | Address | Good for |
+| Method | Address | Notes |
 |---|---|---|
-| npm package | `@lime634/dsh-scribe@0.2.1` | The usual case; updates through the registry |
-| Git commit | `github:Lime634/dsh-scribe#<commit SHA>` | Pinning to a specific commit |
-| Release tarball | `file:/absolute/path/lime634-dsh-scribe-<version>.tgz` | Offline or intranet |
-| Local directory | `link:/path/to/dsh-scribe` | Editing the code |
+| npm | `@lime634/dsh-cobweb@0.3.0` | Not published yet (pending a 2FA one-time code); the old `@lime634/dsh-scribe@0.2.1` remains the previous npm release. Use GitHub / tarball / local directory for now |
+| Release tarball | `file:/absolute/path/lime634-dsh-cobweb-0.3.0.tgz` | Run `npm pack` in this repository; offline/intranet friendly |
+| Local directory | `link:/absolute/path/to/dsh-cobweb` | Use while editing the source |
+| Git commit | `github:Lime634/dsh-cobweb#<commit SHA>` | Repository `Lime634/dsh-cobweb`; old `Lime634/dsh-scribe` links redirect on GitHub |
 
-The repository root is the plugin package: `package.json` declares the entry point, `cordis.patch.yml` carries the default configuration, and the plugin installs into a DSH profile as a bundle. The `lime634-dsh-scribe-<version>.tgz` on the Releases page is produced by `npm pack` and contains only runtime files. After installation, the **Knowledge** panel appears in the right sidebar.
+> **Replacing `dsh-scribe` in a running profile:** restart DSH web (or reload the plugin) after switching the package. Both clients register sidebar tab kind `scribe`; until the old process is restarted, the old client module stays on screen and the new one fails to activate. The current source was verified on a clean boot.
 
-## Development
+`npm pack` includes runtime files only: `index.js`, `client.js`, `src/`, `skills/`, `cobweb/` (this project's own web, 27 concepts / 5 decisions), `tools/`, `viewer/`, `locale/`, `evals/retrieval-cases.json`, `cordis.patch.yml`, `icon.svg`, READMEs, LICENSE, CHANGELOG, and `docs/{DETAIL,DESIGN,NETWORK}.md`. Tests, plans, and fixtures stay in the repository.
 
-```bash
-npm test        # Node's built-in test runner
-npm pack --dry-run
-```
+## Configuration and state
 
-Requires Node ≥ 20 and has no runtime dependencies. CI runs the test suite on Node 20, 22, and 24 and checks the packed file list.
+`cordis.patch.yml` carries defaults; remaining keys use `DEFAULTS` in `index.js`. Every key can also be set in the DSH profile.
 
-```text
-.
-├── index.js            # host wiring: commands, tools, prompt sections, HTTP routes
-├── client.js           # sidebar panel (React, no build step)
-├── cordis.patch.yml    # default configuration
-├── src/                # pipeline, storage, retrieval, panel API, blueprint layer
-├── viewer/             # dashboard and tree assets
-├── tools/              # ask CLI and blueprint CLIs
-├── skills/             # OKF and blueprint guidance
-├── locale/             # English and Chinese strings
-├── evals/              # 36 retrieval cases (12 holdout)
-├── test/               # 63 test files
-└── docs/assets/        # README screenshots and GIF
-```
+| Key | Default | Meaning |
+|---|---|---|
+| `libraryDir` | `''` → `~/okf-lib` | Default library for commands and prompt sections |
+| `libraries` | unset | Optional multi-library list (paths or `{id,name,path}`), unioned with the registry |
+| `cobwebDir` | `cobweb` | Project web directory; must be relative and inside the project |
+| `cobwebRecall` / `cobwebTokens` | `true` / `200` | Inject the per-turn project map; token budget (60–2000) |
+| `map` / `subagentHints` | `true` / `true` | Global library map; matched-pack hint for sub-agents |
+| `provider` / `model` | `deepseek-account` / `deepseek-flash` | Model used by `/cobweb ingest` |
+| `maxTokensPerRun` / `maxTokensPerDay` | `50000` / `100000` | Ingest budgets; `0` = unlimited |
+| `userName` | `owner` | `human:<name>` for `/cobweb verify` and overlay commands |
+| `projections` / `notesDir` | `["okf","notes"]` / `notes` | Output layers and notes directory |
+| `auto`, `idleMinutes`, `allowAssistant`, `includeUserClaims`, `maxInputTokens`, `contextTurns`, `maxClaims` | — | Parsed for compatibility; not wired |
 
-## Limits
+State lives under `~/.local/state/dsh-cobweb` (override with `DSH_COBWEB_STATE_DIR` or `XDG_STATE_HOME`): `projects.json`, `bindings.json`, `cases.json`, `overlay/`, and `activity.jsonl`. Library state stays under `<library>/.state/` and `<library>/local/.scribe/local-okf/`; cases and annotations live under `<library>/cases/`. Lock files default to the system temp directory under `dsh-cobweb-locks/`; ingest has its own locks under `<library>/.state/locks/`. Old `DSH_SCRIBE_*` environment variables and a legacy `dsh-scribe` state directory are read only as fallbacks.
 
-- Node.js ≥ 20; no runtime dependencies.
-- Dense retrieval requires the optional `@huggingface/transformers` package and downloads a model; without it, retrieval is lexical.
-- PDF ingestion requires `pdftotext` from poppler-utils.
-- The panel and the dashboard require a DSH web host; commands and tools work without one.
-- Model calls are limited to extraction (`per segment`), reconciliation (`one call per run when the pack is non-empty`), and repair attempts (one per segment or section).
-- Quarantine entries expire after 30 days.
-- Recalling the library costs a fixed sentence per request when enabled; disabled, it contributes zero tokens.
-- The scan path is only `<library>/packs/`; a pack in `disabled/` is not visible to retrieval or lint.
-- The panel's project list reads `runs/`; a run directory without `project.json` is not listed.
+## Validation status
+
+- **Tests:** the working workspace runs `npm test` on Node's built-in runner: 77 test files, **658 / 658 passing** (about 43 s) after the rename, `case freeze/add`, and the right-sidebar scroll fix. This repository, without the workspace's `examples/` and `research/` fixtures, runs 655 passing and 3 skipped / 0 failing; CI runs the same suite on Node 20, 22, and 24 and checks `npm pack --dry-run`.
+- **Retrieval eval:** a fixed 36-question lexical set. Do not read its Top-5 as agent effectiveness.
+- **Network eval:** 12 fixed tasks (T01–T12) answered on a baseline snapshot and a network snapshot, then blind-judged. Findings: theory-flip hypothesis 0/4 (not observed); project-constraint differentiation 0/4; clean differential 2/4 (T05 same question key + new case; T08 trust layer/no ranking), borderline; citations 0 missing and reverse changes/fabrication 0; panel usability (H4) not judged. The two snapshots differ in more than one variable, and the network copy lacked `test/`/`evals/` (35 `E_PATH_MISSING`), so these are directional observations, not a controlled proof.
+- **Cost (post-hoc, 2026-12-19):** extracted from the persisted runner sessions after the blind judge. Network: 92 model calls, 164 tool calls, 21.19M total tokens, 10m15s; baseline: 67 model calls, 114 tool calls, 11.96M total tokens, 7m24s. The network arm was **more expensive on all four measures** in this run, so the cost-saving hypothesis is not supported; the arms differ in snapshots/tools/write probes, so this is one-shot and non-controlled. Details: `docs/plans/eval/runs/cost-20261219.md`.
+- **GUI walkthrough (AI, 2026-12-19):** a scripted headless-Chromium W1–W8 pass, plus two independent AI reviewers, are archived under `docs/plans/eval/runs/walkthrough-20261219/` (the lead and both reviewers are AIs, not humans). Main paths were discoverable and the boundary copy was present (role labels, trust tiers, “not recorded”, adoption vs consultation, no ranking). The walkthrough found and led to fixes for: code-symbol anchor slices showing the file head instead of the matched symbol; a dead “show more” control; missing `anchorKind.*` and `case.detail.noCites` labels; wrong short hashes for `casefile:sha256:`/`snapshot:sha256:`; no reason shown for stale verifications; a case listing itself as a same-question precedent; two same-title “侧栏与仪表盘…” cases (the new pilot is now `（冻结试点）`; the old 12 cases are unchanged); and copy failure leaving no selectable prompt text (a `显示提示词` textarea and a “do not rewrite a decision in place” prompt rule were added). A late 2026-12-19 follow-up fixed the right-sidebar panel having no scrollbar (the host `.tabBody` is `overflow:hidden` and the `layout=panel` `.net-app` did not scroll; `.net-app` now scrolls itself with the sticky header pinned to the scrollport), along with a narrow-pane graph add-edge form stretched by the longest `select` option and an overflowing prompt fallback box. A clean-boot check on 3081 confirmed all five pages scroll to the end without horizontal overflow. The no-data question “which decision was flipped by theory” still returns lexical hits, now with a fixed lexical-search note and “not recorded” context; retrieval does not judge causation. **Live 3080 note:** the DSH web process there started before the rename and still holds the old pre-rename `dsh-scribe` client module; the new client cannot activate while both register tab kind `scribe` (`sidebarRight: tab kind "scribe" is already registered`). A clean boot (`dsh web --port 3081`) loaded the current client and verified the fixes, including the sidebar scroll; restart `dsh-web` once to show the new client on your URL. This is not H4.
+- **Not done:** a **human** GUI walkthrough with 2–3 independent reviewers (W1–W8, at least one newcomer); a controlled/repeated cost comparison (the one-shot post-hoc extraction is in `docs/plans/eval/runs/cost-20261219.md`); cross-machine clone/zip ID stability; interactive end-to-end checks for every command. `cobweb_check` green and tests green are not content or effect evidence.
+- **Known tool boundary:** `if_match` / `E_CONFLICT` and `E_DECISIVE_*` work, but placeholder counterfactuals/evidence can pass and re-editing a decision in place only warns (`W_DECISION_CHANGED`). Provenance honesty still depends on the writer. Details are in `docs/plans/eval/runs/judge-20261219/report.md` and in the project's own `cobweb/constraints/provenance-and-trust.md`.
+
+## Boundaries
+
+- **No acceptance chain.** No gates, reports, sign-offs, scoring cards, project workflow, or AI signatures. Structural `ok` is not "passed".
+- **No conversation distillation.** `/scribe run` and the idle auto-trigger are gone; `auto`/`idleMinutes` are inert. The only model calls are in `/cobweb ingest` (one per section, at most one repair per section; `--span` is extractive).
+- **No automatic summarization of cases, no automatic inference written into shared data.** Inferred annotations and overlay are separate and marked; activity is not influence.
+- **No "better" ranking.** Relations and Search show declarations and same-question groups; they do not choose an option. `outcome`/`review` are left empty when unknown, and the panel says "not recorded".
+- **Cases and theory are read-only to agents.** `cobweb_write` writes only the project web.
+- **No git/public identity.** `project_id` is a local UUID; theory identity is content-addressed; case IDs are local; `basis.git` and `basis.public` are null. A copied project shares the same `project_id`; fork semantics are left for a later version.
+- **Node.js ≥ 20**, no runtime dependencies. Optional dense retrieval needs `@huggingface/transformers` and downloads a model; PDF ingestion needs `pdftotext`; docx/pptx extraction needs `unzip`.
+- **Web host optional.** Commands, tools, and CLIs work without one; `/okf/net`, the native panel, and `/okf/viz` need a DSH web host.
+- **Legacy files remain** under `src/tools/` and `tools/blueprint/` but are not registered; `/okf/dash`, `/blueprint` other subcommands, and `scribe_*` aliases are kept for one version.
+
+## Documentation
+
+- [docs/DETAIL.md](docs/DETAIL.md) — current implementation: schemas, IDs, tools, commands, routes, state, tests, and known gaps.
+- [docs/DESIGN.md](docs/DESIGN.md) — decision record for the v0.3 network layer and the earlier project-web refactor, with library research notes and what was deliberately not done.
+- [docs/NETWORK.md](docs/NETWORK.md) — the v0.2 design proposal (kept as history, with a landing-status section).
+- `docs/plans/` — the independent plan, six part-level specs, evaluation tasks/runs, and fixtures.
+- The repository's own [`cobweb/`](cobweb/) is the format example: 27 concepts across seven types and 5 decisions, with `basis.json` and anchors into this code.
 
 ## License
 

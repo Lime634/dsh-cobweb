@@ -62,13 +62,25 @@ body {
   --sb-type-decision: #7c3aed;
   --sb-type-preference: #be185d;
   --sb-type-other: #64748b;
+  /* 角色色：项目=橙（可写）/案例=绿（只读）/理论=蓝（只读）。只用于色条、圆点、图例、来源底；
+     正文文字一律用 -ink（对白/深底 ≥4.5:1，soft 底上 ≥5）；颜色永远配名称/字形，不单靠颜色。 */
+  --sb-role-project: #d97706;
+  --sb-role-project-soft: rgba(217, 119, 6, .14);
+  --sb-role-project-ink: #92400e;
+  --sb-role-case: #059669;
+  --sb-role-case-soft: rgba(5, 150, 105, .14);
+  --sb-role-case-ink: #065f46;
+  --sb-role-theory: #2563eb;
+  --sb-role-theory-soft: rgba(37, 99, 235, .14);
+  --sb-role-theory-ink: #1e40af;
   /* 落在彩色扇区上的文字：浅色主题用深字，深色主题用亮字 */
   --sb-on-color: #0f172a;
 }
 
 /* 深色不是自己调的一套：色相与宿主深色主题一致（中性灰，不加蓝调）。
    以前这里用偏蓝的一整套，结果会话标签页偏冷、侧栏偏中性，同屏两个色温。 */
-body[data-theme="dark"] {
+body[data-theme="dark"],
+body[data-ds-dark-theme] {
   --sb-on-color: #f4f5f7;
   --sb-bg: #151517;
   --sb-surface: #232324;
@@ -97,6 +109,16 @@ body[data-theme="dark"] {
   --sb-border-soft: rgba(255, 255, 255, .08);
   --sb-ring: #7dd3fc;
   --sb-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+  /* 角色色（深色）：底/条提亮，文字用 -ink（对深底 ≥4.5:1） */
+  --sb-role-project: #f59e0b;
+  --sb-role-project-soft: rgba(245, 158, 11, .16);
+  --sb-role-project-ink: #fbbf24;
+  --sb-role-case: #10b981;
+  --sb-role-case-soft: rgba(16, 185, 129, .16);
+  --sb-role-case-ink: #34d399;
+  --sb-role-theory: #60a5fa;
+  --sb-role-theory-soft: rgba(96, 165, 250, .16);
+  --sb-role-theory-ink: #93c5fd;
 }
 
 /* ---------- 组件层：三处界面共用同一套写法 ---------- */
@@ -139,6 +161,11 @@ body {
 .sb-btn-quiet:hover { background: var(--sb-surface-2); border-color: transparent; }
 .sb-btn-primary { background: var(--sb-accent-strong); border-color: var(--sb-accent-strong); color: var(--sb-on-accent); }
 .sb-btn-primary:hover { filter: brightness(1.05); }
+/* 当前态：样式只读 aria 属性，不另设当前 class（与选项卡/切换按钮同一布尔） */
+.sb-btn[aria-pressed="true"], .sb-btn[aria-selected="true"] {
+  background: var(--sb-surface-2); border-color: var(--sb-text-2); color: var(--sb-text); font-weight: 600;
+}
+.sb-btn[aria-pressed="true"]::before, .sb-btn[aria-selected="true"]::before { content: "✓ "; }
 
 .sb-input {
   height: var(--sb-ctl-h); width: 100%; box-sizing: border-box;

@@ -119,7 +119,7 @@ export function applyOps({ root, ops, runId, now = Date.now(), producer = PRODUC
 // 只补缺的文件，绝不覆盖已有索引。以前这里无条件重写 index.md，于是最常见的三条路径
 // （没有新事件、模型返回空、模型失败）都会把交付物的唯一入口清成一个空包，
 // 而 lint 仍报 0 FAIL——因为"空索引"在形状上是合法的。
-export function initBundle({ root, title = '知识包', description = '由 dsh-scribe 从会话中蒸馏出的知识。', license = 'CC-BY-4.0' }) {
+export function initBundle({ root, title = '知识包', description = '由 dsh-cobweb 从会话中蒸馏出的知识。', license = 'CC-BY-4.0' }) {
   fs.mkdirSync(root, { recursive: true })
   const indexPath = path.join(root, 'index.md')
   const created = []

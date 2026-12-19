@@ -8,8 +8,15 @@
 import { parseYaml } from '../yaml.js'
 import { splitDocument } from '../text.js'
 import { parseTable, splitSections, TableError } from './table.js'
+import { isRfc3339, isQuestionKey, isDigest, isNewCaseId, parseRef } from '../cobweb/ids.js'
 
-export const CASE_KINDS = ['paper', 'oss', 'commercial', 'internal', 'talk', 'postmortem']
+// 新式案例（有 snapshot）允许 7 种来源（含 local：从本机项目冻结的快照）；
+// 旧式案例（无 snapshot）仍只用 6 种，保持旧 12 案例 0 issues。
+export const CASE_KINDS = ['paper', 'oss', 'commercial', 'internal', 'talk', 'postmortem', 'local']
+export const LEGACY_CASE_KINDS = ['paper', 'oss', 'commercial', 'internal', 'talk', 'postmortem']
+export const CASE_ROLES = ['decisive', 'constraint', 'option', 'framing', 'post_hoc']
+export const SNAPSHOT_KINDS = ['project', 'folder', 'link']
+export const SNAPSHOT_VERIFIABILITY = ['copied', 'linked']
 export const VERIFIABILITY = ['public', 'attested', 'none']
 export const SLOT_KINDS = ['artifact', 'interface', 'data', 'step', 'role', 'check']
 
@@ -157,59 +164,225 @@ export function isConfirmedDoc(doc) {
   return asArray(doc?.verified).length > 0
 }
 
-export function validateCase(parsed, file = parsed.file ?? '') {
+// 新式/旧式共用的决定字段校验（P1 §2.2、P2 §1.4）：只校验形状/必填，不解析库目标（那是 loadCase/check 的事）。
+function validateDecisionFields(put, d, i, { newStyle, strict }) {
+  const where = `decisions[${i}]`
+  if (!isMap(d)) {
+    put('FAIL', 'E_DECISION_REQUIRED', `${where} 不是映射`)
+    return
+  }
+  const expectedId = `d${i + 1}`
+  if (d.id != null && str(d.id).trim() !== expectedId) {
+    put('FAIL', 'E_CASE_DECISION_ID', `${where}.id 必须等于 ${expectedId}（1-based 位置），实际是 '${d.id}'`)
+  } else if (newStyle && d.id == null) {
+    put('FAIL', 'E_CASE_DECISION_ID', `${where} 缺 id（新式决定必须写 d${i + 1}）`)
+  }
+  const missing = ['question', 'choice', 'why'].filter((k) => !str(d[k]).trim())
+  if (missing.length) put('FAIL', 'E_DECISION_REQUIRED', `${where} 缺 ${missing.join('/')}`)
+  const qk = str(d.question_key).trim()
+  if (qk) {
+    if (!isQuestionKey(qk)) put('FAIL', 'E_DECISION_SHAPE', `${where}.question_key 语法非法：'${qk}'（2–4 段小写点分）`)
+  } else if (newStyle) {
+    if (strict) put('FAIL', 'E_DECISION_REQUIRED', `${where} 缺 question_key（严格模式/freeze 必填）`)
+    else put('WARN', 'W_DECISION_INCOMPLETE', `${where} 缺 question_key（检查模式只 WARN；旧/新式均不阻断）`)
+  }
+  if (d.options != null) {
+    const okOpts = Array.isArray(d.options) && d.options.length >= 2 && d.options.every((o) => str(o).trim() && !/[\r\n\0]/.test(str(o))) && new Set(d.options.map((o) => str(o).trim())).size === d.options.length
+    if (!okOpts) put('FAIL', 'E_DECISION_SHAPE', `${where}.options 有则必须 ≥2 项、非空、互异、单行`)
+    else if (str(d.choice).trim() && !d.options.map((o) => str(o).trim()).includes(str(d.choice).trim())) {
+      put('FAIL', 'E_CHOICE_NOT_IN_OPTIONS', `${where}.choice '${d.choice}' 不在 options 里`)
+    }
+  }
+  if (d.decided_at != null && !isRfc3339(str(d.decided_at).trim())) {
+    put('FAIL', 'E_DECISION_SHAPE', `${where}.decided_at 不是 RFC3339：'${d.decided_at}'`)
+  }
+  if (d.influences != null) {
+    if (!Array.isArray(d.influences)) put('FAIL', 'E_DECISION_SHAPE', `${where}.influences 必须是数组`)
+    else {
+      d.influences.forEach((inf, j) => {
+        if (!isMap(inf)) return put('FAIL', 'E_DECISION_SHAPE', `${where}.influences[${j}] 不是映射`)
+        if (!str(inf.node).trim()) put('FAIL', 'E_DECISION_SHAPE', `${where}.influences[${j}] 缺 node`)
+        else {
+          const p = parseRef(str(inf.node).trim())
+          if (!p.ok || p.type === 'url' || p.type === 'legacy') {
+            put('FAIL', 'E_NODE_ID', `${where}.influences[${j}].node 只接受 theory:/case:/project: 节点或锚点：${inf.node}`)
+          }
+        }
+        if (!CASE_ROLES.includes(str(inf.role).trim())) put('FAIL', 'E_INFLUENCE_ROLE', `${where}.influences[${j}].role 非法：'${inf.role}'（${CASE_ROLES.join(' / ')}）`)
+        if (!str(inf.effect).trim() || !str(inf.evidence).trim()) {
+          put('FAIL', 'E_DECISION_SHAPE', `${where}.influences[${j}] 缺 effect/evidence（两者必填）`)
+        }
+        if (str(inf.role).trim() === 'decisive') {
+          if (!str(inf.counterfactual).trim()) put('FAIL', 'E_DECISIVE_NO_COUNTERFACTUAL', `${where}.influences[${j}]（decisive）缺 counterfactual`)
+          if (!str(inf.evidence).trim()) put('FAIL', 'E_DECISIVE_NO_EVIDENCE', `${where}.influences[${j}]（decisive）缺 evidence`)
+        }
+        if (inf.version != null && !(typeof inf.version === 'string' && inf.version.trim())) {
+          put('FAIL', 'E_INFLUENCE_VERSION', `${where}.influences[${j}].version 必须是非空字符串`)
+        }
+      })
+    }
+  }
+  if (d.alternatives != null) {
+    if (!Array.isArray(d.alternatives)) put('FAIL', 'E_DECISION_SHAPE', `${where}.alternatives 必须是数组`)
+    else {
+      d.alternatives.forEach((alt, j) => {
+        if (!isMap(alt) || !str(alt.option).trim()) {
+          put('FAIL', 'E_DECISION_SHAPE', `${where}.alternatives[${j}] 必须是映射且含非空 option`)
+          return
+        }
+        if (str(alt.when_better).trim() && !str(alt.evidence).trim()) {
+          put('WARN', 'W_ALT_NO_EVIDENCE', `${where}.alternatives[${j}].when_better 有值但无 evidence（不自动补）`)
+        }
+      })
+    }
+  }
+  if (d.outcome != null && !(isMap(d.outcome) && str(d.outcome.observed).trim())) {
+    put('FAIL', 'E_DECISION_SHAPE', `${where}.outcome 有则必须含非空 observed（没有就留空）`)
+  }
+  if (d.review != null) {
+    const verdict = isMap(d.review) ? str(d.review.verdict).trim() : ''
+    if (!['成立', '不成立', '未知'].includes(verdict)) {
+      put('FAIL', 'E_DECISION_SHAPE', `${where}.review.verdict 必须是 成立/不成立/未知`)
+    } else if (verdict !== '未知' && d.outcome == null) {
+      put('WARN', 'W_REVIEW_NO_OUTCOME', `${where}.review.verdict≠未知 但没有 outcome（不自动补）`)
+    }
+  }
+}
+
+// 案例校验（P2 §1.4）：判据 = 有没有 `snapshot`。旧式（无 snapshot）保留原规则；
+// 新式（有 snapshot）按 P2 新契约；旧块 envelope/parts/failures/checks 在新式里可选、出现即校验。
+// `strict` 用于 freeze（新式缺 question_key 为 FAIL）；`caseDir` 的盘上检查由调用方/check 层做。
+export function validateCase(parsed, file = parsed.file ?? '', { strict = false, caseDir = null } = {}) {
+  void caseDir
   const { doc } = parsed
   const issues = []
   if (!doc) return issues
   const put = (level, code, message, extra) => issues.push(finding(level, code, file, message, extra))
+  const isNew = doc.snapshot != null
 
   const type = str(doc.type).trim()
   if (type !== 'Case') put('FAIL', 'E_TYPE', `type 应为 Case，实际是 '${type}'`)
 
-  // 案例状态机：draft 可写；confirmed 必须有人的确认记录（/blueprint confirm 写入）。
+  // 案例状态机（两式共用）：stable 必须有人的确认记录。
   const status = str(doc.status).trim()
   if (status === LEGACY_CONFIRMED) {
     put('WARN', 'W_LEGACY_STATUS', 'status: confirmed 是旧写法，改成 stable（verified 已经是确认记录）')
   } else if (status && !DOC_STATUS.includes(status)) {
     put('FAIL', 'E_CASE_INCOMPLETE', `status 非法：'${status}'（${DOC_STATUS.join(' / ')}）`)
   }
-  // 写了 stable（或旧的 confirmed）却没有 verified：那是"自称稳定"，案例/蓝图不接受
   if ((status === 'stable' || status === LEGACY_CONFIRMED) && !asArray(doc.verified).length) {
     put('FAIL', 'E_CASE_UNVERIFIED', 'status=stable 但没有 verified：确认必须留谁在什么时候核的')
   }
 
-  const family = str(doc.family).trim()
-  if (!family) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 family（抽蓝图的分组键）')
-
   const source = isMap(doc.source) ? doc.source : null
-  if (!source) {
-    put('FAIL', 'E_CASE_INCOMPLETE', '缺少 source（案例从哪来）')
+  const kind = str(source?.kind).trim()
+  const family = str(doc.family).trim()
+
+  // 决定（两式都校验；旧式旧 6 条决定都齐三字段 → 0 issues）。
+  let rawDecisions = []
+  if (isNew) {
+    if (doc.decisions != null && !Array.isArray(doc.decisions)) put('FAIL', 'E_DECISION_SHAPE', 'decisions 必须是数组（可为 []）')
+    else rawDecisions = Array.isArray(doc.decisions) ? doc.decisions : []
+    rawDecisions.forEach((d, i) => validateDecisionFields(put, d, i, { newStyle: true, strict }))
   } else {
-    const kind = str(source.kind).trim()
-    if (!CASE_KINDS.includes(kind)) {
-      put('FAIL', 'E_CASE_INCOMPLETE', `source.kind 非法：'${kind}'（${CASE_KINDS.join('/')}）`)
+    if (doc.case_id != null) put('FAIL', 'E_CASE_ID', `旧式案例禁止 case_id（旧 ID 由 pack/rel 推导）；实际是 '${doc.case_id}'`)
+    if (doc.decisions != null && !Array.isArray(doc.decisions)) put('FAIL', 'E_DECISION_SHAPE', 'decisions 必须是数组')
+    else rawDecisions = Array.isArray(doc.decisions) ? doc.decisions : []
+    rawDecisions.forEach((d, i) => validateDecisionFields(put, d, i, { newStyle: false, strict: false }))
+  }
+
+  if (isNew) {
+    if (!str(doc.title).trim()) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 title')
+    if (!str(doc.description).trim()) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 description')
+    const caseId = str(doc.case_id).trim()
+    if (!isNewCaseId(caseId)) put('FAIL', 'E_CASE_ID', `新式案例 case_id 必须是 c-<10hex>，实际是 '${caseId}'`)
+    if (!family) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 family（分组的键）')
+    if (!source) {
+      put('FAIL', 'E_CASE_INCOMPLETE', '缺少 source（案例从哪来）')
+    } else {
+      if (!CASE_KINDS.includes(kind)) put('FAIL', 'E_CASE_INCOMPLETE', `source.kind 非法：'${kind}'（${CASE_KINDS.join('/')}）`)
+      if (source.verifiability != null && !VERIFIABILITY.includes(str(source.verifiability).trim())) {
+        put('FAIL', 'E_CASE_INCOMPLETE', `source.verifiability 非法：'${source.verifiability}'`)
+      }
+      if (!str(source.resource).trim()) put('FAIL', 'E_CASE_INCOMPLETE', 'source.resource 为空（案例必须能说清从哪来）')
+      if (kind === 'oss' && !str(source.pin?.commit).trim()) put('FAIL', 'E_CASE_UNPINNED', 'oss 案例必须钉 commit（tag 会移动，不接受）')
+      if (kind === 'internal' && !str(source.attestation).trim()) put('FAIL', 'E_CASE_NO_ATTESTATION', 'internal 案例必须有见证人（attestation: human:<id>）')
     }
-    if (source.verifiability != null && !VERIFIABILITY.includes(str(source.verifiability).trim())) {
-      put('FAIL', 'E_CASE_INCOMPLETE', `source.verifiability 非法：'${source.verifiability}'`)
+    // snapshot 形状（P1 §2.2）：kind∈project|folder|link；source 非空；frozen_at RFC3339；copied 需 sha256 fingerprint；link ⇒ linked。
+    const snap = doc.snapshot
+    if (!isMap(snap)) {
+      put('FAIL', 'E_SNAPSHOT_SHAPE', 'snapshot 必须是映射')
+    } else {
+      if (!SNAPSHOT_KINDS.includes(str(snap.kind).trim())) put('FAIL', 'E_SNAPSHOT_SHAPE', `snapshot.kind 非法：'${snap.kind}'（${SNAPSHOT_KINDS.join('/')}）`)
+      if (!str(snap.source).trim()) put('FAIL', 'E_SNAPSHOT_SHAPE', 'snapshot.source 为空')
+      if (!isRfc3339(str(snap.frozen_at).trim())) put('FAIL', 'E_SNAPSHOT_SHAPE', `snapshot.frozen_at 不是 RFC3339：'${snap.frozen_at}'`)
+      const ver = str(snap.verifiability).trim()
+      if (!SNAPSHOT_VERIFIABILITY.includes(ver)) put('FAIL', 'E_SNAPSHOT_SHAPE', `snapshot.verifiability 非法：'${snap.verifiability}'（${SNAPSHOT_VERIFIABILITY.join('/')}）`)
+      if (str(snap.kind).trim() === 'link' && ver !== 'linked') put('FAIL', 'E_SNAPSHOT_SHAPE', 'snapshot.kind=link 时 verifiability 必须是 linked')
+      if (snap.fingerprint != null && !isDigest(snap.fingerprint)) put('FAIL', 'E_SNAPSHOT_SHAPE', `snapshot.fingerprint 非法：'${snap.fingerprint}'`)
+      if (ver === 'copied' && !isDigest(snap.fingerprint)) put('FAIL', 'E_SNAPSHOT_SHAPE', 'copied 快照必须有 fingerprint: sha256:<64hex>')
     }
-    if (kind !== 'internal' && !str(source.resource).trim()) {
-      put('FAIL', 'E_CASE_INCOMPLETE', `source.resource 为空（${kind} 必须有可查的出处）`)
+    // sources：至少 1 条 resource；local 至少 1 条指向 assets/src/...
+    const sources = asArray(doc.sources).filter(isMap)
+    if (!sources.some((s) => str(s.resource).trim())) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 sources[].resource（正文脚注要能落到一条出处）')
+    if (kind === 'local' && !sources.some((s) => str(s.resource).trim().startsWith('assets/src/'))) {
+      put('FAIL', 'E_CASE_INCOMPLETE', 'source.kind=local 时 sources 至少一条要指向 assets/src/...（冻结快照）')
     }
-    if (kind === 'oss' && !str(source.pin?.commit).trim()) {
-      put('FAIL', 'E_CASE_UNPINNED', 'oss 案例必须钉 commit（tag 会移动，不接受）')
+    // 旧块可选；出现即校验。
+    if (doc.envelope != null && (!isMap(doc.envelope) || Object.keys(doc.envelope).length === 0)) {
+      put('FAIL', 'E_CASE_INCOMPLETE', 'envelope 有值则不能为空映射')
     }
-    if (kind === 'internal' && !str(source.attestation).trim()) {
-      put('FAIL', 'E_CASE_NO_ATTESTATION', 'internal 案例必须有见证人（attestation: human:<id>）')
+    if (doc.parts != null) validateParts(put, doc.parts)
+    const failures = asArray(doc.failures)
+    if (failures.length) validateFailures(put, failures)
+    else if (kind === 'commercial') put('WARN', 'W_CASE_MARKETING', 'commercial 案例没有 failures：数字可能经美化，蓝图不得升 confirmed')
+    const checks = asArray(doc.checks)
+    if (checks.length) validateChecks(put, checks)
+  } else {
+    // ── 旧式分支：保留原规则（旧 12 案例实测 0 issues） ──
+    if (!family) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 family（抽蓝图的分组键）')
+    if (!source) {
+      put('FAIL', 'E_CASE_INCOMPLETE', '缺少 source（案例从哪来）')
+    } else {
+      if (!LEGACY_CASE_KINDS.includes(kind)) put('FAIL', 'E_CASE_INCOMPLETE', `source.kind 非法：'${kind}'（${LEGACY_CASE_KINDS.join('/')}）`)
+      if (source.verifiability != null && !VERIFIABILITY.includes(str(source.verifiability).trim())) {
+        put('FAIL', 'E_CASE_INCOMPLETE', `source.verifiability 非法：'${source.verifiability}'`)
+      }
+      if (kind !== 'internal' && !str(source.resource).trim()) {
+        put('FAIL', 'E_CASE_INCOMPLETE', `source.resource 为空（${kind} 必须有可查的出处）`)
+      }
+      if (kind === 'oss' && !str(source.pin?.commit).trim()) {
+        put('FAIL', 'E_CASE_UNPINNED', 'oss 案例必须钉 commit（tag 会移动，不接受）')
+      }
+      if (kind === 'internal' && !str(source.attestation).trim()) {
+        put('FAIL', 'E_CASE_NO_ATTESTATION', 'internal 案例必须有见证人（attestation: human:<id>）')
+      }
+    }
+    const envelope = doc.envelope
+    if (!isMap(envelope) || Object.keys(envelope).length === 0) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 envelope（规模/成本上下界）')
+    if (!asArray(doc.parts).length) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 parts（部件/阶段是抽槽的原料）')
+    validateParts(put, doc.parts)
+    const failures = asArray(doc.failures)
+    if (!failures.length) {
+      if (kind === 'commercial') put('WARN', 'W_CASE_MARKETING', 'commercial 案例没有 failures：数字可能经美化，蓝图不得升 confirmed')
+      else put('FAIL', 'E_CASE_INCOMPLETE', '缺少 failures（没有失败记录的案例只剩广告）')
+    }
+    validateFailures(put, failures)
+    const checks = asArray(doc.checks)
+    if (!checks.length) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 checks（没有验收的案例不可判定）')
+    validateChecks(put, checks)
+    if (kind !== 'internal') {
+      const sources = asArray(doc.sources).filter(isMap)
+      if (!sources.some((s) => str(s.resource).trim())) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 sources[].resource（正文脚注要能落到一条 URL）')
     }
   }
 
-  const envelope = doc.envelope
-  if (!isMap(envelope) || Object.keys(envelope).length === 0) {
-    put('FAIL', 'E_CASE_INCOMPLETE', '缺少 envelope（规模/成本上下界）')
-  }
+  return issues
+}
 
-  const parts = asArray(doc.parts)
-  if (!parts.length) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 parts（部件/阶段是抽槽的原料）')
+function validateParts(put, raw) {
+  const parts = asArray(raw)
+  if (!parts.length) return
   const partIds = new Set()
   parts.forEach((p, i) => {
     if (!isMap(p)) return put('FAIL', 'E_CASE_INCOMPLETE', `parts[${i}] 不是映射`)
@@ -218,8 +391,7 @@ export function validateCase(parsed, file = parsed.file ?? '') {
     else if (partIds.has(id)) put('FAIL', 'E_CASE_INCOMPLETE', `parts[${i}].id 重复：${id}`)
     partIds.add(id)
     if (!str(p.role).trim()) put('FAIL', 'E_CASE_INCOMPLETE', `parts[${i}] 缺少 role（受控词表里的角色）`)
-    // 序列化损坏比缺字段更危险：值变成 "[object Object]" 时结构校验照样过，
-    // 只是 implements 不是数组被当成"没写"——一次确认就能把件层信息永久写没。
+    // 序列化损坏比缺字段更危险：值变成 "[object Object]" 时结构校验照样过。
     for (const key of ['impl', 'numbers', 'implements', 'id', 'role']) {
       const v = p[key]
       if (typeof v === 'string' && v.includes('[object Object]')) {
@@ -229,7 +401,6 @@ export function validateCase(parsed, file = parsed.file ?? '') {
     if (p.implements != null && !Array.isArray(p.implements)) {
       put('FAIL', 'E_CASE_CORRUPT', `parts[${i}].implements 必须是数组（现在是 ${typeof p.implements}）：写坏了会被当成"没写件"`)
     }
-    // implements 可选：写了的案例能把蓝图一路抽到"件"这一层，没写的只到"槽"。
     const impls = Array.isArray(p.implements) ? p.implements : []
     impls.forEach((im, j) => {
       if (!isMap(im)) return put('FAIL', 'E_CASE_INCOMPLETE', `parts[${i}].implements[${j}] 不是映射`)
@@ -246,47 +417,30 @@ export function validateCase(parsed, file = parsed.file ?? '') {
       }
     })
   })
+}
 
-  const failures = asArray(doc.failures)
-  const kind = str(source?.kind).trim()
-  if (!failures.length) {
-    // commercial 没有失败是常态（营销材料只报成功）：软提示，不拦。
-    if (kind === 'commercial') {
-      put('WARN', 'W_CASE_MARKETING', 'commercial 案例没有 failures：数字可能经美化，蓝图不得升 confirmed')
-    } else {
-      put('FAIL', 'E_CASE_INCOMPLETE', '缺少 failures（没有失败记录的案例只剩广告）')
-    }
-  }
-  const FAILURE_FIELDS = [
-    ['where', '在哪坏'],
-    ['symptom', '症状'],
-    ['cause', '原因'],
-    ['detection', '怎么发现'],
-    ['cost', '代价'],
-  ]
+const FAILURE_FIELDS = [
+  ['where', '在哪坏'],
+  ['symptom', '症状'],
+  ['cause', '原因'],
+  ['detection', '怎么发现'],
+  ['cost', '代价'],
+]
+function validateFailures(put, failures) {
   failures.forEach((f, i) => {
     if (!isMap(f)) return put('FAIL', 'E_CASE_INCOMPLETE', `failures[${i}] 不是映射`)
     for (const [key, label] of FAILURE_FIELDS) {
       if (!str(f[key]).trim()) put('FAIL', 'E_CASE_INCOMPLETE', `failures[${i}] 缺少 ${key}（${label}）`)
     }
   })
+}
 
-  const checks = asArray(doc.checks)
-  if (!checks.length) put('FAIL', 'E_CASE_INCOMPLETE', '缺少 checks（没有验收的案例不可判定）')
+function validateChecks(put, checks) {
   checks.forEach((c, i) => {
     if (!isMap(c)) return put('FAIL', 'E_CASE_INCOMPLETE', `checks[${i}] 不是映射`)
     if (!str(c.claim).trim()) put('FAIL', 'E_CASE_INCOMPLETE', `checks[${i}] 缺少 claim`)
     if (!str(c.criterion).trim()) put('FAIL', 'E_CASE_INCOMPLETE', `checks[${i}] 缺少 criterion`)
   })
-
-  if (kind !== 'internal') {
-    const sources = asArray(doc.sources).filter(isMap)
-    if (!sources.some((s) => str(s.resource).trim())) {
-      put('FAIL', 'E_CASE_INCOMPLETE', '缺少 sources[].resource（正文脚注要能落到一条 URL）')
-    }
-  }
-
-  return issues
 }
 
 // ── 蓝图 ─────────────────────────────────────────────────────────────

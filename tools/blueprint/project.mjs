@@ -169,10 +169,10 @@ function writeShoppingList(ctx, bp, gaps, st) {
     } else {
       lines.push(`- 建议查词：\`${gap.id}\` 这个词本身`)
     }
-    if (gap.id) lines.push(`- 手上有材料就抽进来：\`/scribe ingest <文件或网址>\``)
+    if (gap.id) lines.push(`- 手上有材料就抽进来：\`/cobweb ingest <文件或网址>\``)
     lines.push('')
   }
-  lines.push('## 补完怎么继续', '', '1. `/scribe ingest <文件>`（或面板里 ingest）；', '2. 跑一次找填料（`scribe_fill` 或推进时自动跑）；', '3. 缺口清零后项目会自己往下走。', '')
+  lines.push('## 补完怎么继续', '', '1. `/cobweb ingest <文件>`（或面板里 ingest）；', '2. 跑一次找填料（`scribe_fill` 或推进时自动跑）；', '3. 缺口清零后项目会自己往下走。', '')
   const file = path.join(ctx.dir, '补料.md')
   fs.writeFileSync(file, lines.join('\n'))
   return file

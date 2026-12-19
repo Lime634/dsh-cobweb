@@ -1,0 +1,30 @@
+{
+  "schema": "dsh-cobweb/basis@1",
+  "project_id": "p-3f2a1b9c-0d4e-4f5a-9b6c-7d8e9f0a1b2c",
+  "name": "dsh-cobweb",
+  "created_at": "2026-12-19T11:30:00.000Z",
+  "updated_at": "2026-12-19T12:15:00.000Z",
+  "git": null,
+  "derived_from": null,
+  "basis": {
+    "theory": [
+      {
+        "pack": "ui-design",
+        "digest": "sha256:ad7f95c14b694089f930314f43c1a45686c8e27e9dbc4fbec5c805d441d4cc5b",
+        "title": "界面设计（UI / UX）",
+        "url": null
+      }
+    ],
+    "cases": [
+      {
+        "case_id": "c-5bff981336",
+        "title": "案例：Carbon SideNav 用当前页与折叠态约束侧边导航",
+        "fingerprint": null,
+        "file_sha256": "sha256:66b616fcf06820b5929d3e3a959ecdafcd328de00be1436f2a4e1844e7f4ef93",
+        "legacy_ref": "ui-design/cases/案例-Carbon-SideNav-当前页与折叠.md",
+        "url": null
+      }
+    ]
+  },
+  "public": { "project": null, "library": null }
+}

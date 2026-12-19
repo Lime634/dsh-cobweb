@@ -25,7 +25,7 @@ test('新建概念：写成 draft，程序生成，不写 verified', () => {
   const { concepts } = loadBundle(root)
   const c = concepts.get('preferences/deps.md')
   assert.equal(c.meta.status, 'draft')
-  assert.match(c.meta.generated.by, /^dsh-scribe\/\d+\.\d+\.\d+$/)
+  assert.match(c.meta.generated.by, /^dsh-cobweb\/\d+\.\d+\.\d+$/)
   assert.equal(c.meta.verified, undefined)
   assert.equal(c.meta.type, 'Preference')
 })
@@ -127,7 +127,7 @@ test('写出来的包能过自己的 lint', () => {
 test('generated.by 里的版本号必须与 package.json 一致', async () => {
   const { PRODUCER } = await import('../src/prompts.js')
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.equal(PRODUCER, `dsh-scribe/${pkg.version}`)
+  assert.equal(PRODUCER, `dsh-cobweb/${pkg.version}`)
 })
 
 test('相关链接：只连包里真实存在的条目，写相对路径并进得了 lint', () => {

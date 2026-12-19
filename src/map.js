@@ -31,7 +31,7 @@ export function buildMapText({ lib, askPath }) {
   const tags = tally((d) => d.tags[0]).slice(0, 10).join(' · ')
   const priors = tally((d) => (d.prior === 'unlikely' ? '本项目实测' : d.prior === 'likely' ? '论文档案' : '')).join(' · ')
 
-  return `## 本地知识库（dsh-scribe）
+  return `## 本地知识库（dsh-cobweb）
 
 ${lib}/packs/ 里有 ${packs.length} 个启用的包、共 ${docs.length} 条概念：${perPack}。
 类型分布：${types}。

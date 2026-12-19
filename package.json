@@ -1,24 +1,25 @@
 {
-  "name": "@lime634/dsh-scribe",
-  "version": "0.2.1",
+  "name": "@lime634/dsh-cobweb",
+  "version": "0.3.0",
   "type": "module",
-  "description": "DeepSeek Harness plugin: distill conversations and documents into OKF knowledge packs with verbatim quotes, immutable concept history, lexical and optional semantic retrieval, and panel, dashboard, and tree views.",
+  "description": "DeepSeek Harness plugin: turn a project into a readable OKF knowledge web (cobweb/) and connect theory, cases, and project decisions through a derived decision network.",
   "keywords": [
     "deepseek-harness",
     "dsh-plugin",
     "okf",
     "knowledge-base",
-    "distillation",
+    "cases",
+    "decision-network",
     "knowledge-graph",
     "llm"
   ],
-  "homepage": "https://github.com/Lime634/dsh-scribe#readme",
+  "homepage": "https://github.com/Lime634/dsh-cobweb#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lime634/dsh-scribe.git"
+    "url": "git+https://github.com/Lime634/dsh-cobweb.git"
   },
   "bugs": {
-    "url": "https://github.com/Lime634/dsh-scribe/issues"
+    "url": "https://github.com/Lime634/dsh-cobweb/issues"
   },
   "license": "MIT",
   "author": "Lime634",
@@ -37,11 +38,15 @@
     "cordis.patch.yml",
     "src",
     "skills",
+    "cobweb",
     "tools",
     "viewer",
     "locale/*.json",
     "evals/retrieval-cases.json",
     "icon.svg",
+    "docs/DETAIL.md",
+    "docs/DESIGN.md",
+    "docs/NETWORK.md",
     "CHANGELOG.md"
   ],
   "scripts": {
@@ -56,7 +61,8 @@
       "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-ui-conversation",
-        "@deepseek-ai/dsh-client-ui-sidebar-right"
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-locale"
       ]
     }
   },

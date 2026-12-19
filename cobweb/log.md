@@ -1,0 +1,96 @@
+## 2026-12-19
+- 更新「测试、体检与打包发布」procedures/test-lint-release.md
+- 更新「HTTP 端点、/okf/net 与五页原生面板」interfaces/http-and-panel.md
+- 更新「面板、网络层、可视化与命令行工具」elements/views-and-cli.md
+- 更新「出处、署名与确认的不变量」constraints/provenance-and-trust.md
+- 更新「出处、署名与确认的不变量」constraints/provenance-and-trust.md
+- 更新「旧文档与遗留代码不是事实来源」constraints/stale-docs-and-dead-code.md
+- 更新「注册给模型的工具（4 个 cobweb_* + 2 别名）」interfaces/model-tools.md
+- 更新「架构：层与数据流」architecture.md
+- 更新「项目知识网模块（src/cobweb）」elements/cobweb-module.md
+- 更新「注册给模型的工具（4 个 cobweb_* + 2 别名）」interfaces/model-tools.md
+- 更新「不设验收门、不产出验收报告」constraints/no-acceptance.md
+- 更新「旧文档与遗留代码不是事实来源」constraints/stale-docs-and-dead-code.md
+- 更新「dsh-cobweb 项目知识网」overview.md
+- 更新「用 /cobweb ingest 沉淀文档与论文」procedures/ingest-document.md
+- 更新「文档入库与确定性落盘」elements/ingest-and-apply.md
+- 更新「外部输入与安全边界」constraints/security-untrusted-input.md
+- 更新「出处、署名与确认的不变量」constraints/provenance-and-trust.md
+- 更新「落盘原子性与本地状态边界」constraints/atomic-state-boundaries.md
+- 更新「不设验收门、不产出验收报告」constraints/no-acceptance.md
+- 更新「旧文档与遗留代码不是事实来源」constraints/stale-docs-and-dead-code.md
+- 更新「扩展插件：模块、工具、路由、技能与配置」procedures/extend-plugin.md
+- 更新「测试、体检与打包发布」procedures/test-lint-release.md
+- 更新「维护项目知识网的工作流」procedures/cobweb-workflow.md
+- 更新「本地知识库布局与信任层」interfaces/library-layout.md
+- 更新「命令、配置与 skill」interfaces/commands-and-config.md
+- 更新「HTTP 端点、/okf/net 与五页原生面板」interfaces/http-and-panel.md
+- 更新「cobweb/ 格式与工具契约」interfaces/cobweb-format.md
+- 更新「注册给模型的工具（4 个 cobweb_* + 2 别名）」interfaces/model-tools.md
+- 更新「集成层：index.js 与面板入口」elements/integration-shell.md
+- 更新「面板、网络层、可视化与命令行工具」elements/views-and-cli.md
+- 更新「OKF 包读写、校验与检索核心」elements/okf-core.md
+- 更新「项目知识网模块（src/cobweb）」elements/cobweb-module.md
+- 更新「架构：层与数据流」architecture.md
+- 更新「dsh-cobweb 项目知识网」overview.md
+- 新增「案例与理论：只读 OKF 包与 sidecar 推断」interfaces/case-and-theory.md
+- 新增「为什么工具从 3 个变成 4 个（加 cobweb_show，不做 cobweb_link）」decisions/2026-12-19-tool-set.md
+- 更新「为什么记忆对象是项目，不是对话」decisions/project-first-memory.md
+- 更新「为什么保留 OKF v0.3 并扩展项目知识网」decisions/okf-extension.md
+- 更新「为什么不做验收链」decisions/no-acceptance.md
+- 更新「为什么每轮只给 ~200 token 地图 + 3 个工具」decisions/cobweb-recall-and-tools.md
+- 更新「维护项目知识网的工作流」procedures/cobweb-workflow.md
+- 更新「cobweb/ 格式与工具契约」interfaces/cobweb-format.md
+- 更新「测试、体检与打包发布」procedures/test-lint-release.md
+- 更新「用 /cobweb ingest 沉淀文档与论文」procedures/ingest-document.md
+- 更新「扩展插件：模块、工具、路由、技能与配置」procedures/extend-plugin.md
+- 更新「维护项目知识网的工作流」procedures/cobweb-workflow.md
+- 更新「dsh-cobweb 项目知识网」overview.md
+- 更新「注册给模型的工具（7 个 scribe_* + 3 个 cobweb_*）」interfaces/model-tools.md
+- 更新「本地知识库布局与信任层」interfaces/library-layout.md
+- 更新「HTTP 端点与知识库面板」interfaces/http-and-panel.md
+- 更新「命令、配置与 skill」interfaces/commands-and-config.md
+- 更新「cobweb/ 格式与工具契约」interfaces/cobweb-format.md
+- 更新「看图、看板与命令行工具」elements/views-and-cli.md
+- 更新「OKF 包读写、校验与检索核心」elements/okf-core.md
+- 更新「集成层：index.js 与面板入口」elements/integration-shell.md
+- 更新「文档入库与确定性落盘」elements/ingest-and-apply.md
+- 更新「项目知识网模块（src/cobweb）」elements/cobweb-module.md
+- 更新「为什么记忆对象是项目，不是对话」decisions/project-first-memory.md
+- 更新「为什么保留 OKF v0.3 并扩展项目知识网」decisions/okf-extension.md
+- 更新「为什么不做验收链」decisions/no-acceptance.md
+- 更新「为什么每轮只给 ~200 token 地图 + 3 个工具」decisions/cobweb-recall-and-tools.md
+- 更新「旧文档与遗留代码不是事实来源」constraints/stale-docs-and-dead-code.md
+- 更新「外部输入与安全边界」constraints/security-untrusted-input.md
+- 更新「出处、署名与确认的不变量」constraints/provenance-and-trust.md
+- 更新「不设验收门、不产出验收报告」constraints/no-acceptance.md
+- 更新「落盘原子性与本地状态边界」constraints/atomic-state-boundaries.md
+- 更新「架构：四层与数据流」architecture.md
+- 更新「不设验收门、不产出验收报告」constraints/no-acceptance.md
+- 更新「旧文档与遗留代码不是事实来源」constraints/stale-docs-and-dead-code.md
+- 更新「命令、配置与 skill」interfaces/commands-and-config.md
+- 新增「为什么每轮只给 ~200 token 地图 + 3 个工具」decisions/cobweb-recall-and-tools.md
+- 新增「为什么保留 OKF v0.3 并扩展项目知识网」decisions/okf-extension.md
+- 新增「为什么不做验收链」decisions/no-acceptance.md
+- 新增「为什么记忆对象是项目，不是对话」decisions/project-first-memory.md
+- 新增「旧文档与遗留代码不是事实来源」constraints/stale-docs-and-dead-code.md
+- 新增「外部输入与安全边界」constraints/security-untrusted-input.md
+- 新增「不设验收门、不产出验收报告」constraints/no-acceptance.md
+- 新增「落盘原子性与本地状态边界」constraints/atomic-state-boundaries.md
+- 新增「出处、署名与确认的不变量」constraints/provenance-and-trust.md
+- 新增「扩展插件：模块、工具、路由、技能与配置」procedures/extend-plugin.md
+- 新增「测试、体检与打包发布」procedures/test-lint-release.md
+- 新增「用 /cobweb ingest 沉淀文档与论文」procedures/ingest-document.md
+- 新增「维护项目知识网的工作流」procedures/cobweb-workflow.md
+- 新增「HTTP 端点与知识库面板」interfaces/http-and-panel.md
+- 新增「本地知识库布局与信任层」interfaces/library-layout.md
+- 新增「命令、配置与 skill」interfaces/commands-and-config.md
+- 新增「注册给模型的工具（7 个 scribe_* + 3 个 cobweb_*）」interfaces/model-tools.md
+- 新增「cobweb/ 格式与工具契约」interfaces/cobweb-format.md
+- 新增「看图、看板与命令行工具」elements/views-and-cli.md
+- 新增「集成层：index.js 与面板入口」elements/integration-shell.md
+- 新增「文档入库与确定性落盘」elements/ingest-and-apply.md
+- 新增「OKF 包读写、校验与检索核心」elements/okf-core.md
+- 新增「项目知识网模块（src/cobweb）」elements/cobweb-module.md
+- 新增「架构：四层与数据流」architecture.md
+- 新增「dsh-cobweb 项目知识网」overview.md

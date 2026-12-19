@@ -1,0 +1,150 @@
+{
+  "schema": "dsh-cobweb/annotations@1",
+  "generated_at": "2026-12-19T12:30:00.000Z",
+  "cases": [
+    {
+      "case_ref": "ui-design/cases/案例-Carbon-SideNav-当前页与折叠.md",
+      "anchors": [
+        {
+          "id": "a1",
+          "at": "cases/案例-Carbon-SideNav-当前页与折叠.md#L34",
+          "kind": "spec",
+          "note": "可迁移的做法：当前态用一个布尔同时驱动样式与 aria-current / aria-selected。",
+          "inferred": true,
+          "by": "ai:p1-fixture",
+          "annotated_at": "2026-12-19T12:30:00.000Z"
+        },
+        {
+          "id": "a2",
+          "at": "cases/案例-Carbon-SideNav-当前页与折叠.md#L20",
+          "kind": "snippet",
+          "note": "折叠且非 rail 时 tabIndex 取 -1；键盘用户必须先展开导航。",
+          "inferred": true,
+          "by": "ai:p1-fixture",
+          "annotated_at": "2026-12-19T12:30:00.000Z"
+        }
+      ],
+      "question_keys": [
+        {
+          "key": "panel.current_state",
+          "evidence": [
+            {
+              "at": "cases/案例-Carbon-SideNav-当前页与折叠.md#L34",
+              "quote": "当前态用一个布尔同时驱动样式与 `aria-current` / `aria-selected`，不许两处各写一份。"
+            }
+          ],
+          "inferred": true,
+          "by": "ai:p1-fixture",
+          "annotated_at": "2026-12-19T12:30:00.000Z"
+        },
+        {
+          "key": "panel.keyboard_reachability",
+          "evidence": [
+            {
+              "at": "cases/案例-Carbon-SideNav-当前页与折叠.md#L20",
+              "quote": "`SideNavLink` 的 `tabIndex` 在折叠且非 rail 时取 `-1`，展开或 rail 时为 `0`"
+            }
+          ],
+          "inferred": true,
+          "by": "ai:p1-fixture",
+          "annotated_at": "2026-12-19T12:30:00.000Z"
+        }
+      ]
+    },
+    {
+      "case_ref": "agent-workflow/cases/案例-GitHub-Copilot-Runtime-Rust-重写.md",
+      "anchors": [
+        {
+          "id": "a1",
+          "at": "cases/案例-GitHub-Copilot-Runtime-Rust-重写.md#L34",
+          "kind": "snippet",
+          "note": "thin shim + 原子替换：每个 PR 用一个薄壳替换旧实现并删旧代码。",
+          "inferred": true,
+          "by": "ai:p1-fixture",
+          "annotated_at": "2026-12-19T12:30:00.000Z"
+        },
+        {
+          "id": "a2",
+          "at": "cases/案例-GitHub-Copilot-Runtime-Rust-重写.md#L33",
+          "kind": "snippet",
+          "note": "先证机制再大规模搬：先建工作区与 CI，再用纯逻辑原语跑通端到端。",
+          "inferred": true,
+          "by": "ai:p1-fixture",
+          "annotated_at": "2026-12-19T12:30:00.000Z"
+        }
+      ],
+      "decisions": [
+        {
+          "decision": "d1",
+          "question_key": "migration.strategy",
+          "options": ["大爆炸重写", "原地逐组件替换"],
+          "alternatives": [
+            {
+              "option": "大爆炸重写",
+              "rejected_because": "未记录；作者只说明选择原地逐组件是为了 main 始终可发布、每个 PR 可单独回退",
+              "when_better": "未记录",
+              "evidence": [
+                {
+                  "at": "cases/案例-GitHub-Copilot-Runtime-Rust-重写.md#L16",
+                  "quote": "main 始终可发布，每个 PR 可单独审阅与回退"
+                }
+              ]
+            }
+          ],
+          "inferred": true,
+          "by": "ai:p1-fixture",
+          "annotated_at": "2026-12-19T12:30:00.000Z",
+          "evidence": [
+            {
+              "at": "cases/案例-GitHub-Copilot-Runtime-Rust-重写.md#L16",
+              "quote": "大爆炸重写还是原地逐组件替换？"
+            },
+            {
+              "at": "cases/案例-GitHub-Copilot-Runtime-Rust-重写.md#L16",
+              "quote": "原地逐组件（thin shim + 原子替换）"
+            },
+            {
+              "at": "cases/案例-GitHub-Copilot-Runtime-Rust-重写.md#L16",
+              "quote": "main 始终可发布，每个 PR 可单独审阅与回退"
+            }
+          ]
+        },
+        {
+          "decision": "d2",
+          "question_key": "migration.unit",
+          "options": ["按组件切", "按行为切片"],
+          "alternatives": [
+            {
+              "option": "按组件切",
+              "rejected_because": "未记录；作者只说明耦合大的组件无法一次原子替换",
+              "when_better": "未记录",
+              "evidence": [
+                {
+                  "at": "cases/案例-GitHub-Copilot-Runtime-Rust-重写.md#L16",
+                  "quote": "耦合大的组件无法一次原子替换"
+                }
+              ]
+            }
+          ],
+          "inferred": true,
+          "by": "ai:p1-fixture",
+          "annotated_at": "2026-12-19T12:30:00.000Z",
+          "evidence": [
+            {
+              "at": "cases/案例-GitHub-Copilot-Runtime-Rust-重写.md#L16",
+              "quote": "每个 PR 的粒度取组件还是取行为切片？"
+            },
+            {
+              "at": "cases/案例-GitHub-Copilot-Runtime-Rust-重写.md#L16",
+              "quote": "取行为波次（纯逻辑→状态归属→编排→删兜底→简化）"
+            },
+            {
+              "at": "cases/案例-GitHub-Copilot-Runtime-Rust-重写.md#L16",
+              "quote": "耦合大的组件无法一次原子替换"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

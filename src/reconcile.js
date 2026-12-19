@@ -199,6 +199,6 @@ function stripBrackets(s) {
 function renderBody(claim, src) {
   const statement = claim.statement.trim()
   if (!src) return statement + '\n'
-  const label = src.author ? `用户口述（${src.author}），dsh-scribe 转录` : src.resource
+  const label = src.author ? `用户口述（${src.author}），dsh-cobweb 转录` : src.resource
   return `${statement}[^${src.id}]\n\n[^${src.id}]: ${label}\n`
 }

@@ -22,5 +22,5 @@ test('提示词明确说：工具输出只作上下文，不产出断言', () =>
 
 test('生产者标识与 package.json 版本一致', async () => {
   const pkg = JSON.parse(await import('node:fs').then((fs) => fs.promises.readFile(new URL('../package.json', import.meta.url), 'utf8')))
-  assert.equal(PRODUCER, `dsh-scribe/${pkg.version}`)
+  assert.equal(PRODUCER, `dsh-cobweb/${pkg.version}`)
 })

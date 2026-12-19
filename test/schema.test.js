@@ -43,9 +43,9 @@ test('空字段与超长字段', () => {
 })
 
 test('方括号标出的是"补的"，不进覆盖率', () => {
-  const s = '依赖安装用 pnpm [在 dsh-scribe 仓库里]，不用 npm。'
-  assert.deepEqual(splitInferred(s).inferred, ['在 dsh-scribe 仓库里'])
-  assert.ok(!stripInferred(s).includes('dsh-scribe'))
+  const s = '依赖安装用 pnpm [在 dsh-cobweb 仓库里]，不用 npm。'
+  assert.deepEqual(splitInferred(s).inferred, ['在 dsh-cobweb 仓库里'])
+  assert.ok(!stripInferred(s).includes('dsh-cobweb'))
 })
 
 test('kind 枚举是封闭的', () => {

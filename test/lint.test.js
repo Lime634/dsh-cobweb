@@ -35,8 +35,8 @@ test('程序自证：生成者给自己写 verified，要拦', () => {
 type: Preference
 title: 甲
 status: stable
-generated: { by: dsh-scribe/0.1, at: 2026-12-07T10:00:00Z }
-verified: [{ by: dsh-scribe/0.1, at: 2026-12-07T10:00:00Z }]
+generated: { by: dsh-cobweb/0.1, at: 2026-12-07T10:00:00Z }
+verified: [{ by: dsh-cobweb/0.1, at: 2026-12-07T10:00:00Z }]
 ---
 正文。
 ` },
@@ -49,7 +49,7 @@ test('没人核过的机器产出自称 stable：交付闸门要拦，导入闸�
 type: Preference
 title: 甲
 status: stable
-generated: { by: dsh-scribe/0.1, at: 2026-12-07T10:00:00Z }
+generated: { by: dsh-cobweb/0.1, at: 2026-12-07T10:00:00Z }
 sources: [{ id: s1, resource: "conversation transcript", author: "human:owner" }]
 ---
 正文。
@@ -191,7 +191,7 @@ test('来源读者打不开、也没作者：WARN（不是不合规，是没法�
   const r = lintFiles([
     {
       path: 'facts/rule.md',
-      content: '---\ntype: Fact\ntitle: 字段规则\nstatus: draft\ngenerated: { by: dsh-scribe/0.3.0, at: 2026-12-07T10:00:00Z }\nsources: [ { id: s1, resource: 内部架构图 } ]\n---\n正文。\n',
+      content: '---\ntype: Fact\ntitle: 字段规则\nstatus: draft\ngenerated: { by: dsh-cobweb/0.3.0, at: 2026-12-07T10:00:00Z }\nsources: [ { id: s1, resource: 内部架构图 } ]\n---\n正文。\n',
     },
   ])
   assert.ok(codes(r).includes('W_SOURCE_UNCHECKABLE'))
@@ -202,11 +202,11 @@ test('公开 URL 和 human 来源不报', () => {
   const r = lintFiles([
     {
       path: 'facts/a.md',
-      content: '---\ntype: Fact\ntitle: 甲\ngenerated: { by: dsh-scribe/0.2.2, at: 2026-12-07T10:00:00Z }\nsources: [ { id: s1, resource: "https://example.com/spec" } ]\n---\n正文。\n',
+      content: '---\ntype: Fact\ntitle: 甲\ngenerated: { by: dsh-cobweb/0.2.2, at: 2026-12-07T10:00:00Z }\nsources: [ { id: s1, resource: "https://example.com/spec" } ]\n---\n正文。\n',
     },
     {
       path: 'facts/b.md',
-      content: '---\ntype: Fact\ntitle: 乙\ngenerated: { by: dsh-scribe/0.2.2, at: 2026-12-07T10:00:00Z }\nsources: [ { id: s1, resource: human:lime } ]\n---\n正文。\n',
+      content: '---\ntype: Fact\ntitle: 乙\ngenerated: { by: dsh-cobweb/0.2.2, at: 2026-12-07T10:00:00Z }\nsources: [ { id: s1, resource: human:lime } ]\n---\n正文。\n',
     },
   ])
   assert.deepEqual(codes(r).filter((c) => c.startsWith('W_SOURCE') || c.startsWith('E_SOURCE')), [])
@@ -216,7 +216,7 @@ test('机器写的条目没有出处：WARN（读者不知道这话是谁说的�
   const r = lintFiles([
     {
       path: 'facts/x.md',
-      content: '---\ntype: Fact\ntitle: 甲\nstatus: draft\ngenerated: { by: dsh-scribe/0.2.2, at: 2026-12-07T10:00:00Z }\n---\n正文。\n',
+      content: '---\ntype: Fact\ntitle: 甲\nstatus: draft\ngenerated: { by: dsh-cobweb/0.2.2, at: 2026-12-07T10:00:00Z }\n---\n正文。\n',
     },
   ])
   assert.ok(codes(r).includes('W_NO_SOURCE'))
@@ -234,7 +234,7 @@ test('人写的条目不需要 sources', () => {
 })
 
 test('交付级：来源指向包外文件 → FAIL（本地级只 WARN）', () => {
-  const files = [{ path: 'a.md', content: '---\ntype: Decision\ntitle: 甲\nstatus: draft\ngenerated: { by: dsh-scribe/0.6.0, at: 2026-12-07T10:00:00Z }\nsources: [ { id: s1, resource: "docs/decisions.md", author: "human:owner" } ]\n---\n正文。\n' }]
+  const files = [{ path: 'a.md', content: '---\ntype: Decision\ntitle: 甲\nstatus: draft\ngenerated: { by: dsh-cobweb/0.6.0, at: 2026-12-07T10:00:00Z }\nsources: [ { id: s1, resource: "docs/decisions.md", author: "human:owner" } ]\n---\n正文。\n' }]
   const local = lintFiles(files, { profile: 'local' })
   assert.equal(local.findings.filter((f) => f.level === 'FAIL').length, 0, '本地级允许出处留在本地')
 

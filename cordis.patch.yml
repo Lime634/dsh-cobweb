@@ -1,14 +1,9 @@
 - insert:
-    - id: dsh-scribe
-      name: 'dsh-scribe'
+    - id: dsh-cobweb
+      name: 'dsh-cobweb'
       config:
-        # 空 = <库>/local/<工作区>；写一个相对路径则按会话 cwd 解析（老行为）
+        # 空 = <库>/local/local-okf；写一个相对路径则按会话 cwd 解析
         bundleDir: ''
-        maxInputTokens: 4000
-        # 收不收"助手 + 公开 URL"的条目；false = 只收用户自己的话
-        allowAssistant: true
-        # 用户自己的观点/事实：默认不收（这是 Agent 的知识库）；用户明确要求记下来的除外
-        includeUserClaims: false
         # 子 agent 的定向知识提示：用它的任务文本匹配最相关的包，替掉那份全库地图
         # （约 100 token vs 330）。只作用于 delegationDepth > 0 的 agent。
         subagentHints: true
@@ -17,8 +12,10 @@
         # 必须与 profile 里 agent-default-model 的 provider/model 一致
         provider: deepseek-account
         model: deepseek-flash
-        # 空闲自动蒸馏。默认关：后台会花钱，得显式打开（实测一次 9 次调用的运行 124k token）
-        auto: false
-        idleMinutes: 10
         # 知识库位置。留空 = ~/okf-lib；扫描范围只有 <库>/packs/，弃用的挪进 disabled/
         libraryDir: ''
+        # 项目知识网目录名（项目根下）。每轮的 ~200 token 项目地图从它来。
+        cobwebDir: cobweb
+        # 每轮注入项目地图（入口 + 概念标题）；关掉就是 0 token
+        cobwebRecall: true
+        cobwebTokens: 200

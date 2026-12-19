@@ -3,6 +3,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import crypto from 'node:crypto'
 import { splitDocument, parseTimestamp } from './text.js'
 import { parseYaml } from './yaml.js'
 
@@ -25,6 +26,8 @@ const GROUP_LABEL = {
 
 function needsQuote(v) {
   if (v === '') return true
+  // 双引号 / 反斜杠：写出去必须转义，否则读回会坏（P4 §5）。
+  if (v.includes('"') || v.includes('\\')) return true
   // §4.1：看起来像数字/布尔的必须加引号，否则 okf_version: 0.3 会被读成浮点数
   if (/^(?:[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|\.inf|\.nan|true|false|null|~)$/i.test(v)) return true
   // 含冒号的值一律加引号，除非它是真正的 URL（human:owner 不加引号在 flow 里容易歧义）
@@ -58,10 +61,14 @@ export function decodePath(value) {
   }
 }
 
+function escapeDouble(s) {
+  return String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+}
+
 function scalar(v) {
   if (typeof v === 'number' || typeof v === 'boolean') return String(v)
   const s = String(v)
-  return needsQuote(s) ? `"${s.replace(/"/g, '\\"')}"` : s
+  return needsQuote(s) ? `"${escapeDouble(s)}"` : s
 }
 
 // 嵌套必须递归：案例的 parts[].implements 是"数组里套对象"，以前这里只调 scalar，
@@ -76,7 +83,7 @@ function flow(v) {
 
 function flowKey(k) {
   const s = String(k)
-  return /^[A-Za-z_][\w.-]*$/.test(s) ? s : `"${s.replace(/"/g, '\\"')}"`
+  return /^[A-Za-z_][\w.-]*$/.test(s) ? s : `"${escapeDouble(s)}"`
 }
 
 function flowMap(obj) {
@@ -104,10 +111,20 @@ export function serializeConcept(meta, body) {
 }
 
 export function writeAtomic(file, content) {
-  const tmp = `${file}.tmp-${process.pid}`
+  // 临时名带 pid + 随机后缀：并发写同一目标时不会互相踩 tmp；失败/提交后清理本次 tmp。
+  const tmp = `${file}.tmp-${process.pid}-${crypto.randomBytes(4).toString('hex')}`
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(tmp, content)
-  fs.renameSync(tmp, file)
+  try {
+    fs.writeFileSync(tmp, content)
+    fs.renameSync(tmp, file)
+  } catch (e) {
+    try {
+      fs.unlinkSync(tmp)
+    } catch {
+      /* tmp 可能没建出来 */
+    }
+    throw e
+  }
 }
 
 function walk(dir, base = '') {
@@ -148,7 +165,7 @@ export function loadBundle(root) {
 }
 
 const TRUST_LABEL = { 'human-reviewed': '人确认', 'machine-confirmed': '机器确认', unverified: '未核实' }
-// 索引里直接标出可信层：否则 /scribe verify 之后，读者得逐条打开文件才知道谁确认过。
+// 索引里直接标出可信层：否则 /cobweb verify 之后，读者得逐条打开文件才知道谁确认过。
 const TRUST_SUFFIX = {
   'human-reviewed': '（人已确认）',
   'machine-confirmed': '（机器确认）',
@@ -240,7 +257,7 @@ export function buildIndex({ concepts, meta = {} }) {
   const front = {
     okf_version: '0.3',
     title: '知识包',
-    description: 'dsh-scribe 从会话里沉淀的、agent 与专家可复用的知识。',
+    description: 'dsh-cobweb 从会话里沉淀的、agent 与专家可复用的知识。',
     license: 'CC-BY-4.0',
     ...meta,
   }

@@ -66,43 +66,10 @@ export function buildDashboardData(lib, { now = Date.now(), session = '' } = {})
     }
   })
 
-  // 项目：只读列出（阶段 + 停在哪 + 缺什么）。写操作在面板里，因为这页是沙箱页面
-  // （CSP: sandbox，没有 connect-src），界面上的按钮在这里点不动——那就别放按钮。
-  const projectList = (() => {
-    const runsDir = path.join(lib, 'runs')
-    let names = []
-    try {
-      names = fs
-        .readdirSync(runsDir, { withFileTypes: true })
-        .filter((d) => d.isDirectory())
-        .map((d) => d.name)
-    } catch {
-      return { rows: [], total: 0 }
-    }
-    const out = []
-    for (const name of names.sort().reverse()) {
-      try {
-        const st = JSON.parse(fs.readFileSync(path.join(runsDir, name, 'project.json'), 'utf8'))
-        out.push({
-          slug: st.slug ?? name,
-          name: st.name ?? '',
-          family: st.family ?? '',
-          pack: st.pack ?? '',
-          stage: st.stage ?? 'cases',
-          stages: st.stages ?? [],
-          created_at: st.created_at ?? null,
-        })
-      } catch {
-        /* 没有 project.json 的不是项目 */
-      }
-    }
-    return { rows: out.slice(0, 12), total: out.length }
-  })()
-
   const events = readInfluence(lib, { now })
   const summary = summarizeInfluence(events, { now })
   const today = summary.days[summary.days.length - 1] ?? {
-    recall: 0, recallTokens: 0, ask: 0, hits: 0, open: 0, distill: 0, produced: 0,
+    recall: 0, recallTokens: 0, ask: 0, hits: 0, open: 0,
   }
 
   // 停用区单独报个数：看板只统计在用的，但"库里还有多少没启用"得有个交代，
@@ -133,19 +100,14 @@ export function buildDashboardData(lib, { now = Date.now(), session = '' } = {})
   }
   const topHits = [...tally.values()].sort((a, b) => b.count - a.count).slice(0, 6)
 
-  // 会话视角：这个会话自己产出了什么、动过几次。
+  // 会话视角：这个会话自己翻过什么、动过几次。
   // 召回只报"次数 + token"，不逐条列——一整列"注入 · 53 token"看起来像在漏钱。
   const mine = session ? events.filter((e) => e.session === session) : []
-  const written = []
-  let sessionDistill = 0
   let sessionTokens = 0
   let sessionRecall = 0
   const asks = []
   for (const e of mine) {
-    if (e.kind === 'distill') {
-      sessionDistill += 1
-      for (const w of Array.isArray(e.written) ? e.written : []) written.push(String(w))
-    } else if (e.kind === 'recall') {
+    if (e.kind === 'recall') {
       sessionRecall += 1
       sessionTokens += Number(e.tokens) || 0
     } else if (e.kind === 'ask') {
@@ -154,14 +116,14 @@ export function buildDashboardData(lib, { now = Date.now(), session = '' } = {})
   }
   // 时间线：本会话里"知识参与过"的每一件事，按发生顺序。
   // 只解释发生了什么，不解释因果——和影响账本本身同一口径。
-  // 注入每轮都会记一条，原样铺开会把整块刷成同一行；连续注入合并成一条，翻库/读条目/蒸馏不合并。
+  // 注入每轮都会记一条，原样铺开会把整块刷成同一行；连续注入合并成一条，翻库/读条目不合并。
+  // 账本里不认识的 kind（旧事件）直接跳过，不展示也不报错。
   const timeline = []
   for (const e of mine) {
     let item = null
     if (e.kind === 'recall') item = { ts: e.ts, kind: '注入', n: 1, tokens: Number(e.tokens) || 0 }
     else if (e.kind === 'ask') item = { ts: e.ts, kind: '翻库', text: `「${e.q ?? ''}」→ 命中 ${(e.hits ?? []).length}` }
     else if (e.kind === 'open') item = { ts: e.ts, kind: '读条目', text: String(e.title ?? e.key ?? '') }
-    else if (e.kind === 'distill') item = { ts: e.ts, kind: '蒸馏', text: `产出 ${(e.written ?? []).length} 条` }
     if (!item) continue
     const last = timeline[timeline.length - 1]
     if (last && last.kind === '注入' && item.kind === '注入') {
@@ -179,9 +141,6 @@ export function buildDashboardData(lib, { now = Date.now(), session = '' } = {})
 
   const sessionStats = {
     session,
-    distill: sessionDistill,
-    produced: written.length,
-    written: written.slice(0, 40),
     recall: sessionRecall,
     recallTokens: sessionTokens,
     asks: asks.slice(-8).reverse(),
@@ -195,8 +154,6 @@ export function buildDashboardData(lib, { now = Date.now(), session = '' } = {})
     topHits,
     disabled,
     packs,
-    projects: projectList.rows,
-    projectsTotal: projectList.total,
     kpi: {
       packs: packs.length,
       concepts: packs.reduce((a, p) => a + p.concepts, 0),
@@ -205,8 +162,6 @@ export function buildDashboardData(lib, { now = Date.now(), session = '' } = {})
       todayAsk: today.ask,
       todayHits: today.hits,
       todayOpen: today.open,
-      todayDistill: today.distill,
-      todayProduced: today.produced,
     },
     days: summary.days,
     recent: summary.recent,

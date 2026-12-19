@@ -55,13 +55,13 @@ export async function loadEmbedder({ model = DEFAULT_MODEL, dtype = DEFAULT_DTYP
   }
   if (!lib) {
     // 依赖不一定要装在插件目录里：插件目录是只读安装包的情况很常见。
-    // 依次试 DSH_SCRIBE_EMBED_DIR、插件旁边的 .dense/、用户数据目录。
+    // 依次试 DSH_COBWEB_EMBED_DIR、插件旁边的 .dense/、用户数据目录。
     const here = path.dirname(fileURLToPath(import.meta.url))
     const dirs = [
       extraDir,
-      process.env.DSH_SCRIBE_EMBED_DIR,
+      process.env.DSH_COBWEB_EMBED_DIR || process.env.DSH_SCRIBE_EMBED_DIR,
       path.resolve(here, '..', '..', '.dense'),
-      path.join(process.env.HOME || '/home', '.local', 'share', 'dsh-scribe', 'embed'),
+      path.join(process.env.HOME || '/home', '.local', 'share', 'dsh-cobweb', 'embed'),
     ].filter(Boolean)
     for (const dir of dirs) {
       const guess = path.join(dir, 'node_modules', '@huggingface', 'transformers', 'dist', 'transformers.node.mjs')

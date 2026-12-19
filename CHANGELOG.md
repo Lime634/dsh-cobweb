@@ -2,6 +2,73 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [0.3.0] — 2026-12-19
+
+**项目全量更名 `dsh-scribe` → `dsh-cobweb`；在项目知识网之上加入“理论 / 案例 / 项目”决策网络层；`case freeze|add` 落地。** 本版本已发布到 GitHub（`Lime634/dsh-cobweb` tag `v0.3.0`）；npm 包 `@lime634/dsh-cobweb@0.3.0` 尚未发布（发布需要 2FA 动态码，待补）；npm 上一版是旧名 `@lime634/dsh-scribe@0.2.1`。本版本同时包含上一轮未发布的“项目知识网”重构。
+
+### 更名
+
+- 插件/包：`@lime634/dsh-scribe` → `@lime634/dsh-cobweb`；`generated.by` → `dsh-cobweb/<版本>`；skill provider、状态目录默认 `~/.local/state/dsh-cobweb`、环境变量 `DSH_COBWEB_*`、存储键 `cobweb:*`、发布仓库/remote 一并更名。
+- 命令：`/cobweb` 为主名；`/scribe` 保留一版别名（同一 handler）。`/cobweb` 原为旧原型（已移至 `dsh-cobweb-old-20261219`）的名字，现归本插件所有。
+- 工具：`cobweb_*` 不变；`scribe_ask` / `scribe_show` 保留一版别名；`scribe_list` / `scribe_lint` / `scribe_case` / `scribe_build` / `scribe_fill` 退役。
+- 兼容保留：HTTP 头 `x-scribe: 1`、提示词段 id `scribe:library` / `scribe:library-map`、旧 `DSH_SCRIBE_*` 与旧状态目录的回退读取。
+- 已有数据：`cobweb/basis.json` 与概念署名、`<库>/cases/annotations.json` 与新式案例、用户状态文件 schema 均按 `dsh-cobweb/*` 更新；旧 12 案例与 `packs/` 未改。
+
+### 新增（网络层）
+
+- **案例**：只读 OKF 案例包 `<库>/cases/<id>/{index.md,case.md,assets/src/**}`，带 `case_id`、`snapshot`（复制文件 + 指纹）、结构化决定/failures/checks/锚点；旧 12 案例只读保留；`annotations.json` 推断侧车（35 `question_key` / 40 锚点 / 6 条决定的 options+alternatives，逐字引文 + `inferred: true`）。
+- **项目依据与决定**：`cobweb/basis.json`（`project_id`、理论 pin、可选公开字段）；`Decision` 结构化字段 `question_key` / `options` / `choice` / `why` / `alternatives` / `influences` / `outcome` / `review` / `decided_at`；`influences` 的 `decisive|constraint|option|framing|post_hoc` 角色、反事实与证据；锚点 `at` 与 `implements`；`refs` 支持 `theory:` / `case:` / `project:` 节点与 `#aN` / `#dN`；`if_match`、`E_CONFLICT`、append-only 决定与 `W_DECISION_CHANGED`。
+- **身份**：`project:p-<uuid>`、`theory:<pack>@sha256:<digest>/<rel>`、`case:c-<10hex>`（旧案例由 `legacy:<pack>/<rel>` 推导）；无 git/公开链接时 `git:null`、`public:null`，理论用内容摘要定版。
+- **用户级数据**：`$STATE/overlay/`（边、笔记、置顶；`human:<userName>`）与 `activity.jsonl`（find/open/search 查阅，2 MiB 滚动）；两者都不进项目/证据/basis。
+- **4 个模型工具 + 2 个别名**：`cobweb_find`、`cobweb_show`、`cobweb_write`、`cobweb_check`；`scribe_ask`、`scribe_show`。`cobweb_find` 只给卡片（三桶、过滤、`include_inferred`），`cobweb_show` 按切片打开，`cobweb_write` 校验/锁/事务/写后检查，`cobweb_check` 只读结构检查 + 数据就绪度。
+- **命令**：`/cobweb project init|status|list|use`、`/cobweb case list|check|freeze|add`、`/cobweb link|note|pin|unpin`；`/cobweb case freeze` 复制/改写/指纹/校验后落盘，`--linked` 只支持 URL 锚点 + 非 local source；`add` 只登记外部新式案例。
+- **原生五页面板**：项目（橙/可写）、案例（绿/只读）、理论（蓝/只读）、检索、关系；项目优先、中英 locale、`--sb-*` 语义令牌、`aria-*` 当前态；库管理折进理论页；关系页为根的 ego 派生视图（深度 1–4、边开关、节点/边详情、overlay 加删边，80 节点/160 边）。
+- **HTTP `/okf/net/*`**：`GET` 只读端点 `''`、`state`、`project`、`case`、`theory`、`search`、`graph`、`anchor`；`POST /okf/net/overlay` 为唯一写入口；全部要求 `x-scribe: 1`。
+- **自身知识网迁移**：项目自己的 `cobweb/` 迁到 27 概念 / 5 决策（含 `recall.tool_set`、`interfaces/case-and-theory.md`），4 条旧决定补 `question_key`/`choice`/`why`/`options`/`influences`/`anchors`，不编 `decisive`/`outcome`/`decided_at`。
+- **评测归档**：`docs/plans/eval/` 的 T01–T12 任务、基线/网络运行记录与盲评报告。
+
+### 变更
+
+- 记忆对象从会话改为项目；对话蒸馏与验收/项目流程从对外表面移除；唯一会调模型的路径是 `/cobweb ingest`。
+- 模型工具从 10 个（7 `scribe_*` + 3 `cobweb_*`）收敛为 4 个 + 2 个别名；`cobweb_link` 第一版不做（推断/个人边写 overlay，共享推断写普通概念）。
+- 面板从三视图库面板 + iframe 仪表盘改为五页原生面板；旧 iframe 与三栏移除；`/okf/dash` 仅保留一版为 deprecated。
+- `/cobweb` 默认子命令为 `status`（无 `run`）；`/blueprint` 只保留 `lint`，`build`/`fill`/`case` 报已下线；3 份 Blueprint 只读保留、不进图/检索/basis。
+- 每轮项目地图 `cobweb:map` 只注入入口与概念标题（默认约 200 token）；`cobwebDir`、`cobwebRecall`、`cobwebTokens` 配置。
+- 唯一 skill `cobweb`（`skills/cobweb.md`）收拢项目网格式、Decision/影响/依据规则与 4 个工具；`skills/okf.md`、`skills/blueprint.md` 移除。
+- README 重写为 0.3.0 的中英两版；移除过时的面板/仪表盘截图引用与旧三视图说明。
+
+### 移除
+
+- 对话蒸馏：`/cobweb run`、空闲自动触发、`/okf/lib/distill*`、`/okf/lib/budget`、面板蒸馏/额度控件、`liveAgents`；`auto`/`idleMinutes` 等键仍被解析但不再有效。
+- 验收链：6 个验收工具（`scribe_plan`/`project`/`report`/`check`/`confirm`/`verify`）不注册；`/blueprint` 的 `plan`/`check`/`verify`/`confirm`/`project` 移除；`/okf/lib/{report,project,artifact,export,watch,confirm}` 不注册；无报告/签字/评分卡/项目流程/Office 导出。
+- 旧工具：`scribe_list`、`scribe_lint`、`scribe_case`、`scribe_build`、`scribe_fill`；旧实现 `src/tools/*` 与 `tools/blueprint/*` 仍在仓库但未注册。
+- 旧面板/仪表盘：四视图、项目行、报告/验收/确认按钮、巡检与蒸馏卡片；旧三栏面板实现。
+- 旧 `docs/assets` 截图（早于本次面板重制，已过时）。
+
+### 修复
+
+- YAML 标量转义与双引号往返：反斜杠/引号不再写坏；未知转义 fail closed。
+- Bundle/同步写入与锁：`withBundleLock`、原子写、失败回滚与 `E_COMMIT`/`E_COMMIT_PARTIAL`。
+- `src/prompts.js` 与 `src/cobweb/web.js` 的版本/署名改为动态读 `package.json`，不再硬编码旧版本。
+- 测试不再依赖本机 `~/okf-lib` 状态：默认库与 fixture 隔离；案例数/信任层断言随数据动态计算。
+- 右侧栏面板无可视滚动条：`.net-app[data-layout="panel"]` 改为 `height:100%` + 自滚（宿主 `.tabBody` 为 `overflow:hidden`），`.net-head` sticky 贴住滚动口；顺带修窄栏关系页加边表单（`minmax(0,1fr)` + 控件 `min-width:0`）与提示词兜底框（`max-width:100%`）溢出；`client-wiring` 加回归断言。
+- 更名后的存储键、命令别名、skill 名称与工具别名测试同步修正。
+
+### 文档
+
+- 重写 [`docs/DETAIL.md`](docs/DETAIL.md)（当前实现）、[`docs/DESIGN.md`](docs/DESIGN.md)（决策记录与查库记录）、[`docs/NETWORK.md`](docs/NETWORK.md)（v0.2 提案，保留历史并标落地状态）；新增 `docs/plans/00`–`07`、评测任务/运行/盲评与 fixtures。
+- README 中英两版重写；`cobweb/` 作为 27 概念/5 决策的标准示例随包发布。
+
+### 验证与已知边界
+
+- 工作区 `npm test`：77 文件、658/658 通过；本发布仓库（无 `examples/`、`research/` 夹具）655 通过 / 3 跳过 / 0 失败。`cobweb_check(scope: all)`：项目 0 WARN；案例 13 WARN（6 `W_DECISION_INCOMPLETE` + 2 `W_CASE_VERIFY_STALE` + 5 `W_INDEX_TRUST_STALE`）。
+- GUI 走查（AI，2026-12-19）：lead 脚本化无头 Chromium + 2 名独立 AI 评审，对 live 五页面板做 W1–W8；记录在 `docs/plans/eval/runs/walkthrough-20261219/`（lead 与评审均为 AI，不是人类；H4 仍未判定）。主路径可发现、边界文案存在；发现并修：代码符号锚点片段只显示文件头（`anchors.js` 改为命中行窗口、slice 行号取窗口）、不可点的“展开更多”（改只读“已截断”提示）、`anchorKind.*`/`case.detail.noCites` 缺字典、`casefile:sha256:`/`snapshot:sha256:` 短哈希错位、未核实原因不显示（加 `确认早于生成` 与 title）、同问题列自身（过滤本案例案例级条目）、两条同名“侧栏与仪表盘”案例（新试点改名“冻结试点”）、项目卡“案例 0”改“依据案例”、复制失败无可选文本（加“显示提示词”只读 textarea）、提示词补“改选择不要原地改写，新建 Decision + superseded_by”、检索结果固定词面边界说明（`search.lexicalNote`）；2026-12-19 深夜补修右侧栏面板没有滚动条（宿主 `.tabBody` 为 `overflow:hidden`，`layout=panel` 的 `.net-app` 改为自滚、sticky 头贴滚动口），以及窄栏关系页加边表单被 `select` 最长 option 撑宽、提示词兜底框越界；clean-boot 3081 复测五页可滚到底、无横向溢出。案例空态补 `--case`/`--include`、`/cobweb lib list` 指针文案、`cordis.patch.yml` 去掉未接线键/旧注释也已修。
+- **live 进程/重启**：3080 的 DSH web 进程启动于更名前，仍加载旧 `dsh-scribe` 客户端；新 `dsh-cobweb` 客户端因 `sidebarRight: tab kind "scribe" is already registered (builtin)` 未激活（旧身份五页面板仍在显示）。另起干净 `dsh web --port 3081` 验证当前客户端与上述修复后已停掉；**未重启承载当前会话的 3080**。换包后需重启一次 `dsh-web` 才会在 3080 显示新客户端（含右栏滚动修复）；README 安装节已注明。
+- 评测：H1-理论 0/4 未观察到；H1-项目约束差异化 0/4；H2 干净差分 2/4 边缘；H4（GUI 走查）未判定；引用 0 缺失、反向改/编造 0。两臂快照不止一个变量不同，不能据以宣称“网络层有效”或“理论改变决定”。
+- 成本事后提取（盲评后，从持久化会话日志；`docs/plans/eval/runs/cost-20261219.md`）：基线组 67 次模型调用 / 114 次工具调用 / 11.96M totalTokens / 7 分 24 秒；网络组 92 次 / 164 次 / 21.19M / 10 分 15 秒。**本次运行网络组四项都更高，不支持省成本**；两臂条件不同，属单次非受控，不能推广。H3 由“未判定（无指标）”改为“本 run 已观察：更贵；是否在更干净场景更省未知”。
+- 工具只校形状不校真假：占位反事实/`outcome` 可写入；原地改写旧决定只 WARN。详见 `cobweb/constraints/provenance-and-trust.md`。
+- 未做：**人类** 2–3 名独立 W1–W8 走查（至少 1 名新人；AI 走查已做，不替代）、受控/重复的成本对照（单次事后提取见 `cost-20261219.md`）、`case new` 起草、批量导入、旧面清理（`src/tools/*`、`tools/blueprint/*` 未接线脚本、`reportCore`/`runOnce`、`/okf/dash`、别名退役）；发布：GitHub `Lime634/dsh-cobweb` tag `v0.3.0`；npm `@lime634/dsh-cobweb@0.3.0` 尚未发布（待 2FA 动态码），旧包 `@lime634/dsh-scribe@0.2.1` 保留。仍存 UX 缺口：历史决定标题“3 个工具”无历史/前向链接；检索把 `panel.view_structure` 锚点归到 `panel.audit_validity`；未核实完整原因面板；多项目切换/关系页 overlay 写未走查。
+
 ## [0.2.1] — 2026-12-11
 
 侧栏面板与仪表盘重制；仓库收敛为只含插件本体；README 重写为英文与简体中文两个版本。
@@ -62,5 +129,6 @@
 - 影响记录：`influence.jsonl` 记召回、翻库与蒸馏产出。
 - 随插件附 881 条概念的示例知识库（0.2.0 起不再随仓库分发）。
 
-[0.2.1]: https://github.com/Lime634/dsh-scribe/compare/v0.1.0...v0.2.1
-[0.1.0]: https://github.com/Lime634/dsh-scribe/releases/tag/v0.1.0
+[0.3.0]: https://github.com/Lime634/dsh-cobweb/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/Lime634/dsh-cobweb/releases/tag/v0.2.1
+[0.1.0]: https://github.com/Lime634/dsh-cobweb/releases/tag/v0.1.0

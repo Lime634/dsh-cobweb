@@ -125,7 +125,7 @@ test('描述里去掉方括号后不留悬空空格', async () => {
 test('方括号在句中也清理干净', async () => {
   const { decideOps } = await import('../src/reconcile.js')
   const { ops } = decideOps({
-    claims: [claim({ statement: '对话已经在存档，[在 dsh-scribe 里] 插件只读。' })],
+    claims: [claim({ statement: '对话已经在存档，[在 dsh-cobweb 里] 插件只读。' })],
     decisions: [],
     existing: [],
   })

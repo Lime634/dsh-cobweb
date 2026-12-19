@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 翻库 CLI（随插件安装）。实现在 src/search.js，`/scribe ask` 与评测脚本共用同一份。
+// 翻库 CLI（随插件安装）。实现在 src/search.js，`/cobweb ask` 与评测脚本共用同一份。
 //
 // 用法：
 //   node <插件目录>/tools/ask.mjs "主题或问题" [--top 20] [--all] [--full]
@@ -115,11 +115,11 @@ let hits = null
 let perWord = []
 let totalHits = 0
 if (!LEXICAL && !BASELINE) {
-  const modelDir = process.env.DSH_SCRIBE_MODEL_DIR || path.join(LIB, 'packs', '.scribe', 'models')
+  const modelDir = process.env.DSH_COBWEB_MODEL_DIR || process.env.DSH_SCRIBE_MODEL_DIR || path.join(LIB, 'packs', '.scribe', 'models')
   const embedder = await loadEmbedder({
     model: arg('model', DEFAULT_MODEL),
     cacheDir: modelDir,
-    extraDir: process.env.DSH_SCRIBE_EMBED_DIR,
+    extraDir: process.env.DSH_COBWEB_EMBED_DIR || process.env.DSH_SCRIBE_EMBED_DIR,
   })
   if (embedder) {
     try {

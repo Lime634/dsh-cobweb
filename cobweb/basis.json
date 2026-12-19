@@ -1,0 +1,24 @@
+{
+  "schema": "dsh-cobweb/basis@1",
+  "project_id": "p-cc98da23-9e94-4350-be5f-aa9b0740eea3",
+  "name": "dsh-cobweb",
+  "created_at": "2026-12-19T14:22:11.848Z",
+  "updated_at": "2026-12-19T14:22:11.848Z",
+  "git": null,
+  "derived_from": null,
+  "basis": {
+    "theory": [
+      {
+        "pack": "agent-workflow",
+        "digest": "sha256:a60d9aa5b6988199126a19cfb880577a192139b3d0d93742df823d3bf291ed9e",
+        "title": "Agent Workflow & Planning",
+        "url": null
+      }
+    ],
+    "cases": []
+  },
+  "public": {
+    "project": null,
+    "library": null
+  }
+}

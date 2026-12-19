@@ -38,7 +38,7 @@ const concept = (over = {}) => ({
     title: '一个决定',
     description: '一句话说明。',
     status: 'draft',
-    generated: { by: 'dsh-scribe/0.4.0', at: '2026-12-07T11:00:00Z' },
+    generated: { by: 'dsh-cobweb/0.4.0', at: '2026-12-07T11:00:00Z' },
     ...over,
   },
   body: '正文。\n',

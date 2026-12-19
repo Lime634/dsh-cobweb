@@ -5,8 +5,17 @@
 // 1. 稳定的指令在前（可命中前缀缓存），变化的材料在后；
 // 2. 相关信息不要埋在长上下文中间（Lost in the Middle），所以段要小。
 
-// 与 package.json 的 version 保持一致（有测试守着，防漂移）
-export const PRODUCER = 'dsh-scribe/0.2.1'
+// 与 package.json 的 version 保持一致（有测试守着，防漂移）。
+// 动态读取，避免版本 bump 后这里忘记改；读不到时回退到当前发布版本。
+import fs from 'node:fs'
+const PACKAGE_VERSION = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+  } catch {
+    return '0.3.0'
+  }
+})()
+export const PRODUCER = `dsh-cobweb/${PACKAGE_VERSION}`
 
 const KIND_TABLE = `kind 只能取这五个之一：
 - preference  偏好：某人倾向于怎么做（"依赖用 uv"）
@@ -30,7 +39,7 @@ export function buildExtractPrompt({ bundleTitle = null, contextTurns = [], turn
 
   const body = turns.map((t) => `[${t.seq}] ${label(t)}: ${t.text}`).join('\n')
 
-  return `你是 dsh-scribe 的抽取器。把下面这段对话里"能脱离对话独立成立的知识"抽出来。
+  return `你是 dsh-cobweb 的抽取器。把下面这段对话里"能脱离对话独立成立的知识"抽出来。
 
 ## 硬规则
 
@@ -123,7 +132,7 @@ export function buildReconcilePrompt({ index, claims, catalog = [] }) {
   // 读者在图上看到的线，全部来自这份清单里真实存在的东西。
   const all = catalog.map((c) => `- ${c.id} — ${c.title}`).join('\n')
 
-  return `你是 dsh-scribe 的归档器。判断每条新断言与现有知识包的关系。
+  return `你是 dsh-cobweb 的归档器。判断每条新断言与现有知识包的关系。
 
 ## 现有条目（判重用）
 
@@ -165,7 +174,7 @@ ${items}
 // 和会话抽取的区别只在"谁在说"：文档里的结论通常不署人，所以不要求作者，
 // 但要求指出处——sources 会指向这份文档本身（URL 或包内路径）。
 export function buildDocPrompt({ docTitle, resource, chunk, ordinal = 1, total = 1 }) {
-  return `你是 dsh-scribe 的抽取器。材料是一份文档的第 ${ordinal}/${total} 段，不是对话。
+  return `你是 dsh-cobweb 的抽取器。材料是一份文档的第 ${ordinal}/${total} 段，不是对话。
 
 ## 硬规则
 

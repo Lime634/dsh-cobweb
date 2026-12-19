@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>知识库 · dsh-scribe</title>
+<title>知识库 · dsh-cobweb</title>
 <style>/*__TOKENS__*/</style>
 <style>
 * { box-sizing: border-box; }
@@ -31,22 +31,6 @@ header .sp { flex: 1; }
 .card-title { font-size: var(--sb-fs-body); color: var(--sb-text-2); max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-sub { color: var(--sb-muted); font-size: var(--sb-fs-meta); }
 
-/* 项目：阶段用点位表示先后与状态，文字给出当前闸门与缺口 */
-.proj { border-top: 1px dashed var(--sb-border-soft); padding: 8px 0; }
-.proj:first-child { border-top: 0; padding-top: 0; }
-.proj-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.proj-name { font-weight: 600; color: var(--sb-text); font-size: var(--sb-fs-body); }
-.proj-now { margin-left: auto; color: var(--sb-muted); font-size: var(--sb-fs-meta); }
-.proj-stages { display: flex; gap: 5px; align-items: center; margin: 6px 0 4px; }
-.stage-legend { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; white-space: nowrap; }
-.stage-legend .proj-dot { width: 7px; height: 7px; display: inline-block; }
-.proj-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--sb-border); background: transparent; }
-.proj-dot.pass { background: var(--sb-ok); border-color: var(--sb-ok); }
-.proj-dot.blocked { border-color: var(--sb-warn); background: transparent; }
-.proj-dot.fail { background: var(--sb-danger); border-color: var(--sb-danger); }
-.proj-need { font-size: var(--sb-fs-meta); color: var(--sb-text-2); display: flex; flex-direction: column; gap: 2px; }
-.proj-miss { color: var(--sb-muted); }
-.proj-acts { display: flex; gap: 6px; margin-top: 7px; }
 .sb-btn { font: inherit; font-size: var(--sb-fs-meta); padding: 4px 10px; border-radius: 6px; border: 1px solid var(--sb-border); background: var(--sb-surface); color: var(--sb-text-2); cursor: pointer; }
 .sb-btn:hover { border-color: var(--sb-muted); }
 .sb-btn[disabled] { opacity: .55; cursor: default; }
@@ -58,44 +42,6 @@ header .sp { flex: 1; }
 .tl .t { color: var(--sb-muted); font-variant-numeric: tabular-nums; min-width: 58px; flex: none; }
 .tl .k { color: var(--sb-muted); min-width: 48px; flex: none; }
 .tl .d { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.run + .run { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--sb-border-soft); }
-.run-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.run-name { font-size: var(--sb-fs-body); color: var(--sb-text-2); font-weight: 600; }
-.run-flow { color: var(--sb-muted); font-size: var(--sb-fs-meta); margin: 4px 0 8px; }
-.run-table { width: 100%; border-collapse: collapse; font-size: var(--sb-fs-meta); }
-.run-table th { text-align: left; color: var(--sb-muted); font-weight: 500; border-bottom: 1px solid var(--sb-border-soft); padding: 4px 6px; }
-.run-table td { border-bottom: 1px dashed var(--sb-border-soft); padding: 5px 6px; color: var(--sb-text-2); vertical-align: top; }
-.run-table td.num { color: var(--sb-muted); font-variant-numeric: tabular-nums; width: 26px; }
-.run-table code { font-size: 11.5px; color: var(--sb-text-2); }
-.badge { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 11px; line-height: 18px; }
-.badge.unknown { background: var(--sb-soft); color: var(--sb-muted); }
-.badge.pass { background: var(--sb-ok-soft); color: var(--sb-ok); }
-.badge.fail { background: var(--sb-danger-soft); color: var(--sb-danger); }
-.badge.blocked { background: var(--sb-warn-soft); color: var(--sb-warn); }
-
-.strip-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px dashed var(--sb-border-soft); }
-.strip-row:last-child { border-bottom: 0; }
-.strip-name { min-width: 0; flex: 0 1 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sb-text-2); font-size: var(--sb-fs-body); }
-.strip-meta { color: var(--sb-muted); font-size: var(--sb-fs-meta); white-space: nowrap; }
-/* 每槽一行：分数用长度编码（条形），数字放右边；颜色只标"缺"，不承担精确比较 */
-.slotbars { display: flex; flex-direction: column; gap: 3px; margin: 7px 0 2px; }
-.slotbar { display: flex; align-items: center; gap: 8px; font-size: var(--sb-fs-meta); color: var(--sb-text-2); }
-.slotbar .id { width: 160px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sb-muted); }
-.slotbar .track { flex: 1; height: 6px; background: var(--sb-surface-2); border-radius: 3px; overflow: hidden; }
-.slotbar .track > i { display: block; height: 100%; border-radius: 3px; }
-.slotbar .n { width: 44px; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
-.slotbar .n.miss { color: var(--sb-danger); }
-
-.list { list-style: none; margin: 0; padding: 0; }
-.list li {
-  display: flex; gap: var(--sb-sp-2); align-items: baseline; padding: 5px 0;
-  border-bottom: 1px dashed var(--sb-border-soft);
-  font-size: var(--sb-fs-body); color: var(--sb-text-2);
-}
-.list li:last-child { border-bottom: 0; }
-.list .n { color: var(--sb-muted); font-size: var(--sb-fs-meta); min-width: 18px; }
-.list .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 焦点必须可见：链接/按钮/summary 走同一条令牌环 */
 :where(a[href], button, summary, [tabindex]):focus-visible {
@@ -147,9 +93,7 @@ body[data-embed="1"] .chrome { display: none; }
 
   <nav class="secnav" aria-label="页面分区">
     <a href="#kpis" aria-current="location">概览</a>
-    <a href="#proj-card">项目</a>
     <a href="#packs-card">库构成</a>
-    <a href="#artifacts-card">会话</a>
     <a href="#activity-card">活动</a>
   </nav>
 
@@ -158,36 +102,16 @@ body[data-embed="1"] .chrome { display: none; }
     <div class="kpis" id="kpi-grid"></div>
   </section>
 
-  <section class="sb-card" id="proj-card" style="margin-bottom:12px">
-    <h2 class="sb-sect" style="margin-top:0">项目 <span class="hint" id="proj-hint"></span>
-      <span class="hint stage-legend" aria-label="阶段状态图例">
-        <span class="proj-dot pass" aria-hidden="true"></span> 通过
-        <span class="proj-dot" aria-hidden="true"></span> 待过
-        <span class="proj-dot blocked" aria-hidden="true"></span> 卡住
-      </span>
-    </h2>
-    <div id="proj-list"><p class="sb-muted" style="margin:6px 0 0" role="status">读项目…</p></div>
-    <p class="sb-muted" style="margin:8px 0 0">
-      新建与推进在右侧「知识库」面板里：选库、选蓝图、按下一步。这一页是只读快照——
-      它带沙箱策略，按钮在这里点不动，所以不放按钮。
-    </p>
-  </section>
-
   <section class="sb-card" id="packs-card" style="margin-bottom:12px">
     <h2 class="sb-sect" style="margin-top:0">库构成 <span class="hint" id="packs-hint"></span></h2>
     <div class="cards" id="packs"></div>
-  </section>
-
-  <section class="sb-card" id="artifacts-card" style="margin-bottom:12px">
-    <h2 class="sb-sect" style="margin-top:0">本会话的成果 <span class="hint" id="artifacts-hint"></span></h2>
-    <ol class="list" id="artifacts"></ol>
   </section>
 
   <section class="sb-card" id="tl-card" style="margin-bottom:12px;display:none">
     <h2 class="sb-sect" style="margin-top:0">本会话时间线 <span class="hint" id="tl-hint"></span></h2>
     <ol class="tl" id="timeline"></ol>
     <p class="sb-muted" style="margin:8px 0 0">
-      按发生顺序。它记的是"知识<strong>参与过</strong>"（注入、翻库、读条目、蒸馏），不是"因此改变了结论"。
+      按发生顺序。它记的是"知识<strong>参与过</strong>"（注入、翻库、读条目），不是"因此改变了结论"。
     </p>
   </section>
 

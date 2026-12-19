@@ -115,7 +115,7 @@ test('文件 → 包：写概念、记出处、状态是草稿、索引重建', 
   assert.ok(concepts.size >= 2)
   for (const [id, { meta, body }] of concepts) {
     assert.equal(meta.status, 'draft')
-    assert.match(meta.generated.by, /^dsh-scribe\//)
+    assert.match(meta.generated.by, /^dsh-cobweb\//)
     assert.equal(meta.sources[0].resource, path.resolve(file))
     assert.equal(meta.sources[0].id, 's1')
     assert.match(body, /\[\^s1\]/)

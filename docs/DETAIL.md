@@ -8,7 +8,7 @@
 
 ## 0. 读法与当前状态
 
-- **版本**：`package.json` 为 `0.3.0`，已发布到 GitHub（`Lime634/dsh-cobweb` tag `v0.3.0`）；npm 包 `@lime634/dsh-cobweb@0.3.0` 尚未发布（发布需要 2FA 动态码，待补）；npm 上一版是旧名 `@lime634/dsh-scribe@0.2.1` 的旧构建。生成署名取包版本（`dsh-cobweb/0.3.0`），skill frontmatter 的 `metadata.version` 为 `"0.3.0"`。
+- **版本**：`package.json` 为 `0.3.0`，已发布（npm `@lime634/dsh-cobweb@0.3.0`、GitHub `Lime634/dsh-cobweb` tag `v0.3.0`）；npm 上一版是旧名 `@lime634/dsh-scribe@0.2.1` 的旧构建。生成署名取包版本（`dsh-cobweb/0.3.0`），skill frontmatter 的 `metadata.version` 为 `"0.3.0"`。
 - **事实来源**：本文件描述**当前实现**；与代码冲突时以 `index.js`、`client.js`、`src/`、`skills/cobweb.md`、`test/` 为准。`docs/plans/` 是设计/契约细化与实测记录；`docs/NETWORK.md` 是提案（保留历史）；`dsh-cobweb/docs/` 是更早的历史设计记录。
 - **示例知识网**：`plugin/cobweb/` 是 `dsh-cobweb` 自己的项目知识网与格式示例。**I4b 迁移已完成**（2026-12-19 22:30 只读核对）：迁移前 25 概念 / 4 决策、无 `basis.json`；迁移后 **27 概念 / 5 决策**（七类：Overview 1、Architecture 1、Element 5、Interface 6、Procedure 4、Constraint 5、Decision 5；新增 `interfaces/case-and-theory.md` 与 `decisions/2026-12-19-tool-set.md`），`basis.json` 已生成（theory 1 / cases 0 / `public` 全 null），`cobweb_check` project scope `ok:true`、0 WARN。旧“3 个工具”的 `cobweb-recall-and-tools.md` 保留作历史；项目 ID 不写进文档。
 - **测试**：2026-12-19（更名 + `case freeze/add` 完成后）只读运行 `npm test` 为 657 / 657 通过；右侧栏滚动 + 窄栏修复后（2026-12-19 23:50）为 **658 / 658 通过**（约 43s；见 §11）。`case freeze/add` 新增 1 个端到端用例，`client-wiring` 新增 1 个右侧栏断言。

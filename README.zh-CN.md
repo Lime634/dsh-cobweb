@@ -30,7 +30,7 @@ dsh-cobweb 是 DeepSeek Harness（DSH）的**项目优先记忆**插件。项目
 
 这张网不是另一份图存储。边由声明（`influences`、`implements`、`superseded_by`、`anchors`、相同 `question_key`）和用户级 overlay 笔记派生；不自动排名，没有记录证据时不说“更好”。
 
-> **0.3.0 已发布到 GitHub（tag [`v0.3.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0)）。** npm 包 `@lime634/dsh-cobweb@0.3.0` 尚未发布（发布需要 2FA 动态码，稍后补）；旧名 [`@lime634/dsh-scribe@0.2.1`](https://www.npmjs.com/package/@lime634/dsh-scribe) 仍是 npm 上一版。安装见[安装](#安装)。
+> **0.3.0 已发布** —— npm [`@lime634/dsh-cobweb@0.3.0`](https://www.npmjs.com/package/@lime634/dsh-cobweb) 与 GitHub tag [`v0.3.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0)。旧名 [`@lime634/dsh-scribe@0.2.1`](https://www.npmjs.com/package/@lime634/dsh-scribe) 保留为 npm 上一版。安装见[安装](#安装)。
 
 ## 曾用名 dsh-scribe
 
@@ -210,7 +210,7 @@ dsh-cobweb 是 DeepSeek Harness（DSH）的**项目优先记忆**插件。项目
 
 | 方式 | 地址 | 说明 |
 |---|---|---|
-| npm | `@lime634/dsh-cobweb@0.3.0` | 尚未发布（发布待 2FA 动态码）；npm 上一版是旧 `@lime634/dsh-scribe@0.2.1`。当前请用 GitHub / tarball / 本地目录 |
+| npm | `@lime634/dsh-cobweb@0.3.0` | 已发布；npm 上一版是旧 `@lime634/dsh-scribe@0.2.1` |
 | Release tarball | `file:/绝对路径/lime634-dsh-cobweb-0.3.0.tgz` | 在本仓库跑 `npm pack`；适合离线/内网 |
 | 本地目录 | `link:/绝对路径/dsh-cobweb` | 改源码时用 |
 | Git commit | `github:Lime634/dsh-cobweb#<commit SHA>` | 仓库 `Lime634/dsh-cobweb`；旧 `Lime634/dsh-scribe` 链接由 GitHub 重定向 |

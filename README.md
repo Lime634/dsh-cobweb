@@ -30,7 +30,7 @@ dsh-cobweb is a DeepSeek Harness (DSH) plugin for **project-first agent memory**
 
 The network is not a separate graph store. Edges are derived from declarations (`influences`, `implements`, `superseded_by`, `anchors`, shared `question_key`) and from user-level overlay notes; nothing is ranked automatically and nothing is called "better" without recorded evidence.
 
-> **0.3.0 is released on GitHub (tag [`v0.3.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0)).** The npm package `@lime634/dsh-cobweb@0.3.0` is not published yet (npm publication needs a 2FA one-time code and will follow); the old name [`@lime634/dsh-scribe@0.2.1`](https://www.npmjs.com/package/@lime634/dsh-scribe) remains the previous npm release. See [Install](#install).
+> **0.3.0 is released** — npm [`@lime634/dsh-cobweb@0.3.0`](https://www.npmjs.com/package/@lime634/dsh-cobweb) and GitHub tag [`v0.3.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0). The old name [`@lime634/dsh-scribe@0.2.1`](https://www.npmjs.com/package/@lime634/dsh-scribe) remains the previous npm release. See [Install](#install).
 
 ## Renamed from dsh-scribe
 
@@ -210,7 +210,7 @@ In DSH, open **Plugins → Install** and use one of these addresses. The reposit
 
 | Method | Address | Notes |
 |---|---|---|
-| npm | `@lime634/dsh-cobweb@0.3.0` | Not published yet (pending a 2FA one-time code); the old `@lime634/dsh-scribe@0.2.1` remains the previous npm release. Use GitHub / tarball / local directory for now |
+| npm | `@lime634/dsh-cobweb@0.3.0` | Published; the old `@lime634/dsh-scribe@0.2.1` remains the previous npm release |
 | Release tarball | `file:/absolute/path/lime634-dsh-cobweb-0.3.0.tgz` | Run `npm pack` in this repository; offline/intranet friendly |
 | Local directory | `link:/absolute/path/to/dsh-cobweb` | Use while editing the source |
 | Git commit | `github:Lime634/dsh-cobweb#<commit SHA>` | Repository `Lime634/dsh-cobweb`; old `Lime634/dsh-scribe` links redirect on GitHub |

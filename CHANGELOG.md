@@ -4,7 +4,7 @@
 
 ## [0.3.0] — 2026-12-19
 
-**项目全量更名 `dsh-scribe` → `dsh-cobweb`；在项目知识网之上加入“理论 / 案例 / 项目”决策网络层；`case freeze|add` 落地。** 本版本已发布到 GitHub（`Lime634/dsh-cobweb` tag `v0.3.0`）；npm 包 `@lime634/dsh-cobweb@0.3.0` 尚未发布（发布需要 2FA 动态码，待补）；npm 上一版是旧名 `@lime634/dsh-scribe@0.2.1`。本版本同时包含上一轮未发布的“项目知识网”重构。
+**项目全量更名 `dsh-scribe` → `dsh-cobweb`；在项目知识网之上加入“理论 / 案例 / 项目”决策网络层；`case freeze|add` 落地。** 本版本已发布为 `@lime634/dsh-cobweb@0.3.0`（npm 与 GitHub `Lime634/dsh-cobweb` tag `v0.3.0`）；npm 上一版是旧名 `@lime634/dsh-scribe@0.2.1`。本版本同时包含上一轮未发布的“项目知识网”重构。
 
 ### 更名
 
@@ -67,7 +67,7 @@
 - 评测：H1-理论 0/4 未观察到；H1-项目约束差异化 0/4；H2 干净差分 2/4 边缘；H4（GUI 走查）未判定；引用 0 缺失、反向改/编造 0。两臂快照不止一个变量不同，不能据以宣称“网络层有效”或“理论改变决定”。
 - 成本事后提取（盲评后，从持久化会话日志；`docs/plans/eval/runs/cost-20261219.md`）：基线组 67 次模型调用 / 114 次工具调用 / 11.96M totalTokens / 7 分 24 秒；网络组 92 次 / 164 次 / 21.19M / 10 分 15 秒。**本次运行网络组四项都更高，不支持省成本**；两臂条件不同，属单次非受控，不能推广。H3 由“未判定（无指标）”改为“本 run 已观察：更贵；是否在更干净场景更省未知”。
 - 工具只校形状不校真假：占位反事实/`outcome` 可写入；原地改写旧决定只 WARN。详见 `cobweb/constraints/provenance-and-trust.md`。
-- 未做：**人类** 2–3 名独立 W1–W8 走查（至少 1 名新人；AI 走查已做，不替代）、受控/重复的成本对照（单次事后提取见 `cost-20261219.md`）、`case new` 起草、批量导入、旧面清理（`src/tools/*`、`tools/blueprint/*` 未接线脚本、`reportCore`/`runOnce`、`/okf/dash`、别名退役）；发布：GitHub `Lime634/dsh-cobweb` tag `v0.3.0`；npm `@lime634/dsh-cobweb@0.3.0` 尚未发布（待 2FA 动态码），旧包 `@lime634/dsh-scribe@0.2.1` 保留。仍存 UX 缺口：历史决定标题“3 个工具”无历史/前向链接；检索把 `panel.view_structure` 锚点归到 `panel.audit_validity`；未核实完整原因面板；多项目切换/关系页 overlay 写未走查。
+- 未做：**人类** 2–3 名独立 W1–W8 走查（至少 1 名新人；AI 走查已做，不替代）、受控/重复的成本对照（单次事后提取见 `cost-20261219.md`）、`case new` 起草、批量导入、旧面清理（`src/tools/*`、`tools/blueprint/*` 未接线脚本、`reportCore`/`runOnce`、`/okf/dash`、别名退役）；发布：npm `@lime634/dsh-cobweb@0.3.0` + GitHub `Lime634/dsh-cobweb` tag `v0.3.0`，旧包 `@lime634/dsh-scribe@0.2.1` 保留。仍存 UX 缺口：历史决定标题“3 个工具”无历史/前向链接；检索把 `panel.view_structure` 锚点归到 `panel.audit_validity`；未核实完整原因面板；多项目切换/关系页 overlay 写未走查。
 
 ## [0.2.1] — 2026-12-11
 

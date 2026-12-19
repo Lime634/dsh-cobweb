@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dsh-cobweb · Lime634 DSH plugins</title>
+  <link rel="icon" href="icons/dsh-cobweb.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light dark; --fg: #1b2430; --bg: #f7f8fa; --muted: #5b6675; --accent: #2f6f4f; --line: #d9dee6; }
+    @media (prefers-color-scheme: dark) { :root { --fg: #e9eef7; --bg: #111820; --muted: #9aa7b8; --accent: #7fd0a8; --line: #2a3541; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", "Noto Sans CJK SC", sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 20px 64px; }
+    header { display: flex; align-items: center; gap: 16px; }
+    header img { width: 64px; height: 64px; border-radius: 15px; }
+    h1 { margin: 0; font-size: 30px; letter-spacing: -.02em; }
+    .sub { margin: 4px 0 0; color: var(--muted); }
+    h2 { margin: 32px 0 10px; font-size: 18px; }
+    p { margin: 8px 0; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    code { background: color-mix(in srgb, var(--fg) 8%, transparent); padding: 1px 5px; border-radius: 5px; }
+    pre { background: color-mix(in srgb, var(--fg) 6%, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
+    a { color: var(--accent); }
+    ul { padding-left: 20px; }
+    .links { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 12px; }
+    .note { color: var(--muted); font-size: 14px; }
+    footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icons/dsh-cobweb.svg" alt="">
+    <div>
+      <h1>dsh-cobweb</h1>
+      <p class="sub">DeepSeek Harness 的项目知识网 + 本地 OKF 知识库；把理论、案例、项目决定连成一张派生网络。</p>
+    </div>
+  </header>
+
+  <div class="links">
+    <a href="https://github.com/Lime634/dsh-cobweb">GitHub</a>
+    <a href="https://www.npmjs.com/package/@lime634/dsh-cobweb">npm</a>
+    <a href="https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0">Release v0.3.0</a>
+    <a href="https://dsh.so/">DSH.SO 插件市场</a>
+    <a href="index.json">插件索引 index.json</a>
+  </div>
+
+  <h2>安装</h2>
+  <p>在 DSH 里打开 <strong>插件 → 安装</strong>，填 npm 包名：</p>
+  <pre><code>@lime634/dsh-cobweb@0.3.0</code></pre>
+  <p>或钉在提交 / 下载 Release 附件：</p>
+  <pre><code>github:Lime634/dsh-cobweb#v0.3.0
+file:/绝对路径/lime634-dsh-cobweb-0.3.0.tgz</code></pre>
+  <p>也可以在 <strong>插件 → 发现</strong> 添加本索引源，再在索引里安装：</p>
+  <pre><code>https://lime634.github.io/dsh-cobweb/market/index.json</code></pre>
+
+  <h2>它做什么</h2>
+  <ul>
+    <li><strong>项目知识网</strong>：<code>&lt;项目根&gt;/cobweb/</code> 记录项目是什么、契约、做法、约束与决定；4 个 <code>cobweb_*</code> 工具读写。</li>
+    <li><strong>决策网络</strong>：理论（OKF 包 + digest）、只读案例（旧 12 + 新式 OKF 案例包 + 推断侧车）、项目 <code>basis</code>/Decision/锚点/<code>influences</code> 由同一个检索与五页面板连起来。</li>
+    <li><strong>原生五页面板</strong>：项目（橙/可写）、案例（绿/只读）、理论（蓝/只读）、检索、关系；右侧栏与全宽视图同一组件。</li>
+    <li><strong>案例冻结</strong>：<code>/cobweb case freeze|add</code>；<code>/cobweb</code> 为主命令，<code>/scribe</code> 保留一版别名。</li>
+    <li><strong>不设计验收</strong>：没有门、报告、签字、评分；工具只校形状不校真假，不自动排序“更好”。</li>
+  </ul>
+
+  <h2>旧包</h2>
+  <p>旧名 <code>@lime634/dsh-scribe@0.2.1</code> 已弃用（npm 标记 deprecated），请迁移到 <code>@lime634/dsh-cobweb@0.3.0</code>。</p>
+
+  <footer>
+    <p>完整说明见 <a href="https://github.com/Lime634/dsh-cobweb#readme">README</a> 与 <a href="https://github.com/Lime634/dsh-cobweb/blob/main/CHANGELOG.md">CHANGELOG</a>。本页是静态索引说明；插件索引格式见 <a href="index.json">index.json</a>。</p>
+  </footer>
+</main>
+</body>
+</html>

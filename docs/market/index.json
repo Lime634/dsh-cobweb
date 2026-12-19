@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Lime634 DSH plugins",
+    "zh": "Lime634 DSH 插件"
+  },
+  "description": {
+    "en": "Plugins by Lime634 for DeepSeek Harness.",
+    "zh": "Lime634 的 DeepSeek Harness 插件。"
+  },
+  "metadata": {
+    "categories": {
+      "knowledge": {
+        "title": {
+          "en": "Knowledge & memory",
+          "zh": "知识与记忆"
+        }
+      }
+    },
+    "labels": {
+      "local-first": {
+        "title": {
+          "en": "Local-first",
+          "zh": "本地优先"
+        }
+      },
+      "okf": {
+        "title": {
+          "en": "OKF",
+          "zh": "OKF"
+        }
+      },
+      "decision-network": {
+        "title": {
+          "en": "Decision network",
+          "zh": "决策网络"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "@lime634/dsh-cobweb",
+      "title": {
+        "en": "dsh-cobweb",
+        "zh": "dsh-cobweb"
+      },
+      "description": {
+        "en": "Project knowledge web + local OKF library for theory, cases, and project decisions; four cobweb tools, a native five-page panel, and case freeze/add.",
+        "zh": "项目知识网 + 本地 OKF 库：把理论、案例与项目决定连成一张派生网络；4 个 cobweb 工具、原生五页面板、案例冻结/登记。"
+      },
+      "icon": "icons/dsh-cobweb.svg",
+      "author": "Lime634",
+      "homepage": "https://github.com/Lime634/dsh-cobweb#readme",
+      "repository": {
+        "url": "https://github.com/Lime634/dsh-cobweb"
+      },
+      "metadata": {
+        "category": "knowledge",
+        "labels": [
+          "local-first",
+          "okf",
+          "decision-network"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.3.0",
+          "publishTimestamp": 1797696668,
+          "source": {
+            "type": "npm"
+          }
+        }
+      ]
+    }
+  ]
+}

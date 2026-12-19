@@ -30,7 +30,7 @@ dsh-cobweb is a DeepSeek Harness (DSH) plugin for **project-first agent memory**
 
 The network is not a separate graph store. Edges are derived from declarations (`influences`, `implements`, `superseded_by`, `anchors`, shared `question_key`) and from user-level overlay notes; nothing is ranked automatically and nothing is called "better" without recorded evidence.
 
-> **0.3.0 is released** — npm [`@lime634/dsh-cobweb@0.3.0`](https://www.npmjs.com/package/@lime634/dsh-cobweb) and GitHub tag [`v0.3.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0). The old name [`@lime634/dsh-scribe@0.2.1`](https://www.npmjs.com/package/@lime634/dsh-scribe) remains the previous npm release. See [Install](#install).
+> **0.3.0 is released** — npm [`@lime634/dsh-cobweb@0.3.0`](https://www.npmjs.com/package/@lime634/dsh-cobweb), GitHub tag [`v0.3.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0), and the [personal DSH plugin index](https://lime634.github.io/dsh-cobweb/market/) (live); DSH.SO submission is queued for review. The old name [`@lime634/dsh-scribe`](https://www.npmjs.com/package/@lime634/dsh-scribe) (0.2.1 / 0.0.0-stage) is deprecated — migrate to `@lime634/dsh-cobweb@0.3.0`. See [Install](#install).
 
 ## Renamed from dsh-scribe
 
@@ -38,7 +38,7 @@ On 2026-12-19 the project was fully renamed from `dsh-scribe` to `dsh-cobweb`. T
 
 | Surface | 0.3.0 |
 |---|---|
-| Package | `@lime634/dsh-cobweb` (this release); old npm name `@lime634/dsh-scribe` |
+| Package | `@lime634/dsh-cobweb` (this release); old npm name `@lime634/dsh-scribe` (deprecated) |
 | Command | `/cobweb` primary; `/scribe` kept as a one-version alias to the same handler |
 | Tools | `cobweb_find`, `cobweb_show`, `cobweb_write`, `cobweb_check`; `scribe_ask` / `scribe_show` kept as one-version aliases |
 | State directory | `~/.local/state/dsh-cobweb` (old `dsh-scribe` fallback read only) |
@@ -210,12 +210,14 @@ In DSH, open **Plugins → Install** and use one of these addresses. The reposit
 
 | Method | Address | Notes |
 |---|---|---|
-| npm | `@lime634/dsh-cobweb@0.3.0` | Published; the old `@lime634/dsh-scribe@0.2.1` remains the previous npm release |
+| npm | `@lime634/dsh-cobweb@0.3.0` | Published; the old `@lime634/dsh-scribe` is deprecated |
+| Personal DSH index | `https://lime634.github.io/dsh-cobweb/market/index.json` | Plugins → Discover → add index source; [market page](https://lime634.github.io/dsh-cobweb/market/); lists `0.3.0` |
+| DSH.SO market | `https://dsh.so/` | Entry submitted (queued for review); search `dsh-cobweb` once listed |
 | Release tarball | `file:/absolute/path/lime634-dsh-cobweb-0.3.0.tgz` | Run `npm pack` in this repository; offline/intranet friendly |
 | Local directory | `link:/absolute/path/to/dsh-cobweb` | Use while editing the source |
 | Git commit | `github:Lime634/dsh-cobweb#<commit SHA>` | Repository `Lime634/dsh-cobweb`; old `Lime634/dsh-scribe` links redirect on GitHub |
 
-> **Replacing `dsh-scribe` in a running profile:** restart DSH web (or reload the plugin) after switching the package. Both clients register sidebar tab kind `scribe`; until the old process is restarted, the old client module stays on screen and the new one fails to activate. The current source was verified on a clean boot.
+> **Replacing `dsh-scribe` in a running profile:** restart DSH web (or reload the plugin) after switching the package. Both clients register sidebar tab kind `scribe`; until the old process is restarted, the old client module stays on screen and the new one fails to activate. On this host the restart was done on 2026-12-20 00:14 and the new client was verified live (including the right-sidebar scroll fix); a clean boot on 3081 was also verified.
 
 `npm pack` includes runtime files only: `index.js`, `client.js`, `src/`, `skills/`, `cobweb/` (this project's own web, 27 concepts / 5 decisions), `tools/`, `viewer/`, `locale/`, `evals/retrieval-cases.json`, `cordis.patch.yml`, `icon.svg`, READMEs, LICENSE, CHANGELOG, and `docs/{DETAIL,DESIGN,NETWORK}.md`. Tests, plans, and fixtures stay in the repository.
 

@@ -30,7 +30,7 @@ dsh-cobweb 是 DeepSeek Harness（DSH）的**项目优先记忆**插件。项目
 
 这张网不是另一份图存储。边由声明（`influences`、`implements`、`superseded_by`、`anchors`、相同 `question_key`）和用户级 overlay 笔记派生；不自动排名，没有记录证据时不说“更好”。
 
-> **0.3.0 已发布** —— npm [`@lime634/dsh-cobweb@0.3.0`](https://www.npmjs.com/package/@lime634/dsh-cobweb) 与 GitHub tag [`v0.3.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0)。旧名 [`@lime634/dsh-scribe@0.2.1`](https://www.npmjs.com/package/@lime634/dsh-scribe) 保留为 npm 上一版。安装见[安装](#安装)。
+> **0.3.0 已发布** —— npm [`@lime634/dsh-cobweb@0.3.0`](https://www.npmjs.com/package/@lime634/dsh-cobweb)、GitHub tag [`v0.3.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0)、[个人 DSH 插件索引](https://lime634.github.io/dsh-cobweb/market/)（已上线）；DSH.SO 市场已提交（待审核合并）。旧名 [`@lime634/dsh-scribe`](https://www.npmjs.com/package/@lime634/dsh-scribe)（0.2.1 / 0.0.0-stage）已弃用，请迁移到 `@lime634/dsh-cobweb@0.3.0`。安装见[安装](#安装)。
 
 ## 曾用名 dsh-scribe
 
@@ -38,7 +38,7 @@ dsh-cobweb 是 DeepSeek Harness（DSH）的**项目优先记忆**插件。项目
 
 | 表面 | 0.3.0 |
 |---|---|
-| 包 | `@lime634/dsh-cobweb`（本次发布）；npm 旧名 `@lime634/dsh-scribe` |
+| 包 | `@lime634/dsh-cobweb`（本次发布）；npm 旧名 `@lime634/dsh-scribe`（已 deprecated） |
 | 命令 | `/cobweb` 为主；`/scribe` 保留一版，指向同一 handler |
 | 工具 | `cobweb_find`、`cobweb_show`、`cobweb_write`、`cobweb_check`；`scribe_ask` / `scribe_show` 保留一版别名 |
 | 状态目录 | `~/.local/state/dsh-cobweb`（旧 `dsh-scribe` 只作回退读取） |
@@ -210,12 +210,14 @@ dsh-cobweb 是 DeepSeek Harness（DSH）的**项目优先记忆**插件。项目
 
 | 方式 | 地址 | 说明 |
 |---|---|---|
-| npm | `@lime634/dsh-cobweb@0.3.0` | 已发布；npm 上一版是旧 `@lime634/dsh-scribe@0.2.1` |
+| npm | `@lime634/dsh-cobweb@0.3.0` | 已发布；旧 `@lime634/dsh-scribe` 已 deprecated |
+| 个人 DSH 索引 | `https://lime634.github.io/dsh-cobweb/market/index.json` | 插件 → 发现 → 添加索引源；[market 页](https://lime634.github.io/dsh-cobweb/market/)；索引含 `0.3.0` |
+| DSH.SO 市场 | `https://dsh.so/` | 已提交条目（待审核合并）；收录后搜 `dsh-cobweb` |
 | Release tarball | `file:/绝对路径/lime634-dsh-cobweb-0.3.0.tgz` | 在本仓库跑 `npm pack`；适合离线/内网 |
 | 本地目录 | `link:/绝对路径/dsh-cobweb` | 改源码时用 |
 | Git commit | `github:Lime634/dsh-cobweb#<commit SHA>` | 仓库 `Lime634/dsh-cobweb`；旧 `Lime634/dsh-scribe` 链接由 GitHub 重定向 |
 
-> **在运行中的 profile 里替换 `dsh-scribe`：** 换包后重启 DSH web（或重载插件）。两个客户端都注册 sidebar tab kind `scribe`；旧进程未重启前，界面仍是旧客户端，新客户端激活失败。当前源码已在干净启动下验证。
+> **在运行中的 profile 里替换 `dsh-scribe`：** 换包后重启 DSH web（或重载插件）。两个客户端都注册 sidebar tab kind `scribe`；旧进程未重启前，界面仍是旧客户端，新客户端激活失败。本机已于 2026-12-20 00:14 重启并验证新客户端（右侧栏滚动修复生效）；干净启动（3081）也验证过。
 
 `npm pack` 只含运行文件：`index.js`、`client.js`、`src/`、`skills/`、`cobweb/`（本项目自己的网，27 概念/5 决策）、`tools/`、`viewer/`、`locale/`、`evals/retrieval-cases.json`、`cordis.patch.yml`、`icon.svg`、中英 README、LICENSE、CHANGELOG 与 `docs/{DETAIL,DESIGN,NETWORK}.md`。测试、plans 与 fixtures 留在仓库里。
 

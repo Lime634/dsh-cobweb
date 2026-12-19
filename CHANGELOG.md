@@ -4,7 +4,7 @@
 
 ## [0.3.0] — 2026-12-19
 
-**项目全量更名 `dsh-scribe` → `dsh-cobweb`；在项目知识网之上加入“理论 / 案例 / 项目”决策网络层；`case freeze|add` 落地。** 本版本已发布为 `@lime634/dsh-cobweb@0.3.0`（npm 与 GitHub `Lime634/dsh-cobweb` tag `v0.3.0`）；npm 上一版是旧名 `@lime634/dsh-scribe@0.2.1`。本版本同时包含上一轮未发布的“项目知识网”重构。
+**项目全量更名 `dsh-scribe` → `dsh-cobweb`；在项目知识网之上加入“理论 / 案例 / 项目”决策网络层；`case freeze|add` 落地。** 本版本已发布为 `@lime634/dsh-cobweb@0.3.0`（npm、GitHub `Lime634/dsh-cobweb` tag `v0.3.0`、个人 DSH 插件索引；DSH.SO 已提交待审核）；旧名 `@lime634/dsh-scribe`（0.2.1 / 0.0.0-stage）已 deprecated。本版本同时包含上一轮未发布的“项目知识网”重构。
 
 ### 更名
 
@@ -59,15 +59,23 @@
 - 重写 [`docs/DETAIL.md`](docs/DETAIL.md)（当前实现）、[`docs/DESIGN.md`](docs/DESIGN.md)（决策记录与查库记录）、[`docs/NETWORK.md`](docs/NETWORK.md)（v0.2 提案，保留历史并标落地状态）；新增 `docs/plans/00`–`07`、评测任务/运行/盲评与 fixtures。
 - README 中英两版重写；`cobweb/` 作为 27 概念/5 决策的标准示例随包发布。
 
+### 发布渠道
+
+- **npm**：`@lime634/dsh-cobweb@0.3.0`（latest）；旧 `@lime634/dsh-scribe` 的 `0.2.1` 与 `0.0.0-stage` 已标记 deprecated（迁移提示指向新包）。
+- **GitHub**：`Lime634/dsh-cobweb`，tag `v0.3.0`（`072a2c2`），Release 附 `lime634-dsh-cobweb-0.3.0.tgz`；旧仓库 `Lime634/dsh-scribe` 重定向。
+- **个人 DSH 插件索引**：`https://lime634.github.io/dsh-cobweb/market/index.json`（[market 页](https://lime634.github.io/dsh-cobweb/market/)）；GitHub Pages 从 `main` 的 `docs/` 发布，索引含 `@lime634/dsh-cobweb@0.3.0`（npm 源）。
+- **DSH.SO 市场**：已通过提交接口提交（submission id `24e2f68fc01346f912d083a2a67e537a`），状态为待维护者审核合并；CDN 索引尚未收录新包，旧条目 `@lime634/dsh-scribe` 仍在。
+- **文档时差**：npm 0.3.0 的包内 README 是发布时快照（当时 npm 尚待 2FA，仍写“尚未发布”）；`main` 文档与 Release notes 已更正。
+
 ### 验证与已知边界
 
 - 工作区 `npm test`：77 文件、658/658 通过；本发布仓库（无 `examples/`、`research/` 夹具）655 通过 / 3 跳过 / 0 失败。`cobweb_check(scope: all)`：项目 0 WARN；案例 13 WARN（6 `W_DECISION_INCOMPLETE` + 2 `W_CASE_VERIFY_STALE` + 5 `W_INDEX_TRUST_STALE`）。
 - GUI 走查（AI，2026-12-19）：lead 脚本化无头 Chromium + 2 名独立 AI 评审，对 live 五页面板做 W1–W8；记录在 `docs/plans/eval/runs/walkthrough-20261219/`（lead 与评审均为 AI，不是人类；H4 仍未判定）。主路径可发现、边界文案存在；发现并修：代码符号锚点片段只显示文件头（`anchors.js` 改为命中行窗口、slice 行号取窗口）、不可点的“展开更多”（改只读“已截断”提示）、`anchorKind.*`/`case.detail.noCites` 缺字典、`casefile:sha256:`/`snapshot:sha256:` 短哈希错位、未核实原因不显示（加 `确认早于生成` 与 title）、同问题列自身（过滤本案例案例级条目）、两条同名“侧栏与仪表盘”案例（新试点改名“冻结试点”）、项目卡“案例 0”改“依据案例”、复制失败无可选文本（加“显示提示词”只读 textarea）、提示词补“改选择不要原地改写，新建 Decision + superseded_by”、检索结果固定词面边界说明（`search.lexicalNote`）；2026-12-19 深夜补修右侧栏面板没有滚动条（宿主 `.tabBody` 为 `overflow:hidden`，`layout=panel` 的 `.net-app` 改为自滚、sticky 头贴滚动口），以及窄栏关系页加边表单被 `select` 最长 option 撑宽、提示词兜底框越界；clean-boot 3081 复测五页可滚到底、无横向溢出。案例空态补 `--case`/`--include`、`/cobweb lib list` 指针文案、`cordis.patch.yml` 去掉未接线键/旧注释也已修。
-- **live 进程/重启**：3080 的 DSH web 进程启动于更名前，仍加载旧 `dsh-scribe` 客户端；新 `dsh-cobweb` 客户端因 `sidebarRight: tab kind "scribe" is already registered (builtin)` 未激活（旧身份五页面板仍在显示）。另起干净 `dsh web --port 3081` 验证当前客户端与上述修复后已停掉；**未重启承载当前会话的 3080**。换包后需重启一次 `dsh-web` 才会在 3080 显示新客户端（含右栏滚动修复）；README 安装节已注明。
+- **live 进程/重启**：3080 的 DSH web 于 2026-12-20 00:14 重启（旧 `dsh-scribe` 进程退出）；重启后只加载 `dsh-cobweb` 新客户端（`rev=822d3d26a1cc`），现场验证右侧栏滚动修复：面板 `647×719`、内容 `5851`、滚动条 5px、五页可滚到底。此前在干净启动（3081）也验证过同一客户端；换包后仍需重启一次 `dsh-web`，README 安装节已注明。
 - 评测：H1-理论 0/4 未观察到；H1-项目约束差异化 0/4；H2 干净差分 2/4 边缘；H4（GUI 走查）未判定；引用 0 缺失、反向改/编造 0。两臂快照不止一个变量不同，不能据以宣称“网络层有效”或“理论改变决定”。
 - 成本事后提取（盲评后，从持久化会话日志；`docs/plans/eval/runs/cost-20261219.md`）：基线组 67 次模型调用 / 114 次工具调用 / 11.96M totalTokens / 7 分 24 秒；网络组 92 次 / 164 次 / 21.19M / 10 分 15 秒。**本次运行网络组四项都更高，不支持省成本**；两臂条件不同，属单次非受控，不能推广。H3 由“未判定（无指标）”改为“本 run 已观察：更贵；是否在更干净场景更省未知”。
 - 工具只校形状不校真假：占位反事实/`outcome` 可写入；原地改写旧决定只 WARN。详见 `cobweb/constraints/provenance-and-trust.md`。
-- 未做：**人类** 2–3 名独立 W1–W8 走查（至少 1 名新人；AI 走查已做，不替代）、受控/重复的成本对照（单次事后提取见 `cost-20261219.md`）、`case new` 起草、批量导入、旧面清理（`src/tools/*`、`tools/blueprint/*` 未接线脚本、`reportCore`/`runOnce`、`/okf/dash`、别名退役）；发布：npm `@lime634/dsh-cobweb@0.3.0` + GitHub `Lime634/dsh-cobweb` tag `v0.3.0`，旧包 `@lime634/dsh-scribe@0.2.1` 保留。仍存 UX 缺口：历史决定标题“3 个工具”无历史/前向链接；检索把 `panel.view_structure` 锚点归到 `panel.audit_validity`；未核实完整原因面板；多项目切换/关系页 overlay 写未走查。
+- 未做：**人类** 2–3 名独立 W1–W8 走查（至少 1 名新人；AI 走查已做，不替代）、受控/重复的成本对照（单次事后提取见 `cost-20261219.md`）、`case new` 起草、批量导入、旧面清理（`src/tools/*`、`tools/blueprint/*` 未接线脚本、`reportCore`/`runOnce`、`/okf/dash`、别名退役）；发布：npm + GitHub Release + 个人 DSH 索引已上线，DSH.SO 已提交待审核；旧包 `@lime634/dsh-scribe` 已 deprecated。仍存 UX 缺口：历史决定标题“3 个工具”无历史/前向链接；检索把 `panel.view_structure` 锚点归到 `panel.audit_validity`；未核实完整原因面板；多项目切换/关系页 overlay 写未走查。
 
 ## [0.2.1] — 2026-12-11
 

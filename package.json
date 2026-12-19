@@ -1,6 +1,6 @@
 {
-  "name": "@lime634/dsh-cobweb",
-  "version": "0.3.0",
+  "name": "dsh-cobweb",
+  "version": "0.3.1",
   "type": "module",
   "description": "DeepSeek Harness plugin: turn a project into a readable OKF knowledge web (cobweb/) and connect theory, cases, and project decisions through a derived decision network.",
   "keywords": [

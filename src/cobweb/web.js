@@ -82,7 +82,7 @@ export const DIR_LABEL = {
   architecture: '架构（Architecture）',
 }
 
-const DEFAULT_PLUGIN_VERSION = '0.3.0'
+const DEFAULT_PLUGIN_VERSION = '0.3.1'
 
 function readPackageVersion() {
   try {

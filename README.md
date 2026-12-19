@@ -30,15 +30,15 @@ dsh-cobweb is a DeepSeek Harness (DSH) plugin for **project-first agent memory**
 
 The network is not a separate graph store. Edges are derived from declarations (`influences`, `implements`, `superseded_by`, `anchors`, shared `question_key`) and from user-level overlay notes; nothing is ranked automatically and nothing is called "better" without recorded evidence.
 
-> **0.3.0 is released** — npm [`@lime634/dsh-cobweb@0.3.0`](https://www.npmjs.com/package/@lime634/dsh-cobweb), GitHub tag [`v0.3.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.0), and the [personal DSH plugin index](https://lime634.github.io/dsh-cobweb/market/) (live); DSH.SO submission is queued for review. The old name [`@lime634/dsh-scribe`](https://www.npmjs.com/package/@lime634/dsh-scribe) (0.2.1 / 0.0.0-stage) is deprecated — migrate to `@lime634/dsh-cobweb@0.3.0`. See [Install](#install).
+> **0.3.1 is released** — npm [`dsh-cobweb@0.3.1`](https://www.npmjs.com/package/dsh-cobweb) (bare name, owned), GitHub tag [`v0.3.1`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.1), and the [personal DSH plugin index](https://lime634.github.io/dsh-cobweb/market/) (live); DSH.SO submission is queued for review. The old scoped [`@lime634/dsh-cobweb@0.3.0`](https://www.npmjs.com/package/@lime634/dsh-cobweb) and old name [`@lime634/dsh-scribe`](https://www.npmjs.com/package/@lime634/dsh-scribe) (0.2.1 / 0.0.0-stage) are deprecated — use `dsh-cobweb@0.3.1`. 0.3.1 only changes the package name and docs; features match 0.3.0. See [Install](#install).
 
 ## Renamed from dsh-scribe
 
 On 2026-12-19 the project was fully renamed from `dsh-scribe` to `dsh-cobweb`. The old `dsh-cobweb` prototype (an earlier, abandoned project) was moved aside to `dsh-cobweb-old-20261219` and is not part of this codebase. One-version compatibility is kept where existing sessions or clients may depend on old names:
 
-| Surface | 0.3.0 |
+| Surface | 0.3.1 |
 |---|---|
-| Package | `@lime634/dsh-cobweb` (this release); old npm name `@lime634/dsh-scribe` (deprecated) |
+| Package | `dsh-cobweb` (bare name since 0.3.1); `@lime634/dsh-cobweb@0.3.0` and old name `@lime634/dsh-scribe` are deprecated |
 | Command | `/cobweb` primary; `/scribe` kept as a one-version alias to the same handler |
 | Tools | `cobweb_find`, `cobweb_show`, `cobweb_write`, `cobweb_check`; `scribe_ask` / `scribe_show` kept as one-version aliases |
 | State directory | `~/.local/state/dsh-cobweb` (old `dsh-scribe` fallback read only) |
@@ -47,7 +47,7 @@ On 2026-12-19 the project was fully renamed from `dsh-scribe` to `dsh-cobweb`. T
 | HTTP header | `x-scribe: 1` kept; prompt-section ids `scribe:library` and `scribe:library-map` kept |
 | Removed names | `/scribe run`, `scribe_list`, `scribe_lint`, `scribe_case`, `scribe_build`, `scribe_fill`, and the six acceptance tools are not registered |
 
-`/blueprint` now keeps only `lint`. See [CHANGELOG.md](CHANGELOG.md) for the full 0.3.0 delta.
+`/blueprint` now keeps only `lint`. See [CHANGELOG.md](CHANGELOG.md) for the full 0.3.x delta (0.3.1 is a package-name/docs patch).
 
 ## Contents
 
@@ -210,14 +210,14 @@ In DSH, open **Plugins → Install** and use one of these addresses. The reposit
 
 | Method | Address | Notes |
 |---|---|---|
-| npm | `@lime634/dsh-cobweb@0.3.0` | Published; the old `@lime634/dsh-scribe` is deprecated |
-| Personal DSH index | `https://lime634.github.io/dsh-cobweb/market/index.json` | Plugins → Discover → add index source; [market page](https://lime634.github.io/dsh-cobweb/market/); lists `0.3.0` |
+| npm | `dsh-cobweb@0.3.1` | Published (bare name, owned); old `@lime634/dsh-cobweb@0.3.0` and `@lime634/dsh-scribe` are deprecated |
+| Personal DSH index | `https://lime634.github.io/dsh-cobweb/market/index.json` | Plugins → Discover → add index source; [market page](https://lime634.github.io/dsh-cobweb/market/); lists `0.3.1` |
 | DSH.SO market | `https://dsh.so/` | Entry submitted (queued for review); search `dsh-cobweb` once listed |
-| Release tarball | `file:/absolute/path/lime634-dsh-cobweb-0.3.0.tgz` | Run `npm pack` in this repository; offline/intranet friendly |
+| Release tarball | `file:/absolute/path/lime634-dsh-cobweb-0.3.1.tgz` | Run `npm pack` in this repository; offline/intranet friendly |
 | Local directory | `link:/absolute/path/to/dsh-cobweb` | Use while editing the source |
-| Git commit | `github:Lime634/dsh-cobweb#<commit SHA>` | Repository `Lime634/dsh-cobweb`; old `Lime634/dsh-scribe` links redirect on GitHub |
+| Git commit | `github:Lime634/dsh-cobweb#v0.3.1` | Repository `Lime634/dsh-cobweb`; old `Lime634/dsh-scribe` links redirect on GitHub |
 
-> **Replacing `dsh-scribe` in a running profile:** restart DSH web (or reload the plugin) after switching the package. Both clients register sidebar tab kind `scribe`; until the old process is restarted, the old client module stays on screen and the new one fails to activate. On this host the restart was done on 2026-12-20 00:14 and the new client was verified live (including the right-sidebar scroll fix); a clean boot on 3081 was also verified.
+> **Replacing `dsh-scribe` or the old scoped package in a running profile:** restart DSH web (or reload the plugin) after switching the package. Both clients register sidebar tab kind `scribe`; until the old process is restarted, the old client module stays on screen and the new one fails to activate. On this host the restart was done on 2026-12-20 00:14 and the new client was verified live (including the right-sidebar scroll fix); a clean boot on 3081 was also verified. 0.3.0 was published as `@lime634/dsh-cobweb`; from 0.3.1 the package name is the bare `dsh-cobweb` — do not install both names side by side.
 
 `npm pack` includes runtime files only: `index.js`, `client.js`, `src/`, `skills/`, `cobweb/` (this project's own web, 27 concepts / 5 decisions), `tools/`, `viewer/`, `locale/`, `evals/retrieval-cases.json`, `cordis.patch.yml`, `icon.svg`, READMEs, LICENSE, CHANGELOG, and `docs/{DETAIL,DESIGN,NETWORK}.md`. Tests, plans, and fixtures stay in the repository.
 

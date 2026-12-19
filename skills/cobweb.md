@@ -3,7 +3,7 @@ name: cobweb
 description: 维护项目时先读：项目自己的 cobweb/ 知识网（概览、架构、元素、接口、做法、约束、决定），以及 OKF 概念与 Decision/影响/依据的读写硬规则；改工程前后用 cobweb_find / cobweb_show / cobweb_write / cobweb_check 读、写、查它，需要别处的案例或知识包时查本地知识库。
 license: MIT
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
   publisher: dsh-cobweb
 ---
 

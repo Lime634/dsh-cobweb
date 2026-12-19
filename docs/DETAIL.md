@@ -1,4 +1,4 @@
-# dsh-cobweb（0.3.0）
+# dsh-cobweb（0.3.1）
 
 > **曾用名 `dsh-scribe`**：2026-12-19 全量更名 `dsh-cobweb`；更名前被放弃的旧原型已移至 `dsh-cobweb-old-20261219`（未删）；`/scribe`、`scribe_ask`/`scribe_show` 保留一版别名；`x-scribe` 头与 `scribe:library` 提示段 id 暂留。更名范围与回退见 CHANGELOG；工作区另有内部记录 `docs/plans/07-rename-status.md`（不随发布仓库分发）。
 
@@ -8,8 +8,8 @@
 
 ## 0. 读法与当前状态
 
-- **版本**：`package.json` 为 `0.3.0`，已发布（npm `@lime634/dsh-cobweb@0.3.0`、GitHub `Lime634/dsh-cobweb` tag `v0.3.0`、个人 DSH 索引；DSH.SO 已提交待审核）；旧名 `@lime634/dsh-scribe`（0.2.1 / 0.0.0-stage）已 deprecated。生成署名取包版本（`dsh-cobweb/0.3.0`），skill frontmatter 的 `metadata.version` 为 `"0.3.0"`。
-- **发布渠道**：npm（`@lime634/dsh-cobweb@0.3.0`，latest）；GitHub Release `v0.3.0`（tag 指向 `072a2c2`，附件 `lime634-dsh-cobweb-0.3.0.tgz`，`main` 后续有文档/索引提交）；个人 DSH 插件索引 `https://lime634.github.io/dsh-cobweb/market/index.json`（GitHub Pages 从 `main` 的 `docs/` 发布，含 `0.3.0`）；DSH.SO 市场提交已受理（submission id `24e2f68fc01346f912d083a2a67e537a`，待维护者审核合并；CDN 索引暂未收录新包，旧条目 `@lime634/dsh-scribe` 仍在）。
+- **版本**：`package.json` 为 `0.3.1`，包名改为裸名 `dsh-cobweb`（0.3.1 仅包名/文档修正，功能同 0.3.0；0.3.0 曾以 scoped `@lime634/dsh-cobweb@0.3.0` 发布，现已 deprecated）。已发布：npm `dsh-cobweb@0.3.1`、GitHub tag `v0.3.1`、个人 DSH 索引；DSH.SO 已提交裸名条目待审核。旧名 `@lime634/dsh-scribe`（0.2.1 / 0.0.0-stage）已 deprecated。生成署名取包版本（`dsh-cobweb/0.3.1`），skill frontmatter 的 `metadata.version` 为 `"0.3.1"`。
+- **发布渠道**：npm（`dsh-cobweb@0.3.1`，latest；`@lime634/dsh-cobweb@0.3.0` 与 `@lime634/dsh-scribe` 已 deprecated）；GitHub Release `v0.3.1`（附件 `lime634-dsh-cobweb-0.3.1.tgz`；`v0.3.0` 保留为历史）；个人 DSH 插件索引 `https://lime634.github.io/dsh-cobweb/market/index.json`（含 `dsh-cobweb@0.3.1`）；DSH.SO 已提交裸名 `dsh-cobweb@0.3.1` 条目（待审核合并；0.3.0 的 scoped 提交不作主条目；CDN 索引暂未收录，旧条目 `@lime634/dsh-scribe` 仍在）。
 - **事实来源**：本文件描述**当前实现**；与代码冲突时以 `index.js`、`client.js`、`src/`、`skills/cobweb.md`、`test/` 为准。`docs/plans/` 是设计/契约细化与实测记录；`docs/NETWORK.md` 是提案（保留历史）；`dsh-cobweb/docs/` 是更早的历史设计记录。
 - **示例知识网**：`plugin/cobweb/` 是 `dsh-cobweb` 自己的项目知识网与格式示例。**I4b 迁移已完成**（2026-12-19 22:30 只读核对）：迁移前 25 概念 / 4 决策、无 `basis.json`；迁移后 **27 概念 / 5 决策**（七类：Overview 1、Architecture 1、Element 5、Interface 6、Procedure 4、Constraint 5、Decision 5；新增 `interfaces/case-and-theory.md` 与 `decisions/2026-12-19-tool-set.md`），`basis.json` 已生成（theory 1 / cases 0 / `public` 全 null），`cobweb_check` project scope `ok:true`、0 WARN。旧“3 个工具”的 `cobweb-recall-and-tools.md` 保留作历史；项目 ID 不写进文档。
 - **测试**：2026-12-19（更名 + `case freeze/add` 完成后）只读运行 `npm test` 为 657 / 657 通过；右侧栏滚动 + 窄栏修复后（2026-12-19 23:50）为 **658 / 658 通过**（约 43s；见 §11）。`case freeze/add` 新增 1 个端到端用例，`client-wiring` 新增 1 个右侧栏断言。
@@ -349,7 +349,7 @@
 - 不再注册：`scribe_list`、`scribe_lint`、`scribe_case`、`scribe_build`、`scribe_fill`；6 个验收工具（`scribe_plan`/`scribe_project`/`scribe_report`/`scribe_check`/`scribe_confirm`/`scribe_verify`）不恢复。
 - `src/tools/read-tools.js`、`src/tools/write-tools.js`、`src/tools/policy.js` 仍在仓库（旧实现/策略），**未注册、且 `index.js` 不再导入**；`test/cobweb-tools.test.js` 现在只冒烟测试别名（旧 read/write 实现不再注册给模型）。
 - `cobweb_link` 第一版不做：推断/个人边由面板 `POST /okf/net/overlay` 与 `/cobweb link|note|pin|unpin` 写入；共享推断写成正常 `Procedure`/`Constraint`/`Decision`，不新增 `Analysis` 类型或平行目录。
-- Skill：唯一 `skills/cobweb.md`（`cobweb`，provider `dsh-cobweb`，bundled，rank 600，模型/用户可调用；注册时去 frontmatter）；`okf.md`/`blueprint.md` 不再存在/注册。frontmatter `metadata.version: "0.3.0"`。
+- Skill：唯一 `skills/cobweb.md`（`cobweb`，provider `dsh-cobweb`，bundled，rank 600，模型/用户可调用；注册时去 frontmatter）；`okf.md`/`blueprint.md` 不再存在/注册。frontmatter `metadata.version: "0.3.1"`。
 
 ## 6. 命令
 
@@ -441,7 +441,7 @@
 | `allowAssistant` / `includeUserClaims` / `maxInputTokens` / `contextTurns` / `maxClaims` | 各自默认 | 只喂给已不接线的遗留 `src/pipeline.js`；当前无效果 |
 
 - 环境变量：`DSH_COBWEB_STATE_DIR`、`XDG_STATE_HOME`（状态目录）；`DSH_COBWEB_LIBS`（库登记文件）；`DSH_OKF_LIB`（ask CLI 默认库）；`DSH_SESSION_ID`（CLI 归因）；`DSH_COBWEB_EMBED_DIR` / `DSH_COBWEB_MODEL_DIR`（语义检索模型/嵌入）；`DSH_COBWEB_EMBED_DIR` 也用于查找可选依赖。
-- 版本号：`src/cobweb/web.js` 的 `PLUGIN_VERSION` 从 `package.json` 动态读取（回退 `0.3.0`）；`src/prompts.js` 的 `PRODUCER` 同样动态读取（回退 `0.3.0`）——两者必须与 `package.json` 一致（测试 `apply.test.js`/`prompts.test.js` 断言）。
+- 版本号：`src/cobweb/web.js` 的 `PLUGIN_VERSION` 从 `package.json` 动态读取（回退 `0.3.1`）；`src/prompts.js` 的 `PRODUCER` 同样动态读取（回退 `0.3.1`）——两者必须与 `package.json` 一致（测试 `apply.test.js`/`prompts.test.js` 断言）。
 
 ## 11. 测试与验证现状
 
@@ -474,7 +474,7 @@
 - **live 重启（2026-12-20 00:14 已完成）**：此前 3080 的 `dsh web` 启动于更名前，旧 `dsh-scribe` 客户端占着 tab kind `scribe`；重启后只加载 `dsh-cobweb`（`rev=822d3d26a1cc`）。现场验证：面板 `647×719`、内容 `5851`、滚动条 5px；`scrollTop=1200` 时 `.net-head` 贴 `y=38`；五页可滚到底；提示词兜底框宽 592。换包后仍需重启一次；这不影响服务端 `/cobweb`、工具、`/okf/net` 与数据。
 - **数据与示例**：I4b 迁移已完成（§1.12；27 概念 / 5 决策 / basis 1 theory）；旧 12 案例与 `packs/` 未改；`cobweb/` 随数据再变以 `cobweb_check` 复测为准。
 - **文案/遗留不一致**（2026-12-19 走查后修了一部分）：**已修**：面板案例空态补 `--case`/`--include` 参数；`/cobweb lib list` 的“指针未设置”改为说明默认库由 `libraryDir`/`DSH_OKF_LIB` 决定；`cordis.patch.yml` 去掉未接线的 `auto`/`idleMinutes`/`allowAssistant`/`includeUserClaims`/`maxInputTokens` 与旧蒸馏注释（这些键仍被 `readConfig` 解析，只是不再写进默认配置）；锚点窗口/“展开更多”/`anchorKind.*`/`case.detail.noCites`/短哈希/未核实原因/同问题列自身/新案例同名/`依据案例`/`显示提示词`/提示词第 5 条/检索边界说明/右栏滚动与窄栏溢出（见 §7 与 `lead-walkthrough.md`）。**仍存**：`/cobweb lib` 未知操作提示未列全 `json`/`trash`/`undo`/`restore`/`show`/`catalog`/`get`/`adopt`/`open`；`index.js` 仍导入 `runPipeline`/`createAutoRunner`/`writeOffice` 等未接线依赖（`scanBlueprints`/`parseCase` 仍被 `/okf/lib/show` 使用）；`src/tools/*` 与 `tools/blueprint/*` 未接线脚本仍在仓库；`/okf/dash` 与 `scribe_*` 别名保留一版；旧案例/源里的“dsh-scribe”历史字样不改；历史决定标题“+ 3 个工具”无历史/前向链接；检索锚点无 question_key 归属时回落案例首个推断键；未核实完整原因面板。这些不影响当前主路径，属下一轮清理面。
-- **文档**：`docs/NETWORK.md` 是 v0.2 提案（顶部有落地状态与差异表，正文保留历史）；`docs/plans/` 是细化稿（含当时实测，行号/数字可能随迁移变化）；`dsh-cobweb/docs/` 是更早的历史记录；本文件与 `docs/DESIGN.md` 是 0.3.0 现状与决策记录。
+- **文档**：`docs/NETWORK.md` 是 v0.2 提案（顶部有落地状态与差异表，正文保留历史）；`docs/plans/` 是细化稿（含当时实测，行号/数字可能随迁移变化）；`dsh-cobweb/docs/` 是更早的历史记录；本文件与 `docs/DESIGN.md` 是 0.3.x 现状与决策记录。
 - **依赖**：Node ≥ 20，无运行时依赖；语义检索需可选 `@huggingface/transformers`；PDF 需 `pdftotext`；docx/pptx 需 `unzip`。
 - **web 宿主可选**：`/okf/*` 路由、原生面板、会话视图仅在 `webServer` 存在时注册；命令、工具、CLI 可无宿主运行。
 

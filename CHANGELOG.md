@@ -2,9 +2,27 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [0.3.1] — 2026-12-20
+
+**包名改为裸名 `dsh-cobweb`（独占）；修正 npm 0.3.0 包内 README 的发布状态；补齐 DSH.SO 与个人索引渠道。功能与 0.3.0 相同，无代码逻辑变更。**
+
+### 变更
+
+- npm 包名 `@lime634/dsh-cobweb` → `dsh-cobweb`；`@lime634/dsh-cobweb@0.3.0` 与旧 `@lime634/dsh-scribe`（0.2.1 / 0.0.0-stage）均 deprecated，迁移提示指向 `dsh-cobweb@0.3.1`。
+- `skills/cobweb.md` 的 `metadata.version` → `0.3.1`；`src/prompts.js` / `src/cobweb/web.js` 的版本回退值 → `0.3.1`；新写入的 `generated.by` 为 `dsh-cobweb/0.3.1`（既有 0.3.0 概念不改写）。
+- npm 0.3.1 包内 README/CHANGELOG/DETAIL 修正为“已发布 + 全部渠道”；0.3.0 包内 README 的“npm 待 2FA”是发布时快照，不再更新。
+
+### 发布渠道
+
+- **npm**：`dsh-cobweb@0.3.1`（latest）；`@lime634/dsh-cobweb@0.3.0` 与 `@lime634/dsh-scribe`（0.2.1 / 0.0.0-stage）已 deprecated。
+- **GitHub**：`Lime634/dsh-cobweb`，tag `v0.3.1`，Release 附 `lime634-dsh-cobweb-0.3.1.tgz`。
+- **个人 DSH 插件索引**：`https://lime634.github.io/dsh-cobweb/market/index.json` 更新为 `dsh-cobweb@0.3.1`。
+- **DSH.SO 市场**：提交裸名 `dsh-cobweb@0.3.1` 条目（待维护者审核合并）；0.3.0 的 scoped 提交不作主条目。
+- **验证**：工作区 `npm test` 658/658；release 655 pass / 3 skip / 0 fail；`cobweb_check(all)` 项目 0 WARN、案例侧 13 条旧 WARN；无功能变更。
+
 ## [0.3.0] — 2026-12-19
 
-**项目全量更名 `dsh-scribe` → `dsh-cobweb`；在项目知识网之上加入“理论 / 案例 / 项目”决策网络层；`case freeze|add` 落地。** 本版本已发布为 `@lime634/dsh-cobweb@0.3.0`（npm、GitHub `Lime634/dsh-cobweb` tag `v0.3.0`、个人 DSH 插件索引；DSH.SO 已提交待审核）；旧名 `@lime634/dsh-scribe`（0.2.1 / 0.0.0-stage）已 deprecated。本版本同时包含上一轮未发布的“项目知识网”重构。
+**项目全量更名 `dsh-scribe` → `dsh-cobweb`；在项目知识网之上加入“理论 / 案例 / 项目”决策网络层；`case freeze|add` 落地。** 本版本最初以 `@lime634/dsh-cobweb@0.3.0` 发布（该 scoped 包现已 deprecated；0.3.1 起改为裸名 `dsh-cobweb`）；旧名 `@lime634/dsh-scribe`（0.2.1 / 0.0.0-stage）已 deprecated。本版本同时包含上一轮未发布的“项目知识网”重构。
 
 ### 更名
 
@@ -59,13 +77,9 @@
 - 重写 [`docs/DETAIL.md`](docs/DETAIL.md)（当前实现）、[`docs/DESIGN.md`](docs/DESIGN.md)（决策记录与查库记录）、[`docs/NETWORK.md`](docs/NETWORK.md)（v0.2 提案，保留历史并标落地状态）；新增 `docs/plans/00`–`07`、评测任务/运行/盲评与 fixtures。
 - README 中英两版重写；`cobweb/` 作为 27 概念/5 决策的标准示例随包发布。
 
-### 发布渠道
+### 发布渠道（0.3.0 历史）
 
-- **npm**：`@lime634/dsh-cobweb@0.3.0`（latest）；旧 `@lime634/dsh-scribe` 的 `0.2.1` 与 `0.0.0-stage` 已标记 deprecated（迁移提示指向新包）。
-- **GitHub**：`Lime634/dsh-cobweb`，tag `v0.3.0`（`072a2c2`），Release 附 `lime634-dsh-cobweb-0.3.0.tgz`；旧仓库 `Lime634/dsh-scribe` 重定向。
-- **个人 DSH 插件索引**：`https://lime634.github.io/dsh-cobweb/market/index.json`（[market 页](https://lime634.github.io/dsh-cobweb/market/)）；GitHub Pages 从 `main` 的 `docs/` 发布，索引含 `@lime634/dsh-cobweb@0.3.0`（npm 源）。
-- **DSH.SO 市场**：已通过提交接口提交（submission id `24e2f68fc01346f912d083a2a67e537a`），状态为待维护者审核合并；CDN 索引尚未收录新包，旧条目 `@lime634/dsh-scribe` 仍在。
-- **文档时差**：npm 0.3.0 的包内 README 是发布时快照（当时 npm 尚待 2FA，仍写“尚未发布”）；`main` 文档与 Release notes 已更正。
+- 0.3.0 以 `@lime634/dsh-cobweb@0.3.0` 发布；0.3.1 起改为裸名 `dsh-cobweb`。当前渠道见 [0.3.1](#031--2026-12-20)。
 
 ### 验证与已知边界
 

@@ -40,7 +40,7 @@
   },
   "plugins": [
     {
-      "name": "@lime634/dsh-cobweb",
+      "name": "dsh-cobweb",
       "title": {
         "en": "dsh-cobweb",
         "zh": "dsh-cobweb"
@@ -65,8 +65,8 @@
       },
       "versions": [
         {
-          "version": "0.3.0",
-          "publishTimestamp": 1797696668,
+          "version": "0.3.1",
+          "publishTimestamp": 1797698820,
           "source": {
             "type": "npm"
           }

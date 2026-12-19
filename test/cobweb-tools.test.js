@@ -521,13 +521,13 @@ test('cobweb_check：scope/ok 语义/readiness/不写任何文件；cobweb_show 
   }
 })
 
-test('skills/cobweb.md：0.3.0、4 工具、Decision/依据/锁/查阅≠影响/不做验收都在；旧 3 工具是历史', () => {
+test('skills/cobweb.md：0.3.1、4 工具、Decision/依据/锁/查阅≠影响/不做验收都在；旧 3 工具是历史', () => {
   const text = fs.readFileSync(path.join(PLUGIN_DIR, 'skills', 'cobweb.md'), 'utf8')
   assert.match(text, /^---\nname: cobweb\n/)
   assert.match(text, /^description: .+/m)
   assert.match(text, /^license: MIT$/m)
   assert.match(text, /publisher: dsh-cobweb/)
-  assert.match(text, /version: "0\.3\.0"/)
+  assert.match(text, /version: "0\.3\.1"/)
   for (const type of CONCEPT_TYPES) assert.ok(text.includes(`\`${type}\``), `skill 没提 ${type}`)
   for (const tool of ['cobweb_find', 'cobweb_show', 'cobweb_write', 'cobweb_check']) assert.ok(text.includes(tool), `skill 没提 ${tool}`)
   assert.match(text, /先有 project，再找案例和知识包/)

@@ -6,11 +6,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { createNetHandler } from '../src/net/api.js'
+import { createNetHandler, createNetHttpHandler } from '../src/net/api.js'
 import { writeRegistry, writeBindings, readActivity } from '../src/cobweb/state.js'
 import { overlayPath } from '../src/cobweb/overlay.js'
 import { legacyCaseId, packDigest, snapshotFingerprint, caseFileSha256, caseFileVersion } from '../src/cobweb/ids.js'
@@ -1757,3 +1758,173 @@ test('project：influence 版本态——依据包已变（stale）/ 本机缺�
   const thMiss = await call(env, `/okf/net/theory?ref=${encodeURIComponent(`theory:ui-design@${oldDigest}/constraints/焦点必须可见且键盘可达.md`)}`)
   assert.equal(thMiss.status, 404)
 }))
+
+// ── raw handler 适配层：真实 node:http 路由（resource 只答 GET/HEAD，POST 必须走 handler） ──
+
+async function mountNetHttp(handler) {
+  const server = http.createServer((req, res) => {
+    Promise.resolve(handler(req, res)).catch(() => {
+      try {
+        res.destroy()
+      } catch {
+        /* ignore */
+      }
+    })
+  })
+  await new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const { port } = server.address()
+  const base = `http://127.0.0.1:${port}`
+  return {
+    base,
+    request: (p, init) => fetch(base + p, init),
+    async close() {
+      const done = new Promise((resolve) => server.close(resolve))
+      server.closeAllConnections?.()
+      await done
+    },
+  }
+}
+
+test('createNetHttpHandler：真实 HTTP 路由能收到 POST（不依赖 resource）；overlay 可写、HEAD 无 body、错误 JSON、16KB 上限', withEnv(async (env) => {
+  const net = await mountNetHttp(createNetHttpHandler(env.handler))
+  try {
+    const H = { 'x-scribe': '1', 'content-type': 'application/json' }
+    const ovFile = overlayPath({ kind: 'project', id: PID })
+
+    // POST /overlay 真的到达处理器并写入（resource 路由会在这里 405）
+    const post = await net.request('/okf/net/overlay', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ scope: { kind: 'project', id: PID }, op: 'pin', node: `project:${PID}` }),
+    })
+    assert.equal(post.status, 200, `overlay POST 应 200，实际 ${post.status}`)
+    const postBody = await post.json()
+    assert.equal(postBody.ok, true)
+    assert.deepEqual(postBody.overlay.pinned, [`project:${PID}`])
+    assert.equal(fs.existsSync(ovFile), true, 'overlay 应落盘到状态目录')
+
+    // 只读端点收到 POST → 405 E_METHOD（说明 POST 不会被 resource 层先挡掉）
+    const badPost = await net.request('/okf/net/state', { method: 'POST', headers: H, body: '{}' })
+    assert.equal(badPost.status, 405)
+    assert.equal((await badPost.json()).error.code, 'E_METHOD')
+
+    // GET 无 x-scribe → 403；带头 → 200
+    const denied = await net.request('/okf/net/state')
+    assert.equal(denied.status, 403)
+    assert.equal((await denied.json()).error.code, 'E_FORBIDDEN')
+    const state = await net.request('/okf/net/state', { headers: { 'x-scribe': '1' } })
+    assert.equal(state.status, 200)
+    assert.equal((await state.json()).schema, 'dsh-cobweb/net@1')
+
+    // HEAD：状态码/JSON 头保留，但没有 body
+    const head = await net.request('/okf/net/state', { method: 'HEAD', headers: { 'x-scribe': '1' } })
+    assert.equal(head.status, 200)
+    assert.match(head.headers.get('content-type'), /application\/json/)
+    assert.equal(await head.text(), '')
+    const head403 = await net.request('/okf/net/state', { method: 'HEAD' })
+    assert.equal(head403.status, 403)
+    assert.equal(await head403.text(), '')
+
+    // 错误仍是 JSON 且无堆栈
+    const badJson = await net.request('/okf/net/overlay', { method: 'POST', headers: H, body: '{bad' })
+    assert.equal(badJson.status, 400)
+    const badJsonBody = await badJson.json()
+    assert.equal(badJsonBody.error.code, 'E_ARGS')
+    assert.equal('stack' in badJsonBody.error, false)
+
+    // 16KB 上限：多读 1 字节后由 netHandler 报 E_BODY_TOO_LARGE，不能把大 body 当合法
+    const big = JSON.stringify({ scope: { kind: 'project', id: PID }, op: 'add_note', note: { node: `project:${PID}`, text: 'x'.repeat(64 * 1024) } })
+    const tooBig = await net.request('/okf/net/overlay', { method: 'POST', headers: H, body: big })
+    assert.equal(tooBig.status, 400)
+    const tooBigBody = await tooBig.json()
+    assert.equal(tooBigBody.error.code, 'E_BODY_TOO_LARGE')
+    assert.equal(fs.readFileSync(ovFile, 'utf8').includes('xxxx'), false, '超限请求不得写入')
+
+    // 未知路径仍是 404 JSON
+    const nf = await net.request('/okf/net/nope', { headers: { 'x-scribe': '1' } })
+    assert.equal(nf.status, 404)
+    assert.equal((await nf.json()).error.code, 'E_NOT_FOUND')
+  } finally {
+    await net.close()
+  }
+}))
+
+test('createNetHttpHandler：把 IncomingMessage 转成 Fetch Request（方法/URL/头/体），异常回 E_INTERNAL JSON、不泄漏堆栈', async () => {
+  const seen = []
+  const returned = createNetHttpHandler(async (request) => {
+    seen.push({
+      isRequest: request instanceof Request,
+      method: request.method,
+      url: request.url,
+      xScribe: request.headers.get('x-scribe'),
+      contentType: request.headers.get('content-type'),
+      text: await request.text(),
+    })
+    return new Response(JSON.stringify({ ok: true, seen: seen.length }), {
+      status: 201,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'x-custom': 'yes' },
+    })
+  })
+  const net = await mountNetHttp(returned)
+  try {
+    // 小块 POST：netHandler 收到的是标准 Fetch Request，体与头原样
+    const body = JSON.stringify({ hello: '世界' })
+    const ok = await net.request('/okf/net/overlay?x=1', {
+      method: 'POST',
+      headers: { 'x-scribe': '1', 'content-type': 'application/json' },
+      body,
+    })
+    assert.equal(ok.status, 201)
+    assert.equal(ok.headers.get('x-custom'), 'yes')
+    assert.deepEqual(await ok.json(), { ok: true, seen: 1 })
+    assert.equal(seen[0].isRequest, true, 'netHandler 收到 Fetch Request')
+    assert.equal(seen[0].method, 'POST')
+    assert.equal(seen[0].url, 'http://127.0.0.1/okf/net/overlay?x=1')
+    assert.equal(seen[0].xScribe, '1')
+    assert.match(seen[0].contentType, /application\/json/)
+    assert.equal(seen[0].text, body)
+
+    // 大 body：只把 cap+1 字节交给 netHandler（其余排空不缓存），由它判 E_BODY_TOO_LARGE
+    const huge = 'a'.repeat(40 * 1024)
+    await net.request('/okf/net/overlay', {
+      method: 'POST',
+      headers: { 'x-scribe': '1', 'content-type': 'application/json' },
+      body: huge,
+    })
+    assert.equal(seen[1].text.length, 16 * 1024 + 1, '最多多读 1 字节，不缓存整个大 body')
+
+    // netHandler 抛错 → 500 E_INTERNAL JSON，不泄漏堆栈
+    const boom = createNetHttpHandler(async () => {
+      throw new Error('内部路径不该出现')
+    })
+    const bad = await mountNetHttp(boom)
+    try {
+      const r = await bad.request('/okf/net/state', { headers: { 'x-scribe': '1' } })
+      assert.equal(r.status, 500)
+      const j = await r.json()
+      assert.equal(j.ok, false)
+      assert.equal(j.error.code, 'E_INTERNAL')
+      assert.equal(j.error.message, '内部错误')
+      assert.equal('stack' in j.error, false)
+      assert.equal(JSON.stringify(j).includes('内部路径不该出现'), false)
+    } finally {
+      await bad.close()
+    }
+
+    // netHandler 返回非 Response → 500 E_INTERNAL（不把异常抛给宿主）
+    const weird = createNetHttpHandler(async () => ({ not: 'a response' }))
+    const w = await mountNetHttp(weird)
+    try {
+      const r = await w.request('/okf/net/state', { headers: { 'x-scribe': '1' } })
+      assert.equal(r.status, 500)
+      assert.equal((await r.json()).error.code, 'E_INTERNAL')
+    } finally {
+      await w.close()
+    }
+  } finally {
+    await net.close()
+  }
+})

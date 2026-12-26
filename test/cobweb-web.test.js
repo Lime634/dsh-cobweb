@@ -10,6 +10,7 @@ import {
   writeConcept,
   removeConcept,
   checkWeb,
+  loadProject,
   scanWeb,
   expectedIndexes,
   findProjectRoot,
@@ -17,6 +18,7 @@ import {
   buildRecallText,
   buildBootstrapText,
   PLUGIN_VERSION,
+  tierOf,
 } from '../src/cobweb/index.js'
 import { writeAtomic } from '../src/bundle.js'
 import { packDigest } from '../src/cobweb/ids.js'
@@ -218,9 +220,10 @@ test('正文链接断了会被拦下；代码里的链接不算链接，合法�
   }
 })
 
-test('更新保留省略字段、verified/sources/未知字段与正文；刷新 generated；stable 规则', () => {
+test('更新保留省略字段、verified/sources/未知字段与正文；刷新 generated；stable 只认 tierOf 当前的人确认', () => {
   const env = setupEnv()
   try {
+    // generated.at 与 verified.at 同一时刻：tierOf 判 human-reviewed，stable 成立。
     const first = write(
       env,
       'overview.md',
@@ -230,7 +233,7 @@ test('更新保留省略字段、verified/sources/未知字段与正文；刷新
         description: '第一版',
         tags: ['a', 'b'],
         sources: [{ id: 's1', resource: 'https://example.com/spec', title: 'Spec' }],
-        verified: [{ by: 'human:alice', at: '2026-12-19T09:00:00.000Z' }],
+        verified: [{ by: 'human:alice', at: '2026-12-19T10:00:00.000Z' }],
         custom: { keep: 'me' },
         status: 'stable',
       },
@@ -238,26 +241,61 @@ test('更新保留省略字段、verified/sources/未知字段与正文；刷新
       { now: Date.parse('2026-12-19T10:00:00.000Z') },
     )
     assert.equal(first.status, 'stable')
+    assert.equal(tierOf(scanWeb(env.webDir).concepts.get('overview.md').meta), 'human-reviewed')
 
+    // agent 改写：省略字段保留，generated 前进到 11:00；旧 verified（10:00）早于 generated.at，
+    // tierOf 变成 unverified → stable 必须回到 draft（旧 verified 不能继续撑 stable）。
     const second = write(env, 'overview.md', { description: '第二版' }, undefined, { now: Date.parse('2026-12-19T11:00:00.000Z') })
     assert.equal(second.created, false)
     const { meta, body } = scanWeb(env.webDir).concepts.get('overview.md')
     assert.equal(meta.type, 'Overview')
     assert.equal(meta.title, 'Demo')
     assert.equal(meta.description, '第二版')
-    assert.equal(meta.status, 'stable')
+    assert.equal(meta.status, 'draft')
+    assert.equal(tierOf(meta), 'unverified')
     assert.deepEqual(meta.tags, ['a', 'b'])
     assert.deepEqual(meta.sources, [{ id: 's1', resource: 'https://example.com/spec', title: 'Spec' }])
-    assert.deepEqual(meta.verified, [{ by: 'human:alice', at: '2026-12-19T09:00:00.000Z' }])
+    assert.deepEqual(meta.verified, [{ by: 'human:alice', at: '2026-12-19T10:00:00.000Z' }])
     assert.deepEqual(meta.custom, { keep: 'me' })
     assert.equal(meta.generated.at, '2026-12-19T11:00:00.000Z')
     assert.match(body, /第一版正文/)
     assert.equal(checkWeb({ root: env.root, webDir: env.webDir, libraryDir: env.lib }).ok, true)
     assert.deepEqual(failCount(env.webDir), [])
 
+    // 带本轮仍有效的人确认（at >= 本次 generated.at）并显式要 stable：可以保住 stable；旧 verified 仍保留。
+    const kept = write(
+      env,
+      'overview.md',
+      {
+        status: 'stable',
+        verified: [
+          { by: 'human:alice', at: '2026-12-19T10:00:00.000Z' },
+          { by: 'human:bob', at: '2026-12-19T11:05:00.000Z' },
+        ],
+      },
+      undefined,
+      { now: Date.parse('2026-12-19T11:05:00.000Z') },
+    )
+    assert.equal(kept.status, 'stable')
+    const { meta: keptMeta } = scanWeb(env.webDir).concepts.get('overview.md')
+    assert.equal(tierOf(keptMeta), 'human-reviewed')
+    assert.equal(keptMeta.verified.length, 2, '旧 verified 历史原样保留')
+    assert.equal(checkWeb({ root: env.root, webDir: env.webDir, libraryDir: env.lib }).ok, true)
+
     // stable 没有 human verified 撑着：agent 改写后回到 draft。
     const downgraded = write(env, 'decisions/stable-no-verified.md', DEC({ title: '无人确认', status: 'stable' }), '正文。')
     assert.equal(downgraded.status, 'draft')
+
+    // 只有旧 verified（时间早于本次 generated.at）的 stable：仍然回 draft（与 tierOf 一致）。
+    const oldVerifiedOnly = write(
+      env,
+      'decisions/stable-old-verified.md',
+      DEC({ title: '旧确认', status: 'stable', verified: [{ by: 'human:alice', at: '2026-12-19T09:00:00.000Z' }] }),
+      '正文。',
+      { now: Date.parse('2026-12-19T10:00:00.000Z') },
+    )
+    assert.equal(oldVerifiedOnly.status, 'draft')
+    assert.equal(tierOf(scanWeb(env.webDir).concepts.get('decisions/stable-old-verified.md').meta), 'unverified')
 
     // 自证：verified.by 等于 generated.by 会被拒绝。
     assert.throws(
@@ -269,7 +307,7 @@ test('更新保留省略字段、verified/sources/未知字段与正文；刷新
   }
 })
 
-test('Decision 契约：三字段必填、options/choice、influences、decisive 双证据、WARN 不抛、append-only、W_DECISION_CHANGED', () => {
+test('Decision 契约：必填/形状/influences 校验、版本钉住、可原地修订/删除/改类型、字段级日志', () => {
   const env = setupEnv()
   try {
     const digest = packDigest(env.packDir)
@@ -304,7 +342,7 @@ test('Decision 契约：三字段必填、options/choice、influences、decisive
     assert.throws(() => write(env, 'decisions/inf-target.md', DEC({ influences: [inf({ node: `theory:demo@${digest}/procedures/nope.md` })] })), (e) => e.code === 'E_INFLUENCE_TARGET')
     assert.throws(() => write(env, 'decisions/inf-unpinned.md', DEC({ influences: [inf({ node: 'case:c-ffffffffff' })] })), (e) => e.code === 'E_INFLUENCE_UNPINNED')
 
-    // 合法 Decision：decisive 双证据 + 备选缺 evidence → W_ALT_NO_EVIDENCE（不抛）；review 无 outcome → W_REVIEW_NO_OUTCOME。
+    // 合法 Decision：decisive 双证据 + 备选缺 evidence → W_ALT_NO_EVIDENCE（不抛）。
     const good = write(
       env,
       'decisions/d-good.md',
@@ -319,41 +357,177 @@ test('Decision 契约：三字段必填、options/choice、influences、decisive
           { node: 'case:c-aaaaaaaaaa#a1', role: 'option', effect: '参考了单一布尔驱动', evidence: '案例锚点 a1' },
         ],
         alternatives: [{ option: '乙', rejected_because: '不稳', when_better: '乙更简单时' }],
-        review: { verdict: '成立', note: '回看仍成立' },
       }),
       '正文。',
     )
     assert.equal(good.ok, true, JSON.stringify(good.issues))
     assert.ok(good.warnings.some((w) => w.code === 'W_ALT_NO_EVIDENCE'))
-    assert.ok(good.warnings.some((w) => w.code === 'W_REVIEW_NO_OUTCOME'))
     assert.equal(good.status, 'draft')
     // 影响自动并入 basis（theory digest + case pin）。
     const basis = readJson(path.join(env.webDir, 'basis.json'))
     assert.equal(basis.basis.theory.some((t) => t.pack === 'demo' && t.digest === digest), true)
     assert.equal(basis.basis.cases.some((c) => c.case_id === 'c-aaaaaaaaaa'), true)
-    // influences 的 version 自动钉（读回文件里仍无 version；version 省略合法）。
+
+    // influence 版本自动钉住并真实落盘：theory → digest；case → 案例当前版本（snapshot:/casefile:）。
+    const goodPath = path.join(env.webDir, 'decisions', 'd-good.md')
     const goodMeta = scanWeb(env.webDir).concepts.get('decisions/d-good.md').meta
     assert.equal(goodMeta.influences.length, 2)
+    assert.equal(goodMeta.influences[0].version, digest)
+    assert.match(goodMeta.influences[1].version, /^(?:snapshot|casefile):sha256:[0-9a-f]{64}$/)
+    const goodRaw = fs.readFileSync(goodPath, 'utf8')
+    assert.match(goodRaw, /version: "sha256:[0-9a-f]{64}"/)
+    assert.match(goodRaw, /version: "(?:snapshot|casefile):sha256:[0-9a-f]{64}"/)
+    assert.equal(good.warnings.some((w) => /W_INFLUENCE_VERSION/.test(w.code)), false)
 
-    // 重复写同一 question_key/choice/options/decided_at → W_DECISION_CHANGED；改 title 不触发。
+    // 项目侧复盘/outcome 流程已移除：只写 review.verdict=成立 且无 outcome 不再 W_REVIEW_NO_OUTCOME（写入与 check 都不提示）。
+    const reviewOnly = write(
+      env,
+      'decisions/review-only.md',
+      DEC({ title: '只写复盘', question_key: 'demo.review_only', choice: '甲', why: '先记决定', review: { verdict: '成立', note: '回看仍成立' } }),
+    )
+    assert.equal(reviewOnly.ok, true, JSON.stringify(reviewOnly.issues))
+    assert.equal(reviewOnly.warnings.some((w) => w.code === 'W_REVIEW_NO_OUTCOME'), false)
+    const reviewCheck = checkWeb({ root: env.root, webDir: env.webDir, libraryDir: env.lib, scope: 'project' })
+    assert.equal(reviewCheck.ok, true, JSON.stringify(reviewCheck.issues))
+    assert.equal(reviewCheck.warnings.some((w) => w.code === 'W_REVIEW_NO_OUTCOME'), false, '项目侧不再提示 W_REVIEW_NO_OUTCOME')
+    // 面板/网络读模型（projects.js 的 loadProject check）同样不再提示 W_REVIEW_NO_OUTCOME。
+    const projectView = loadProject(env.root, { libraryDir: env.lib, withReadiness: false })
+    assert.equal(projectView.check.ok, true, JSON.stringify(projectView.check.issues))
+    assert.equal(projectView.check.warnings.some((w) => w.code === 'W_REVIEW_NO_OUTCOME'), false, 'loadProject check 不再提示 W_REVIEW_NO_OUTCOME')
+
+    // 改 title 等可变字段：允许；日志记录字段级变化。
     const retitled = write(env, 'decisions/d-good.md', { title: '用甲（改标题）' })
+    assert.equal(retitled.ok, true)
     assert.equal(retitled.warnings.some((w) => w.code === 'W_DECISION_CHANGED'), false)
-    const changed = write(env, 'decisions/d-good.md', { choice: '乙', decided_at: '2026-12-19T11:00:00.000Z' })
-    assert.equal(changed.ok, true)
-    assert.ok(changed.warnings.some((w) => w.code === 'W_DECISION_CHANGED'))
-    assert.equal(scanWeb(env.webDir).concepts.get('decisions/d-good.md').meta.choice, '乙')
+    assert.match(fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8'), /- 更新「用甲（改标题）」decisions\/d-good\.md（字段 ~title）/)
 
-    // append-only：不可 remove，不可改 type。
-    assert.throws(() => removeConcept({ webDir: env.webDir, projectRoot: env.root, rel: 'decisions/d-good.md' }), (e) => e.code === 'E_DECISION_REMOVE')
-    assert.throws(() => write(env, 'decisions/d-good.md', { type: 'Procedure' }), (e) => e.code === 'E_DECISION_REMOVE')
-    // 新文件取代旧文件：deprecated + superseded_by（目标须已存在）；superseded_by 只在 deprecated 时接受。
-    write(env, 'decisions/d-new.md', DEC({ title: '用乙', choice: '乙', why: '乙更合适' }), '新决定。')
+    // 原地修订：定义字段（question_key/options/choice/why/decided_at/influences/alternatives）可改，不再有 E_DECISION_IMMUTABLE。
+    const revised = write(
+      env,
+      'decisions/d-good.md',
+      {
+        question_key: 'demo.use_b',
+        options: ['甲', '乙', '丙'],
+        choice: '乙',
+        why: '乙更稳（改）',
+        decided_at: '2026-12-19T11:00:00.000Z',
+        influences: [inf({ role: 'decisive', counterfactual: '没有它就会选丙', effect: '改过的影响', evidence: '改过的证据' })],
+        alternatives: [{ option: '丙', rejected_because: '换一个' }],
+      },
+      '正文第二版。',
+    )
+    assert.equal(revised.ok, true, JSON.stringify(revised.issues))
+    const revisedMeta = scanWeb(env.webDir).concepts.get('decisions/d-good.md').meta
+    assert.equal(revisedMeta.question_key, 'demo.use_b')
+    assert.deepEqual(revisedMeta.options, ['甲', '乙', '丙'])
+    assert.equal(revisedMeta.choice, '乙')
+    assert.equal(revisedMeta.why, '乙更稳（改）')
+    assert.equal(revisedMeta.decided_at, '2026-12-19T11:00:00.000Z')
+    assert.equal(revisedMeta.influences.length, 1)
+    assert.equal(revisedMeta.influences[0].effect, '改过的影响')
+    assert.equal(revisedMeta.influences[0].version, digest, '修订后的 influence 仍自动钉版本')
+    assert.deepEqual(revisedMeta.alternatives, [{ option: '丙', rejected_because: '换一个' }])
+    assert.match(
+      fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8'),
+      /- 更新「用甲（改标题）」decisions\/d-good\.md（字段 ~question_key\/~options\/~choice\/~why\/~decided_at\/~influences\/~alternatives\/~body）/,
+    )
+    // 在已有非空 influences 上追加一条：允许（不再是 append-only 阻断）。
+    const appended = write(env, 'decisions/d-good.md', {
+      influences: [...revisedMeta.influences, { node: 'case:c-aaaaaaaaaa#a1', role: 'option', effect: '参考了单一布尔驱动', evidence: '案例锚点 a1' }],
+    })
+    assert.equal(appended.ok, true, JSON.stringify(appended.issues))
+    const appendedMeta = scanWeb(env.webDir).concepts.get('decisions/d-good.md').meta
+    assert.equal(appendedMeta.influences.length, 2)
+    assert.equal(appendedMeta.influences[0].version, digest)
+    assert.match(appendedMeta.influences[1].version, /^(?:snapshot|casefile):sha256:[0-9a-f]{64}$/)
+    // 重发同样的 influences（省略 version / 键顺序不同）：仍自动钉回同一版本；outcome/review/refs/anchors 可后续补写。
+    const resent = write(
+      env,
+      'decisions/d-good.md',
+      {
+        influences: [
+          { evidence: '改过的证据', effect: '改过的影响', role: 'decisive', node: theoryRef, counterfactual: '没有它就会选丙' },
+          { evidence: '案例锚点 a1', effect: '参考了单一布尔驱动', role: 'option', node: 'case:c-aaaaaaaaaa#a1' },
+        ],
+        outcome: { observed: '回看：甲仍成立', numbers: '1/1' },
+        review: { verdict: '成立', note: '回看仍成立', at: '2026-12-20T10:00:00.000Z' },
+        refs: ['demo/procedures/foo.md'],
+        anchors: [{ id: 'a1', at: 'src/a.js#f', kind: 'function', note: 'f 函数' }],
+      },
+      '正文第二版。',
+    )
+    assert.equal(resent.ok, true, JSON.stringify(resent.issues))
+    const resentMeta = scanWeb(env.webDir).concepts.get('decisions/d-good.md').meta
+    assert.equal(resentMeta.influences[0].version, digest, '重发缺 version 的同一影响：自动钉回')
+    assert.equal(resentMeta.influences[1].version, appendedMeta.influences[1].version)
+    assert.deepEqual(resentMeta.outcome, { observed: '回看：甲仍成立', numbers: '1/1' })
+    assert.equal(resentMeta.review.verdict, '成立')
+    assert.deepEqual(resentMeta.refs, ['demo/procedures/foo.md'])
+    assert.equal(resentMeta.anchors.length, 1)
+    assert.match(fs.readFileSync(goodPath, 'utf8'), /正文第二版。/)
+    // 日志字段级变化：refs/anchors 从缺到有（+），outcome/review 从缺到有（+），body 未改。
+    const logAfter = fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8')
+    assert.match(logAfter, /- 更新「用甲（改标题）」decisions\/d-good\.md（字段 \+refs\/\+anchors\/\+outcome\/\+review）/)
+    let chk = checkWeb({ root: env.root, webDir: env.webDir, libraryDir: env.lib })
+    assert.equal(chk.ok, true, JSON.stringify(chk.issues))
+
+    // 新文件取代旧文件仍是可选做法：deprecated + superseded_by（目标须已存在）；superseded_by 只在 deprecated 时接受。
+    write(env, 'decisions/d-new.md', DEC({ title: '用乙', question_key: 'demo.use_b2', choice: '乙', why: '乙更合适' }), '新决定。')
     assert.throws(() => write(env, 'decisions/d-good.md', { superseded_by: '/decisions/d-new.md' }), (e) => e.code === 'E_FIELD_NOT_APPLICABLE')
     const dep = write(env, 'decisions/d-good.md', { status: 'deprecated', superseded_by: '/decisions/d-new.md' })
     assert.equal(dep.status, 'deprecated')
+    assert.match(fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8'), /- 更新「用甲（改标题）」decisions\/d-good\.md（字段 ~status\/\+superseded_by）/)
     assert.throws(() => write(env, 'decisions/d-old.md', DEC({ title: '空指向', status: 'deprecated' })), (e) => e.code === 'E_DEPRECATED')
     assert.throws(() => write(env, 'decisions/d-old.md', DEC({ title: '坏指向', status: 'deprecated', superseded_by: '/decisions/nope.md' })), (e) => e.code === 'E_SUPERSEDED_BY')
-    // 旧决策（缺三字段）只读 check 只 WARN；首次写须补齐。
+
+    // superseded_by 可改（仍是 deprecated）；deprecated 之后定义字段也可改。
+    write(env, 'decisions/d-new2.md', DEC({ title: '用丙', question_key: 'demo.use_c', choice: '丙', why: '丙更合适' }), '另一个新决定。')
+    const retargeted = write(env, 'decisions/d-good.md', { superseded_by: '/decisions/d-new2.md' })
+    assert.equal(retargeted.status, 'deprecated')
+    assert.equal(scanWeb(env.webDir).concepts.get('decisions/d-good.md').meta.superseded_by, '/decisions/d-new2.md')
+    assert.match(fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8'), /- 更新「用甲（改标题）」decisions\/d-good\.md（字段 ~superseded_by）/)
+    const editedWhileDeprecated = write(env, 'decisions/d-good.md', { why: '事后改理由' })
+    assert.equal(editedWhileDeprecated.ok, true, JSON.stringify(editedWhileDeprecated.issues))
+    assert.equal(scanWeb(env.webDir).concepts.get('decisions/d-good.md').meta.why, '事后改理由')
+    assert.match(fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8'), /- 更新「用甲（改标题）」decisions\/d-good\.md（字段 ~why）/)
+
+    // deprecated 可改回：只传 status 时自动清掉 superseded_by；显式把 superseded_by 与 status:draft 一起写仍是形状错误。
+    assert.throws(
+      () => write(env, 'decisions/d-good.md', { status: 'draft', superseded_by: '/decisions/d-new.md' }),
+      (e) => e.code === 'E_FIELD_NOT_APPLICABLE',
+    )
+    const reverted = write(env, 'decisions/d-good.md', { status: 'draft' })
+    assert.equal(reverted.status, 'draft')
+    const revertedMeta = scanWeb(env.webDir).concepts.get('decisions/d-good.md').meta
+    assert.equal('superseded_by' in revertedMeta, false, '改回非 deprecated 后不再保留 superseded_by')
+    assert.match(fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8'), /- 更新「用甲（改标题）」decisions\/d-good\.md（字段 ~status\/-superseded_by）/)
+
+    // Decision 可删除（不再 E_DECISION_REMOVE）：概念/索引/日志同步更新。
+    write(env, 'decisions/d-remove.md', DEC({ title: '待删决定', question_key: 'demo.remove', choice: '甲', why: '将被删除' }), '待删。')
+    const removedDecision = removeConcept({ webDir: env.webDir, projectRoot: env.root, rel: 'decisions/d-remove.md' })
+    assert.equal(removedDecision.removed, true)
+    assert.equal(removedDecision.ok, true, JSON.stringify(removedDecision.issues))
+    assert.equal(fs.existsSync(path.join(env.webDir, 'decisions/d-remove.md')), false)
+    assert.doesNotMatch(fs.readFileSync(path.join(env.webDir, 'decisions/index.md'), 'utf8'), /待删决定/)
+    assert.match(fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8'), /- 移除「待删决定」decisions\/d-remove\.md/)
+
+    // Decision 可改类型：改成 Procedure 时旧的决定专属字段自动去掉；显式传入决定字段仍是形状错误。
+    write(env, 'decisions/d-type.md', DEC({ title: '改类型', question_key: 'demo.retype', choice: '甲', why: '先记决定' }), '原决定。')
+    assert.throws(
+      () => write(env, 'decisions/d-type.md', { type: 'Procedure', question_key: 'demo.retype' }),
+      (e) => e.code === 'E_FIELD_NOT_APPLICABLE',
+    )
+    const typeChanged = write(env, 'decisions/d-type.md', { type: 'Procedure' })
+    assert.equal(typeChanged.ok, true, JSON.stringify(typeChanged.issues))
+    assert.equal(typeChanged.type, 'Procedure')
+    const typeMeta = scanWeb(env.webDir).concepts.get('decisions/d-type.md').meta
+    assert.equal(typeMeta.title, '改类型')
+    for (const k of ['question_key', 'options', 'choice', 'why', 'decided_at', 'influences', 'alternatives', 'outcome', 'review']) {
+      assert.equal(k in typeMeta, false, `改类型后不应保留决定专属字段 ${k}`)
+    }
+    assert.match(fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8'), /- 更新「改类型」decisions\/d-type\.md（字段 ~type\/-question_key\/-choice\/-why）/)
+
+    // 旧决策（缺三字段）只读 check 只 WARN；首次写仍须补齐 question_key/choice/why（形状校验保留）。
     const oldPath = path.join(env.webDir, 'decisions', 'legacy.md')
     fs.writeFileSync(
       oldPath,
@@ -365,9 +539,22 @@ test('Decision 契约：三字段必填、options/choice、influences、decisive
     assert.throws(() => write(env, 'decisions/legacy.md', { title: '旧决定（改）' }), /E_DECISION_REQUIRED/)
     const migrated = write(env, 'decisions/legacy.md', { question_key: 'demo.legacy', choice: '保持', why: '兼容旧记录' })
     assert.equal(migrated.ok, true, JSON.stringify(migrated.issues))
-    assert.equal(migrated.warnings.some((w) => w.code === 'W_DECISION_CHANGED'), false, '从缺到有不算改动已有值')
-    write(env, 'decisions/legacy.md', { title: '旧决定（改）' })
-    assert.equal(checkWeb({ root: env.root, webDir: env.webDir, libraryDir: env.lib }).ok, true)
+    assert.equal(migrated.warnings.some((w) => w.code === 'W_DECISION_CHANGED'), false, '旧 W_DECISION_CHANGED 已移除，不再产生')
+    assert.match(fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8'), /- 更新「旧决定」decisions\/legacy\.md（字段 \+question_key\/\+choice\/\+why）/)
+    // 已有 choice/why 的旧决策：可补 question_key；已有 choice 也可原地改（不再 immutable）。
+    const legacy2Path = path.join(env.webDir, 'decisions', 'legacy2.md')
+    fs.writeFileSync(
+      legacy2Path,
+      '---\ntype: Decision\ntitle: 旧决定二\ndescription: 已有 choice/why\ngenerated: { by: dsh-cobweb/0.2.1, at: "2026-12-19T09:00:00.000Z" }\nchoice: 旧选择\nwhy: 旧理由\n---\n\n旧正文二。\n',
+    )
+    const legacy2 = write(env, 'decisions/legacy2.md', { question_key: 'demo.legacy2' })
+    assert.equal(legacy2.ok, true, JSON.stringify(legacy2.issues))
+    const legacy2Changed = write(env, 'decisions/legacy2.md', { choice: '新选择' })
+    assert.equal(legacy2Changed.ok, true, JSON.stringify(legacy2Changed.issues))
+    assert.equal(scanWeb(env.webDir).concepts.get('decisions/legacy2.md').meta.choice, '新选择')
+    assert.match(fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8'), /- 更新「旧决定二」decisions\/legacy2\.md（字段 ~choice）/)
+    const finalCheck = checkWeb({ root: env.root, webDir: env.webDir, libraryDir: env.lib })
+    assert.equal(finalCheck.ok, true, JSON.stringify(finalCheck.issues))
   } finally {
     cleanupEnv(env)
   }

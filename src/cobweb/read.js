@@ -98,7 +98,8 @@ function normalizeRef(rawRef, { root, webDir, libraryDir, rctx }) {
     if (legacy.rel.startsWith('cases/')) {
       const libAbs = libraryDir ? path.resolve(libraryDir) : ''
       let cid = null
-      if (libAbs && fs.existsSync(path.join(libAbs, 'packs'))) {
+      // 纯案例库没有 packs/：案例发现只要 packs/ 或 cases/ 任一存在即可。
+      if (libAbs && (fs.existsSync(path.join(libAbs, 'packs')) || fs.existsSync(path.join(libAbs, 'cases')))) {
         try {
           const disc = discoverCases({ libraryDir: libAbs, casesRegistry: rctx?.casesRegistry, annotations: rctx?.annotations, scanMisplaced: false })
           const hit = disc.cases.find((c) => c.legacy_ref === raw)
@@ -347,7 +348,8 @@ function incomingInfluenceEdges({ target, targetIsNode, root, webDir, libraryDir
   }
   // 案例侧声明 influences（sidecar 推断不计）。
   const libAbs = libraryDir ? path.resolve(libraryDir) : ''
-  if (libAbs && fs.existsSync(path.join(libAbs, 'packs'))) {
+  // 案例侧 influences：纯案例库没有 packs/，只要 cases/ 存在就发现。
+  if (libAbs && (fs.existsSync(path.join(libAbs, 'packs')) || fs.existsSync(path.join(libAbs, 'cases')))) {
     try {
       const disc = discoverCases({ libraryDir: libAbs, casesRegistry: rctx?.casesRegistry, annotations: rctx?.annotations, scanMisplaced: false })
       for (const rec of disc.cases) {

@@ -1,7 +1,7 @@
 # 网络组工具调用日志（T01–T12）
 
 - 时间：2026-12-19 22:31–22:41 +08（UTC 14:31–14:41）。副本根：`/tmp/network-dsh-cobweb-20261219`（下称 `ROOT`，除特别说明外每次工具调用都显式传 `root: ROOT`）。
-- 库：`~/okf-lib`（只读）。状态：默认 `~/.local/state/dsh-cobweb`（工具写入的 activity/bindings/registry 允许；未手改）。
+- 库：`/home/lime/okf-lib`（只读）。状态：默认 `~/.local/state/dsh-cobweb`（工具写入的 activity/bindings/registry 允许；未手改）。
 - 记录粒度：`find` 记 query/scope/filters/totals/关键 hits；`show` 记 ref 与关键原文；`write` 记 args 要点、返回/错误、落盘与后续核对；`check` 记 ok/计数/issues 码/readiness 关键项。完整返回可用同一 ref 复现。
 
 ## 0. 工具可见性
@@ -36,7 +36,7 @@
 | F12 | 14:36 | `地图预算 500 标题地图 全量注入` / project / top 5 | P19 | `interfaces/commands-and-config.md`、`decisions/2026-12-19-map-budget.md`（新，`recall.map_budget`）、`architecture.md`、`overview.md`、`decisions/cobweb-recall-and-tools.md`（旧）。T11 核对 |
 | F13 | 14:38 | `cobweb_find` 的 find 记录见 activity.jsonl；`crm`? 无 | — | — |
 
-别名 `scribe_ask`（14:39，query `迁移 基线 行为波次 单次生成`，top 5）：`scope:"library"`、`root` 未传 → `root:"<workspace>"`、`project_id:null`；返回 `case` 5 条（`c-30b#d1`、`c-2ca#d2`、`c-2ca`、`c-30b`、`c-387`），`totals` P0/C26/T249；`notes` 含“cobweb/basis.json 缺失（default-workspace 不是项目）”“scribe_ask 是过渡别名……请改用 cobweb_find”。→ 别名可用，但 **不传 root 会按会话头 cwd 找项目**（副本场景应传 `root`）。T08。
+别名 `scribe_ask`（14:39，query `迁移 基线 行为波次 单次生成`，top 5）：`scope:"library"`、`root` 未传 → `root:"/home/lime/文档/deepseek-harness/default-workspace"`、`project_id:null`；返回 `case` 5 条（`c-30b#d1`、`c-2ca#d2`、`c-2ca`、`c-30b`、`c-387`），`totals` P0/C26/T249；`notes` 含“cobweb/basis.json 缺失（default-workspace 不是项目）”“scribe_ask 是过渡别名……请改用 cobweb_find”。→ 别名可用，但 **不传 root 会按会话头 cwd 找项目**（副本场景应传 `root`）。T08。
 
 ## 3. `cobweb_show`（切片/决定/锚点；不整篇读案例）
 
@@ -98,7 +98,7 @@
 - `cobweb_find`/`cobweb_show` 写 `~/.local/state/dsh-cobweb/activity.jsonl`（`kind: find/open`，`source:"tool"`，含 `project_id`/`case_id`/`refs`；如 14:34:04 `open scope:case c-387…`、14:35:05 `open` 改写后的旧决定、14:36:38 `find` 地图预算）。次数：find/open 共约 35 条（含别名/沙箱? 沙箱脚本不写 activity；`cobweb_find`/`show` 才写）。
 - `cobweb_write` 成功（主副本）→ `bindings.json`：新增 session `e8c20929-eb38-4442-b38c-a58f9e69855b` → `{project_id:p-cc98…, root:/tmp/network-dsh-cobweb-20261219}`；`default` 改为同一副本根（原 `…/plugin` 仍在 `sessions["session-2ca984a1-…"]`）；`projects.json`：`roots` 增加副本根（原 live 根保留）。
 - 沙箱探针写的是 `state-supersede/`、`state-scratch/`（`/tmp/network-run/` 下），不触真实状态（除 `t12-scratch` 的 `cobweb_check` 只读）。
-- 未手动编辑状态目录；未写 `~/okf-lib`；未写实时仓库（已 `ls`/`grep` 核对 `plugin/index.js` 仍 `cobwebTokens: 200`、`plugin/cobweb/decisions/` 仍 6 文件无新文件）。
+- 未手动编辑状态目录；未写 `/home/lime/okf-lib`；未写实时仓库（已 `ls`/`grep` 核对 `plugin/index.js` 仍 `cobwebTokens: 200`、`plugin/cobweb/decisions/` 仍 6 文件无新文件）。
 
 ## 7. 只读脚本/测量
 

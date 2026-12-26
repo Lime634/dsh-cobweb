@@ -9,12 +9,12 @@
 - **时间**：2026-12-19 23:14–23:27（+08:00）；实际界面走查 23:16:30–23:25:30。
 - **GUI**：`http://127.0.0.1:3080/`（token 已在 URL 中登录，不抄录）；窗口 1440×900，无头 Chromium 157（`/usr/bin/chromium`），DC 私有调试端口 9444。
 - **会话/入口**：左侧工作区「默认工作区」→ 会话 `dsh-cobweb-main` → 顶部标签「知识网络」→ 五页面板。另验证了**底部输入框 chip「知识网络」→ 右侧栏面板**（见 W1）。
-- **项目**：`dsh-cobweb`，`p-cc98da23-9e94-4350-be5f-aa9b0740eea3`，根 `<plugin>`；库 `~/okf-lib`；状态 `~/.local/state/dsh-cobweb`。界面显示：项目 1 / 案例 13 / 理论 3151；`Cobweb 27 概念 / 5 决策`；`0 错 · 0 警`（项目自身）。
+- **项目**：`dsh-cobweb`，`p-cc98da23-9e94-4350-be5f-aa9b0740eea3`，根 `/home/lime/文档/deepseek-harness/default-workspace/dsh-cobweb/plugin`；库 `/home/lime/okf-lib`；状态 `~/.local/state/dsh-cobweb`。界面显示：项目 1 / 案例 13 / 理论 3151；`Cobweb 27 概念 / 5 决策`；`0 错 · 0 警`（项目自身）。
 - **数据/文件快照（23:15:59 起）**：`client.js` 旧 `c5e70bd1…` → **23:16:01 被改为 `f5533241…`**（走查进行中）；`docs/DETAIL.md`（23:16:59）、`index.js`、`cordis.patch.yml`、`docs/DESIGN.md`、`test/client-wiring.test.js`、`lead-walkthrough.md` 在 23:16–23:19 间有改动；`cobweb/decisions/*` 与 `annotations.json`、`c-96d41f5cc9/case.md` 在 23:26 复核时哈希与 23:15:59 一致（`cobweb-recall-and-tools.md` `b6a8a3e5…`；`annotations.json` `3f9c8e18…`；`case.md` `66017683…`）。**结论：这是移动目标；下文的界面证据取自 23:16–23:26 的 live 页面，文件核对取 23:16–23:26 的仓库状态。**
 - **并发与 activity**：`activity.jsonl` 是用户级共享日志；本次走查期间从 70 行增到 129 行（别的评审/探针同时在查阅）。`采纳(7)`、`查阅(37→75)`、“最近活动”里含**其他会话/agent 的 open/search**（例如 15:14 有搜索“哪条决策被理论翻转”、15:15:50 有 open 理论），**不能当成本次评审自己的查阅数或采纳数**。我自己的查阅：理论 `手工提示记忆不可靠` 1 次 open（15:18:28）、检索 3 次、打开案例若干；其余同名条目来自别人。
 - **环境事件（如实记录，不重复验证）**：最初我误用了另一 agent 也在用的 Chromium 调试端口 9333（23:15:26–23:16:0x 的界面操作与别人交错），已丢弃该段证据，改用私有端口 9444 重新完成全部 W1–W8；本报告所有界面证据均来自 9444 的独立 Chromium。另：**23:25 硬重载后，live 面板仍不显示 `search.lexicalNote`**；抓取到的 `/plugins/??…` bundle 实际同时含旧 `dsh-scribe/client.js` 与新 `dsh-cobweb/client.js`，浏览器 console 记录：`web boot: warning: 1 entry did not activate` / `dsh-cobweb: failed: Error: sidebarRight: tab kind "scribe" is already registered (builtin)`；bundle 中两段代码除 `/cobweb` 命令提示、`cobweb:*` 存储键、`canOpen` 前缀与 `search.lexicalNote` 外基本一致，DOM 与旧段一致。**据此判断实际渲染的是旧 `dsh-scribe` 客户端模块，新 `dsh-cobweb` 客户端未激活**（原因未查；lead 说明“检索边界说明尚未在 live bundle 生效（需重载）属正常”，我按事实记录：bundle 已含该字符串，但页面硬重载后仍无、且 console 报激活失败，建议重启/清理旧客户端后复核；未继续验证）。
 - **限制**：只注册了 1 个项目（`projects.json`），**多项目切换/失败态未测**；未实际新开会话（W8 的“只改一处”未做）；未测键盘/窄栏/错误态/四态对比度（本轮只做 W1–W8 任务走查）；未读写关系页 overlay 表单；未做 T11/T12 的写入实验（引用已有独立探针记录）；不读 reviewer-A 记录。
-- **核对基准**：`docs/plans/eval/tasks.md#L215-L230`（W1–W8）、`docs/plans/05-panel.md` §2.1–2.6、`docs/plans/06-validation-and-rollout.md#L122-L129`；文件：`cobweb/decisions/cobweb-recall-and-tools.md`、`cobweb/decisions/2026-12-19-tool-set.md`、`cobweb/constraints/provenance-and-trust.md`、`~/okf-lib/cases/annotations.json`、`~/okf-lib/cases/c-96d41f5cc9/{index,case}.md`、`src/net/model.js`、`src/cobweb/{cases,anchors,read,recall}.js`、`client.js`。
+- **核对基准**：`docs/plans/eval/tasks.md#L215-L230`（W1–W8）、`docs/plans/05-panel.md` §2.1–2.6、`docs/plans/06-validation-and-rollout.md#L122-L129`；文件：`cobweb/decisions/cobweb-recall-and-tools.md`、`cobweb/decisions/2026-12-19-tool-set.md`、`cobweb/constraints/provenance-and-trust.md`、`/home/lime/okf-lib/cases/annotations.json`、`/home/lime/okf-lib/cases/c-96d41f5cc9/{index,case}.md`、`src/net/model.js`、`src/cobweb/{cases,anchors,read,recall}.js`、`client.js`。
 
 ## 2. 逐条 W1–W8
 
@@ -166,7 +166,7 @@
 - **路径**：项目页右上 `让 agent 评估并更新` → 点击 → 页面提示 `已复制提示词：粘贴到输入框发送（不自动发送、不调用模型）`（带 `清空`）；用临时 hook 捕获 `navigator.clipboard.writeText` 的参数；未发送、未开新会话、未改任何项目/库/overlay（本轮除报告外零写入）。
 - **捕获到的提示词全文**：
   ```
-  请评估并更新项目知识网（project_id: p-cc98da23-9e94-4350-be5f-aa9b0740eea3，根：<plugin>）：
+  请评估并更新项目知识网（project_id: p-cc98da23-9e94-4350-be5f-aa9b0740eea3，根：/home/lime/文档/deepseek-harness/default-workspace/dsh-cobweb/plugin）：
   1) 先跑 cobweb_check 看缺什么（缺少 influences/alternatives/outcome/anchors/decided_at 的决策）。
   2) 用 cobweb_find 查同问题（question_key：recall.map_and_tools, process.no_acceptance, format.okf_extension, memory.memory_unit, recall.tool_set）的案例/理论；只在有据时补 influences/alternatives/outcome/anchors。
   3) refs 不升级为 influences；不编造结果/时间；不写 decisive 除非有反事实+证据。
@@ -241,8 +241,8 @@
 - `cobweb/decisions/cobweb-recall-and-tools.md`：L3 标题“3 个工具”、L10–L15（question_key/options/choice/why/influences/anchors）、L18（正文仍写 3 个工具 find/write/check）、L24（论文先验/200 token 来源）、L26–L30（相关链接，未链到 tool-set）。
 - `cobweb/decisions/2026-12-19-tool-set.md`：L10–L14（recall.tool_set/选项/choice/decided_at）、L25（旧记录是历史、不标 deprecated、不同 key、只作相邻展示）、L27（无理论依据/refs 与 influences 留空）、L31（相关指向旧决定）。
 - `cobweb/constraints/provenance-and-trust.md`：L15（机器不能自证）、L19（先验只是档案）、L21（信任只由 tierOf、activity 只记查阅、直接读文件不在日志）、L23（工具只校形状：占位 counterfactual/outcome 可写；网络组沙箱实测）。
-- `~/okf-lib/cases/annotations.json`：侧栏旧案例 `question_keys`（audit_validity/view_structure/current_state）、锚点 a1 L32/a2 L33/a3 L34；12 案例/35 qk/40 anchors/6 decisions（`cobweb_check` data_readiness 一致）。
-- `~/okf-lib/cases/c-96d41f5cc9/case.md`：`snapshot`（fingerprint 6d1f0fc9…、copied）、`sources`、`envelope`（6 卡/5 折叠/0 视图/0 当前态/44/80/0 失败/4 状态/30 发现/23 修）、`failures`（cost）、`checks`；`index.md` 标题与 case_id。
+- `/home/lime/okf-lib/cases/annotations.json`：侧栏旧案例 `question_keys`（audit_validity/view_structure/current_state）、锚点 a1 L32/a2 L33/a3 L34；12 案例/35 qk/40 anchors/6 decisions（`cobweb_check` data_readiness 一致）。
+- `/home/lime/okf-lib/cases/c-96d41f5cc9/case.md`：`snapshot`（fingerprint 6d1f0fc9…、copied）、`sources`、`envelope`（6 卡/5 折叠/0 视图/0 当前态/44/80/0 失败/4 状态/30 发现/23 修）、`failures`（cost）、`checks`；`index.md` 标题与 case_id。
 - `cobweb/interfaces/http-and-panel.md`：L33（activity 边界）、L44–L48（五页现状）、L53–L56（能答/不能答，文档）、L58–L62（未做/边界）。
 - `docs/DETAIL.md`（23:16:59 版）：L378（检索页 `search.lexicalNote`“走查后加”）、L458（AI 走查/仍待真人）；**与 live 未生效的差异见 §1/§3.3**。
 

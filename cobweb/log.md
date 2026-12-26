@@ -1,4 +1,158 @@
+## 2026-12-26
+- 更新「发布 0.4.0：记忆首期、记忆面板、两页 UI 与 P0 清理作为功能版本发布（GitHub/个人索引；npm 受阻）」decisions/2026-12-26-release-0-4-0.md（字段 ~title/~description/~tags/~why/~decided_at/~outcome）
+- 更新「测试、体检与打包发布（0.4.0）」procedures/test-lint-release.md（字段 ~title/~description/~paths/~tags/~body）
+- 更新「P0-C 产品记忆面板清理：完成度/覆盖台账、pending 清单与首期提示移出成品面板，状态留在 /memory status --json 与项目记录」decisions/2026-12-26-memory-panel-cleanup-p0c.md（字段 ~outcome）
+- 更新「发布 0.4.0：记忆首期、记忆面板、两页 UI 与 P0 清理作为功能版本发布到 GitHub/npm/个人索引」decisions/2026-12-26-release-0-4-0.md
+- 更新「发布 0.4.0：记忆首期、记忆面板、两页 UI 与 P0 清理作为功能版本发布到 GitHub/npm/个人索引」cobweb/decisions/2026-12-26-release-0-4-0.md（字段 ~alternatives/+outcome）
+- 新增「发布 0.4.0：记忆首期、记忆面板、两页 UI 与 P0 清理作为功能版本发布到 GitHub/npm/个人索引」cobweb/decisions/2026-12-26-release-0-4-0.md
+- 新增「P0-C 产品记忆面板清理：完成度/覆盖台账、pending 清单与首期提示移出成品面板，状态留在 /memory status --json 与项目记录」decisions/2026-12-26-memory-panel-cleanup-p0c.md
+- 更新「面板、网络层、可视化与命令行工具」elements/views-and-cli.md（字段 ~body）
+- 更新「HTTP 端点、/okf/net 与两页原生面板」interfaces/http-and-panel.md（字段 ~body）
+- 更新「测试、体检与打包发布」procedures/test-lint-release.md（字段 ~paths/~body）
+- 更新「扩展插件：模块、工具、路由、技能与配置」procedures/extend-plugin.md（字段 ~description/~paths/+refs/~body）
+- 更新「记忆子系统（src/memory）：注册表、存储、服务、工具与命令」elements/memory-module.md（字段 ~body）
+- 更新「面板、网络层、可视化与命令行工具」elements/views-and-cli.md（字段 ~description/~paths/+refs/~body）
+- 更新「集成层：index.js 与面板入口」elements/integration-shell.md（字段 ~description/~paths/+refs/~body）
+- 更新「HTTP 端点、/okf/net 与两页原生面板」interfaces/http-and-panel.md（字段 ~title/~description/~paths/+refs/~body）
+- 更新「命令、配置与 skill」interfaces/commands-and-config.md（字段 ~description/~paths/+refs/~body）
+- 更新「功能套件的边界与证据约束（2026-12-23，2026-12-25 补记忆覆盖，2026-12-26 补首期实现与面板子集）」constraints/feature-suite-boundaries-2026-12-23.md（字段 ~description/~paths/~refs/~body）
+- 更新「旧文档与遗留代码不是事实来源」constraints/stale-docs-and-dead-code.md（字段 ~description/~paths/+refs/~body）
+- 更新「记忆运行时边界：首期只做真实生效的子集，默认 manual，不假开」constraints/memory-runtime-boundaries-2026-12-26.md（字段 ~description/~paths/~refs/~body）
+- 更新「首期可拨开关只有 11 项（WIRED）：24 项已实现·恒开/命令用（无需开关）+ 9 项恒开不变量/接口只读；其余开关未接线，不接受 set、预设差异进 pending」constraints/memory-wired-switches-2026-12-26.md（字段 ~title/~description/~paths/~refs/~body）
+- 更新「记忆运行时接口：memory 配置、/memory、memory_* 与存储/审计契约」interfaces/memory-runtime.md（字段 ~description/~paths/~refs/~anchors/~body）
+- 更新「记忆子系统（src/memory）：注册表、存储、服务、工具与命令」elements/memory-module.md（字段 ~description/~paths/~refs/~anchors/~body）
+- 更新「架构：层与数据流」architecture.md（字段 ~description/~paths/~refs/~body）
+- 更新「dsh-cobweb 项目知识网」overview.md（字段 ~description/~paths/~refs/~body）
+- 新增「记忆专用 skill 与面板指南（CTL-09）：补 bundled memory skill，CTL-09 由 partial 升 implemented（X 接口）」decisions/2026-12-26-memory-skill-ctl09.md
+- 更新「P0 清理与诚实重标注：删除未接线旧页，记忆按 24 项恒开/命令用 + 8 项恒开 + 17 项 design（5 候选/12 不做）表述」decisions/2026-12-26-p0-cleanup-honest-labels.md（字段 ~outcome）
+- 更新「记忆运行时边界：首期只做真实生效的子集，默认 manual，不假开」constraints/memory-runtime-boundaries-2026-12-26.md（字段 ~description）
+- 更新「dsh-cobweb 项目知识网」overview.md（字段 ~description）
+- 更新「首期可拨开关只有 11 项（WIRED）：24 项已实现·恒开/命令用（无需开关）+ 8 项恒开不变量/接口只读；其余开关未接线，不接受 set、预设差异进 pending」constraints/memory-wired-switches-2026-12-26.md（字段 ~title/~description/~paths/~refs/~tags/~body）
+- 新增「P0 清理与诚实重标注：删除未接线旧页，记忆按 24 项恒开/命令用 + 8 项恒开 + 17 项 design（5 候选/12 不做）表述」decisions/2026-12-26-p0-cleanup-honest-labels.md
+- 更新「记忆运行时接口：memory 配置、/memory、memory_* 与存储/审计契约」interfaces/memory-runtime.md（字段 ~description）
+- 更新「架构：层与数据流」architecture.md（字段 ~description）
+- 更新「两页 UI（蛛网/设置）与按需条目 HTML 页：六页整合为两页，详情移出面板」decisions/2026-12-26-two-page-web-ui.md（字段 ~description）
+- 更新「记忆运行时接口：memory 配置、/memory、memory_* 与存储/审计契约」interfaces/memory-runtime.md（字段 ~description/~paths/~refs/~anchors/~body）
+- 更新「记忆子系统（src/memory）：注册表、存储、服务、工具与命令」elements/memory-module.md（字段 ~description/~paths/~refs/~anchors/~body）
+- 更新「记忆面板按键：在现有面板加第 6 页「记忆」与专用 /okf/net/memory 子集，只拨 11 个 WIRED」decisions/2026-12-26-memory-panel-buttons.md（字段 ~description/~status/+superseded_by/~body）
+- 新增「两页 UI（蛛网/设置）与按需条目 HTML 页：六页整合为两页，详情移出面板」decisions/2026-12-26-two-page-web-ui.md
+- 更新「记忆面板按键：在现有面板加第 6 页「记忆」与专用 /okf/net/memory 子集，只拨 11 个 WIRED」decisions/2026-12-26-memory-panel-buttons.md（字段 +outcome）
+- 新增「记忆面板按键：在现有面板加第 6 页「记忆」与专用 /okf/net/memory 子集，只拨 11 个 WIRED」decisions/2026-12-26-memory-panel-buttons.md
+- 更新「记忆开关首期：先落注册表/手动与平衡核心/6 工具/人确认闭环」decisions/2026-12-26-memory-runtime-first-slice.md（字段 ~review/~body）
+- 更新「架构：层与数据流」architecture.md（字段 ~description/~paths/~refs/~body）
+- 更新「dsh-cobweb 项目知识网」overview.md（字段 ~description/~paths/~refs/~body）
+- 更新「记忆子系统（src/memory）：注册表、存储、服务、工具与命令」elements/memory-module.md（字段 ~description/~paths/~refs/~anchors/~body）
+- 更新「记忆运行时接口：memory 配置、/memory、memory_* 与存储/审计契约」interfaces/memory-runtime.md（字段 ~description/~paths/~refs/~anchors/~body）
+- 更新「首期可拨开关只有 11 项（WIRED）：其余开关未接线，不接受 set、预设差异进 pending」constraints/memory-wired-switches-2026-12-26.md（字段 ~description/~paths/~refs/~body）
+- 更新「记忆运行时边界：首期只做真实生效的子集，默认 manual，不假开」constraints/memory-runtime-boundaries-2026-12-26.md（字段 ~description/~paths/~refs/~body）
+- 更新「记忆开关首期：先落注册表/手动与平衡核心/6 工具/人确认闭环」decisions/2026-12-26-memory-runtime-first-slice.md（字段 ~description/~paths/~refs/~influences/~outcome）
+- 新增「首期依赖/冲突/偏差用非阻塞 notices 提示，不改值、不进 pending」decisions/2026-12-26-memory-first-slice-notices.md
+- 更新「记忆开关首期：先落注册表/手动与平衡核心/6 工具/人确认闭环」decisions/2026-12-26-memory-runtime-first-slice.md
+- 更新「记忆开关首期：先落注册表/手动与平衡核心/6 工具/人确认闭环」decisions/2026-12-26-memory-runtime-first-slice.md
+- 更新「记忆开关首期：先落注册表/手动与平衡核心/6 工具/人确认闭环」decisions/2026-12-26-memory-runtime-first-slice.md
+- 更新「记忆开关首期：先落注册表/手动与平衡核心/6 工具/人确认闭环」decisions/2026-12-26-memory-runtime-first-slice.md
+- 更新「记忆运行时接口：memory 配置、/memory、memory_* 与存储/审计契约」interfaces/memory-runtime.md
+- 更新「dsh-cobweb 项目知识网」overview.md
+- 更新「记忆开关首期：先落注册表/手动与平衡核心/6 工具/人确认闭环」decisions/2026-12-26-memory-runtime-first-slice.md
+- 新增「首期可拨开关只有 11 项（WIRED）：其余开关未接线，不接受 set、预设差异进 pending」constraints/memory-wired-switches-2026-12-26.md
+- 更新「功能套件的边界与证据约束（2026-12-23，2026-12-25 补记忆覆盖，2026-12-26 补首期实现）」constraints/feature-suite-boundaries-2026-12-23.md
+- 更新「dsh-cobweb 项目知识网」overview.md
+- 更新「架构：层与数据流」architecture.md
+- 新增「记忆子系统（src/memory）：注册表、存储、服务、工具与命令」elements/memory-module.md
+- 新增「记忆开关首期：先落注册表/手动与平衡核心/6 工具/人确认闭环」decisions/2026-12-26-memory-runtime-first-slice.md
+- 新增「记忆运行时边界：首期只做真实生效的子集，默认 manual，不假开」constraints/memory-runtime-boundaries-2026-12-26.md
+- 新增「记忆运行时接口：memory 配置、/memory、memory_* 与存储/审计契约」interfaces/memory-runtime.md
+- 更新「记忆功能与接口先覆盖，再做方法开关」decisions/2026-12-24-memory-coverage-order.md
+- 更新「记忆功能与接口先覆盖，再做方法开关」decisions/2026-12-24-memory-coverage-order.md
+
+## 2026-12-24
+- 更新「整合：现有 cobweb 做知识层，64 插件只做参考，已装插件共存/导入/替换」decisions/2026-12-23-plugin-integration.md
+- 更新「产品形态：一个 Tweakeroo 式功能套件，按功能重写 64 个插件的功能」decisions/2026-12-23-feature-suite-direction.md
+- 更新「dsh-cobweb 项目知识网」overview.md
+- 更新「功能套件的边界与证据约束（2026-12-23，2026-12-25 补记忆覆盖）」constraints/feature-suite-boundaries-2026-12-23.md
+- 新增「记忆功能与接口先覆盖，再做方法开关」decisions/2026-12-24-memory-coverage-order.md
+- 更新「功能套件的边界与证据约束（2026-12-23，2026-12-24 补充设置可选化）」constraints/feature-suite-boundaries-2026-12-23.md
+- 更新「记忆形态：形态可选，默认预设 Markdown 兼容，OKF/单文件/多文件按需切换」decisions/2026-12-23-memory-okf-form.md
+- 新增「设置是功能的可选化：选项、默认预设与自定义」decisions/2026-12-24-settings-as-optionality.md
+
+## 2026-12-23
+- 更新「功能套件的边界与证据约束（2026-12-23）」constraints/feature-suite-boundaries-2026-12-23.md
+- 更新「记忆形态：Markdown 为底，OKF 作可选元数据，兼容 Claude/AGENTS/MEMORY/Obsidian」decisions/2026-12-23-memory-okf-form.md
+- 新增「记忆形态：持久记忆以 OKF 为准，原始事件与索引分层」decisions/2026-12-23-memory-okf-form.md
+- 更新「功能套件的边界与证据约束（2026-12-23）」constraints/feature-suite-boundaries-2026-12-23.md
+- 更新「整合：现有 cobweb 做知识层，64 插件只做参考，已装插件共存/导入/替换」decisions/2026-12-23-plugin-integration.md
+- 更新「产品形态：一个 Tweakeroo 式功能套件，按功能重写 64 个插件的功能」decisions/2026-12-23-feature-suite-direction.md
+- 更新「长周期自指：不争通用记忆插件，先做自己的工程决策档案」decisions/2026-12-20-long-cycle-self-host.md
+- 新增「功能套件的边界与证据约束（2026-12-23）」constraints/feature-suite-boundaries-2026-12-23.md
+- 更新「长周期自指：不争通用记忆插件，先做自己的工程决策档案」decisions/2026-12-20-long-cycle-self-host.md
+- 新增「整合：现有 cobweb 做知识层，64 插件只做参考，已装插件共存/导入/替换」decisions/2026-12-23-plugin-integration.md
+- 新增「产品形态：一个 Tweakeroo 式功能套件，原生重写 64 个插件的功能」decisions/2026-12-23-feature-suite-direction.md
+
+## 2026-12-22
+- 更新「cobweb/ 格式与工具契约」interfaces/cobweb-format.md（字段 ~body）
+- 更新「维护项目知识网的工作流」procedures/cobweb-workflow.md（字段 ~body）
+- 更新「旧文档与遗留代码不是事实来源」constraints/stale-docs-and-dead-code.md（字段 ~description）
+- 更新「测试、体检与打包发布」procedures/test-lint-release.md（字段 ~body）
+- 更新「扩展插件：模块、工具、路由、技能与配置」procedures/extend-plugin.md（字段 ~body）
+- 更新「HTTP 端点、/okf/net 与五页原生面板」interfaces/http-and-panel.md（字段 ~body）
+- 更新「命令、配置与 skill」interfaces/commands-and-config.md（字段 ~body）
+- 更新「旧文档与遗留代码不是事实来源」constraints/stale-docs-and-dead-code.md（字段 ~body）
+- 更新「长周期自指：不争通用记忆插件，先做自己的工程决策档案」decisions/2026-12-20-long-cycle-self-host.md（字段 ~anchors）
+- 更新「扩展插件：模块、工具、路由、技能与配置」procedures/extend-plugin.md（字段 ~body）
+- 更新「维护项目知识网的工作流」procedures/cobweb-workflow.md（字段 ~description/~body）
+- 更新「dsh-cobweb 项目知识网」overview.md（字段 ~description/~paths/~body）
+- 更新「注册给模型的工具（4 个 cobweb_* + 2 别名）」interfaces/model-tools.md（字段 ~description/~body）
+- 更新「HTTP 端点、/okf/net 与五页原生面板」interfaces/http-and-panel.md（字段 ~body）
+- 更新「命令、配置与 skill」interfaces/commands-and-config.md（字段 ~description/~body）
+- 更新「cobweb/ 格式与工具契约」interfaces/cobweb-format.md（字段 ~description/~body）
+- 更新「面板、网络层、可视化与命令行工具」elements/views-and-cli.md（字段 ~body）
+- 更新「集成层：index.js 与面板入口」elements/integration-shell.md（字段 ~body）
+- 更新「项目知识网模块（src/cobweb）」elements/cobweb-module.md（字段 ~description/~body）
+- 更新「旧文档与遗留代码不是事实来源」constraints/stale-docs-and-dead-code.md（字段 ~description/~paths/~body）
+- 更新「出处、署名与确认的不变量」constraints/provenance-and-trust.md（字段 ~description/~body）
+- 更新「架构：层与数据流」architecture.md（字段 ~body）
+- 移除「长周期工程：战略拍板由 agent 自己负责」constraints/long-cycle-ownership.md
+- 更新「为什么记忆对象是项目，不是对话」decisions/project-first-memory.md（字段 ~why/~influences/~body）
+- 更新「为什么不做验收链」decisions/no-acceptance.md（字段 ~why/~influences/~body）
+- 更新「为什么每轮只给 ~200 token 地图 + 3 个工具」decisions/cobweb-recall-and-tools.md（字段 ~influences/~body）
+- 更新「长周期自指：不争通用记忆插件，先做自己的工程决策档案」decisions/2026-12-20-long-cycle-self-host.md（字段 ~description/~paths/~why/~influences/~alternatives/~body）
+- 更新「战略证据边界（2026-12-20）：决策归因未证、竞争拥挤、资源有限」constraints/strategic-evidence-2026-12-20.md（字段 ~description/~body）
+- 更新「扩展插件：模块、工具、路由、技能与配置」procedures/extend-plugin.md（字段 ~paths）
+- 更新「面板、网络层、可视化与命令行工具」elements/views-and-cli.md（字段 ~paths）
+- 更新「集成层：index.js 与面板入口」elements/integration-shell.md（字段 ~paths）
+- 更新「项目知识网模块（src/cobweb）」elements/cobweb-module.md（字段 ~paths）
+- 更新「dsh-cobweb 项目知识网」overview.md（字段 ~paths）
+- 更新「架构：层与数据流」architecture.md（字段 ~paths）
+- 更新「不设验收门、不产出验收报告」constraints/no-acceptance.md（字段 ~description/~body）
+- 更新「架构：层与数据流」architecture.md（字段 ~body）
+- 更新「扩展插件：模块、工具、路由、技能与配置」procedures/extend-plugin.md（字段 ~body）
+- 更新「测试、体检与打包发布」procedures/test-lint-release.md（字段 ~body）
+- 更新「测试、体检与打包发布」procedures/test-lint-release.md（字段 ~description/~paths/~body）
+- 更新「用 /cobweb ingest 沉淀文档与论文」procedures/ingest-document.md（字段 ~description/~paths/~body）
+- 更新「扩展插件：模块、工具、路由、技能与配置」procedures/extend-plugin.md（字段 ~description/~paths/~body）
+- 更新「维护项目知识网的工作流」procedures/cobweb-workflow.md（字段 ~description/~paths/~body）
+- 更新「dsh-cobweb 项目知识网」overview.md（字段 ~description/~paths/~body）
+- 更新「注册给模型的工具（4 个 cobweb_* + 2 别名）」interfaces/model-tools.md（字段 ~description/~paths/~body）
+- 更新「本地知识库布局与信任层」interfaces/library-layout.md（字段 ~description/~paths/~body）
+- 更新「HTTP 端点、/okf/net 与五页原生面板」interfaces/http-and-panel.md（字段 ~description/~paths/~body）
+- 更新「命令、配置与 skill」interfaces/commands-and-config.md（字段 ~description/~paths/~body）
+- 更新「cobweb/ 格式与工具契约」interfaces/cobweb-format.md（字段 ~description/~paths/~body）
+- 更新「案例与理论：只读 OKF 包与 sidecar 推断」interfaces/case-and-theory.md（字段 ~description/~paths/~body）
+- 更新「面板、网络层、可视化与命令行工具」elements/views-and-cli.md（字段 ~description/~paths/~body）
+- 更新「OKF 包读写、校验与检索核心」elements/okf-core.md（字段 ~paths/~body）
+- 更新「集成层：index.js 与面板入口」elements/integration-shell.md（字段 ~description/~paths/~body）
+- 更新「文档入库与确定性落盘」elements/ingest-and-apply.md（字段 ~description/~paths/~body）
+- 更新「项目知识网模块（src/cobweb）」elements/cobweb-module.md（字段 ~description/~paths/~body）
+- 更新「旧文档与遗留代码不是事实来源」constraints/stale-docs-and-dead-code.md（字段 ~description/~paths/~body）
+- 更新「外部输入与安全边界」constraints/security-untrusted-input.md（字段 ~paths/~body）
+- 更新「出处、署名与确认的不变量」constraints/provenance-and-trust.md（字段 ~description/~paths/~body）
+- 更新「落盘原子性与本地状态边界」constraints/atomic-state-boundaries.md（字段 ~paths/~body）
+- 更新「架构：层与数据流」architecture.md（字段 ~description/~paths/~body）
+
 ## 2026-12-19
+- 新增「长周期自指：不争通用记忆插件，先做自己的工程决策档案」decisions/2026-12-20-long-cycle-self-host.md
+- 新增「战略证据边界（2026-12-20）：决策归因未证、竞争拥挤、资源有限」constraints/strategic-evidence-2026-12-20.md
+- 新增「长周期工程：战略拍板由 agent 自己负责」constraints/long-cycle-ownership.md
 - 更新「测试、体检与打包发布」procedures/test-lint-release.md
 - 更新「HTTP 端点、/okf/net 与五页原生面板」interfaces/http-and-panel.md
 - 更新「面板、网络层、可视化与命令行工具」elements/views-and-cli.md

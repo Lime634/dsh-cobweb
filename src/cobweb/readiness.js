@@ -303,8 +303,10 @@ export function computeReadiness({
     for (const it of annRead.issues) unreadable.push({ kind: 'annotations', path: 'cases/annotations.json', code: it.code, message: it.message })
   }
 
-  const libExists = Boolean(libAbs) && fs.existsSync(path.join(libAbs, 'packs'))
-  const disc = libExists
+  // 案例发现：packs/ 或 cases/ 任一存在即可（纯案例库没有 packs/）；理论桶仍只看 packs/。
+  const packsExists = Boolean(libAbs) && fs.existsSync(path.join(libAbs, 'packs'))
+  const casesDiscoverable = Boolean(libAbs) && (packsExists || fs.existsSync(path.join(libAbs, 'cases')))
+  const disc = casesDiscoverable
     ? discoverCases({ libraryDir: libAbs, registry: regForCases, annotations: annRaw ?? null, scanMisplaced: false })
     : discoverCases({ libraryDir: '', registry: regForCases, annotations: null, scanMisplaced: false })
   for (const u of disc.unreadable ?? []) unreadable.push(u)
@@ -444,7 +446,7 @@ export function computeReadiness({
   }
 
   // 理论
-  if (libExists) {
+  if (packsExists) {
     const ts = theorySummary(libAbs)
     for (const u of ts.unreadable ?? []) unreadable.push(u)
     result.theory = { packs: ts.packs.length, nodes: ts.nodes, digest_ok: ts.digest_ok, with_url: ts.with_url }

@@ -3,7 +3,7 @@
   "project_id": "p-cc98da23-9e94-4350-be5f-aa9b0740eea3",
   "name": "dsh-cobweb",
   "created_at": "2026-12-19T14:22:11.848Z",
-  "updated_at": "2026-12-19T14:22:11.848Z",
+  "updated_at": "2026-12-24T16:00:39.917Z",
   "git": null,
   "derived_from": null,
   "basis": {
@@ -15,7 +15,136 @@
         "url": null
       }
     ],
-    "cases": []
+    "cases": [
+      {
+        "case_id": "c-fb47bd647c",
+        "title": "案例：dsh-auto-memory — 纯 Markdown 文件 + 信任状态机的 Claude Code 式记忆",
+        "fingerprint": "sha256:f3adfa9dd4b068c6c32641d802a9793b5701988956dcb9cded8ba4d2527e44b1",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-a2494929a1",
+        "title": "案例：dsh-obsidian — 把本地 Vault 收进路径守卫，再按 agent 工作区裁剪工具面",
+        "fingerprint": "sha256:0af13ce9db3ce2a9e0a1b55c49e6a94837c1de32852f3f7026de89c0d1c68dfc",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-89bda20dcd",
+        "title": "案例：dsh-mnemon — 把记忆拆成 Source×Strategy，再由 Core 校验成每轮不可变 View",
+        "fingerprint": "sha256:696b782abc5b1db84fc2334554314d8bd1e2ae4bacf488c009793970114d3af7",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-3177f1227b",
+        "title": "案例：memos（MemOS 本地插件） — 前台硬截止召回、后台串行捕获的本地记忆接缝",
+        "fingerprint": "sha256:2f7445ab11f22464b19ab9ce0ca67f406307c4fbcb018901920cc203bc4efdb6",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-33ed5acd4a",
+        "title": "案例：dsh-memento — 能力接缝、写审批门与冻结快照的完整记忆协议",
+        "fingerprint": "sha256:cf0f13df8a3391ffd4ec71ecdb76bdd941bd7198c6d1ae96fd8bc9bf781c2fd2",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-364b5a148a",
+        "title": "案例：deja-vu — 不新增捕获步骤，直接索引现有会话日志的本地记忆",
+        "fingerprint": "sha256:b553d796d6ec3c3767160a51d09c41d138238ff91b93109acb723b7dcd3891f8",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-43dda5cb70",
+        "title": "案例：dsh-fish-memory — 用证据门槛与时间衰减做“会淡忘”的会话记忆",
+        "fingerprint": "sha256:c78d3c146232a6470ce1f5f365e396015007d688edf4a8ddb636a12d84dfc51f",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-d1718171f7",
+        "title": "案例：dsh-prime-memory — 后台 L0→L3 蒸馏，前台每轮只做有界召回注入",
+        "fingerprint": "sha256:5aa061773bdde589ed13a196247152d572ea8f3dad2eaa71d01ad153cf7beb4a",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-eba864ccb9",
+        "title": "案例：meow-memory — 七层 SQLite + 首轮快照/逐消息关键词两条注入通道",
+        "fingerprint": "sha256:22e1846016eca859cb1761fb151445652d53f35cb472510be576e3cc80fcc44f",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-29e2ac9bad",
+        "title": "案例：DSH Dot（dsh-project-companion）— 把一件事接进项目、记住并带回原对话",
+        "fingerprint": "sha256:6d5779fae414681f5cfd7411cd701d79afae7f3b2834cb58f61b0dafb42f4126",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-38df0c7150",
+        "title": "案例：dsh-project-manager — 看板、日程与可写回的项目记忆",
+        "fingerprint": "sha256:27fbacfe5236484f80f99ad74a90631e5169a8aadd4772e873a795f91205af6b",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-4ddcb7ef75",
+        "title": "案例：dsh-project-memory — 读时建库、内容哈希分片与 path:line 出处的项目记忆",
+        "fingerprint": "sha256:c184e1eb827e6d97ff80541cef82f5d3585f6fec81fb8112713f7dd4310b1019",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-715802d389",
+        "title": "案例：causal-memory — 把决策到结果的外置成因果图，压缩之后仍可查",
+        "fingerprint": "sha256:cecc31d3f92b68ea6926452fb694284d17a723001840fd8b57a4640438bf5192",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-7e1f6f50e9",
+        "title": "案例：dsh-memoir — JSON 单一事实源、BM25 召回与按会话冻结的 Hot Memory",
+        "fingerprint": "sha256:851f3a9e4201d3f72fdc9c634b170949e7ce71f17b57f5931db14b3ddb4cb079",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-9f06711b88",
+        "title": "案例：dsh-projects-mode — 指令常驻系统提示，记忆在每步原位替换",
+        "fingerprint": "sha256:49f9b7322823c7474be56478de8fd9e21a2180ec295eca769dbf23d9236097d7",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      },
+      {
+        "case_id": "c-f47c539f0d",
+        "title": "案例：dsh-projects — 一个协调者会话、并行 worker 与索引式共享记忆",
+        "fingerprint": "sha256:bcaf9e253f4d26083bbe95535c05a289f153370c54451fea1d5d2a3e5fd3ddd0",
+        "file_sha256": null,
+        "legacy_ref": null,
+        "url": null
+      }
+    ]
   },
   "public": {
     "project": null,

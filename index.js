@@ -51,17 +51,20 @@ import {
   appendOverlayOp,
   appendActivity,
   parseRef,
+  stateDir,
 } from './src/cobweb/index.js'
-import { createNetHandler } from './src/net/api.js'
+import { createMemoryService, createMemoryTools, createMemoryCommand, normalizeMemoryConfig, MEMORY_BASE_TOOL_NAMES } from './src/memory/index.js'
+import { createNetHandler, createNetHttpHandler } from './src/net/api.js'
+import { createEntryHandler } from './src/net/entry.js'
 import { freezeCase, addCase } from './src/cobweb/freeze.js'
+import { verifyCaseHuman } from './src/cobweb/case-verify.js'
 import { appendInfluence, hitBrief, approxTokens } from './src/influence.js'
 import { capsOf, perCallOf, planOf, estimateRun, readOverride, writeOverride } from './src/budget.js'
 import { ingestDocument, ingestSpan } from './src/ingest.js'
 import { loadCatalog, searchCatalog, findCatalogEntry } from './src/catalog.js'
 import { spawn, spawnSync } from 'node:child_process'
-import { createAutoRunner } from './src/autotrigger.js'
+import { withBundleLock } from './src/lock.js'
 import { turnsFromSession } from './src/session.js'
-import { planSegments } from './src/segment.js'
 import { buildSubagentHint } from './src/hint.js'
 import { rebuildIndex } from './src/bundle.js'
 import { lintDir, tierOf } from './src/lint.js'
@@ -72,7 +75,6 @@ import { normalizeProjections, DEFAULT_PROJECTIONS, reconcileNotes } from './src
 import { listQuarantine } from './src/quarantine.js'
 import { collectDocs, buildIndex, search, diagnose, askHint } from './src/search.js'
 import { normalizeLibraries, pickLibrary, readRegistry, writeRegistry } from './src/libraries.js'
-import { writeOffice } from './src/export-office.js'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { loadEmbedder, denseScores, hybrid, DEFAULT_ALPHA, DEFAULT_MODEL } from './src/semantic.js'
 import { loadCases, evaluateCases, formatTable, grouped as groupedRows, metrics as metricsOf } from './src/retrieval-eval.js'
@@ -186,6 +188,8 @@ function readConfig(raw) {
   cfg.cobwebRecall = cfg.cobwebRecall !== false
   const cobwebTokens = Number(cfg.cobwebTokens)
   cfg.cobwebTokens = Number.isFinite(cobwebTokens) && cobwebTokens >= 60 ? Math.min(Math.floor(cobwebTokens), 2000) : DEFAULTS.cobwebTokens
+  // 记忆子系统：默认 manual（仅手动）；非法配置在启动时拒绝，不静默回退。
+  cfg.memory = normalizeMemoryConfig(raw?.memory)
   return cfg
 }
 
@@ -197,8 +201,97 @@ export function finishKindOf(reason) {
   return null
 }
 
+// 每轮项目地图的“当前用户消息”：取会话里最后一条 user 文本（turnsFromSession 已过滤掉
+// 系统注入的 user 角色），cap 长度后传给 buildRecallText({ query })。子 agent 不传 query
+// （它们的任务在子会话里，不该把父会话的提问带进地图）；没有消息或读不出来时返回空串。
+export const RECALL_QUERY_LIMIT = 500
+
+export function latestUserQuery(agent, limit = RECALL_QUERY_LIMIT) {
+  try {
+    const depth = Number(agent?.session?.header?.delegationDepth ?? agent?.session?.delegationDepth ?? 0) || 0
+    if (depth > 0) return ''
+    const turns = turnsFromSession(agent?.session)
+    for (let i = turns.length - 1; i >= 0; i--) {
+      if (turns[i]?.role !== 'user') continue
+      const text = String(turns[i].text ?? '').trim()
+      if (!text) continue
+      const cap = Math.max(1, Math.floor(Number(limit) || RECALL_QUERY_LIMIT))
+      return text.length > cap ? text.slice(0, cap) : text
+    }
+  } catch {
+    /* 会话读不出来：当作没有 query，地图退回无 query 行为 */
+  }
+  return ''
+}
+
 export function apply(ctx, rawConfig) {
   const cfg = readConfig(rawConfig)
+
+  // 记忆子系统：所有作用域的本地状态都在 $STATE/memory（不写项目/库）。
+  // 开关热更新：/memory 命令写运行时设置 → service.reload() → syncMemoryTools() 重新注册/撤下工具。
+  // 默认 manual（仅手动）：不自动捕获、不自动注入；工具与命令立即可用。
+  let memoryService = null
+  let memoryToolDisposers = []
+  let memoryListenerOff = null
+  let syncMemoryTools = () => {}
+  let syncMemoryRuntime = () => {}
+  const syncMemoryToolsSafe = () => {
+    try {
+      syncMemoryTools()
+    } catch (e) {
+      console.warn('[dsh-cobweb] 同步记忆工具失败：', String(e?.message ?? e))
+    }
+  }
+  // 只在需要时订阅 session/event：manual 基线（CAP-02 关、INJ-01 关）不挂监听，
+  // 和“自动触发默认关闭”一致；/memory set/preset 触发 onChange 时再挂/撤。
+  const syncMemoryListener = () => {
+    if (!memoryService || typeof ctx.on !== 'function') return
+    const resolved = memoryService.resolveFor(null)
+    const want = resolved.enabled && (memoryService.isOn(resolved, 'CAP-02') || memoryService.isOn(resolved, 'INJ-01'))
+    if (want && !memoryListenerOff) {
+      memoryListenerOff = ctx.on('session/event', (session, event) => {
+        if (!event || (event.type !== 'turn/end' && event.type !== 'compaction/end')) return
+        try {
+          const p = memoryService.onSessionEvent(session, event)
+          if (p && typeof p.catch === 'function') {
+            p.catch((e) => console.warn('[dsh-cobweb] 记忆事件处理失败：', String(e?.message ?? e)))
+          }
+        } catch (e) {
+          console.warn('[dsh-cobweb] 记忆事件处理失败：', String(e?.message ?? e))
+        }
+      })
+    } else if (!want && memoryListenerOff) {
+      try {
+        memoryListenerOff()
+      } catch {
+        /* 已经撤过 */
+      }
+      memoryListenerOff = null
+    }
+  }
+  const syncMemoryRuntimeSafe = () => {
+    try {
+      syncMemoryRuntime()
+    } catch (e) {
+      console.warn('[dsh-cobweb] 同步记忆运行时失败：', String(e?.message ?? e))
+    }
+  }
+  try {
+    memoryService = createMemoryService({
+      dataDir: path.join(stateDir(), 'memory'),
+      baseConfig: cfg.memory,
+      userName: cfg.userName,
+      webDir: cfg.cobwebDir,
+      onChange: syncMemoryRuntimeSafe,
+    })
+  } catch (e) {
+    // 记忆初始化失败不该拖垮知识网/库：命令会明确报不可用。
+    console.warn('[dsh-cobweb] 初始化记忆子系统失败：', String(e?.message ?? e))
+  }
+  syncMemoryRuntime = () => {
+    syncMemoryToolsSafe()
+    syncMemoryListener()
+  }
 
   // 包目录按**会话 cwd** 解析，而不是进程 cwd。
   // 进程 cwd 是服务启动目录（例如 /home/<用户>），
@@ -290,8 +383,6 @@ export function apply(ctx, rawConfig) {
   // 面板的数据通道：走 HTTP，不走命令总线。
   // 命令是对 agent 说的，每执行一次都会在对话里留下一条（/cobweb …），
   // 侧边栏点一下就在左边刷一屏——那是把"UI 的操作"当成"用户说了话"。
-  // 报告读写：resource 路由只答 GET/HEAD，POST 一律 405（宿主路由规定的）。
-  // 所以逻辑抽成一份 reportCore，Fetch 资源路和下面的 node handler 都调它。
   // 当前库：一次请求/一次调用一个值，默认回落到配置。用 AsyncLocalStorage 而不是
   // 改 cfg.libraryDir，是因为后者在并发请求下会互相踩（面板同时开两个库的视图就乱了）。
   const libStore = new AsyncLocalStorage()
@@ -301,132 +392,6 @@ export function apply(ctx, rawConfig) {
     const entry = pickLibrary(libraries(), ref)
     const dir = entry?.path ?? resolveLibraryDir(cfg.libraryDir)
     return libStore.run({ ref: String(ref ?? ''), entry, dir }, fn)
-  }
-
-  const reportCore = async ({ method, project, headers, body }) => {
-    const lib = currentLib()
-    const send = (json, status = 200) => ({ status, json })
-      const projSlug = String(project ?? '').trim()
-      if (!/^[\w.\-\u4e00-\u9fa5]+$/.test(projSlug)) return send({ ok: false, text: '项目名不合法' }, 400)
-      const dir = path.join(lib, 'runs', projSlug)
-      const projFile = path.join(dir, 'project.json')
-      if (!fs.existsSync(projFile)) return send({ ok: false, text: '没有这个项目' }, 404)
-      let meta = {}
-      try {
-        meta = JSON.parse(fs.readFileSync(projFile, 'utf8'))
-      } catch {
-        meta = {}
-      }
-      const family = String(meta.family ?? '')
-      const bp = scanBlueprints(lib).families.find((f) => f.family === family)
-      const slots = bp?.slots ?? []
-      const reportFile = path.join(dir, 'report.json')
-      let report = null
-      try {
-        report = JSON.parse(fs.readFileSync(reportFile, 'utf8'))
-      } catch {
-        report = null
-      }
-
-      if (method !== 'POST') {
-        const bySlot = new Map((report?.slots ?? []).map((r) => [String(r?.slot ?? ''), r]))
-        return send({
-          ok: true,
-          project: projSlug,
-          family,
-          stage: String(meta.stage ?? ''),
-          file: path.relative(lib, reportFile),
-          slots: slots.map((s) => ({
-            slot: s.id,
-            acceptance: s.acceptance ?? '',
-            values: bySlot.get(s.id)?.values ?? {},
-            provenance: bySlot.get(s.id)?.provenance ?? [],
-          })),
-        })
-      }
-
-      if (headers.get('x-scribe') !== '1') return send({ ok: false, text: '缺少动作头' }, 403)
-      // body 由调用方解析好传进来（Fetch 走 request.json()，node handler 走流）
-      if (!body || !Array.isArray(body.slots)) return send({ ok: false, text: '提交的形状要是 { slots: [...] }' }, 400)
-      if (!slots.length) return send({ ok: false, text: '这个族的蓝图里没有槽，没东西可填' }, 400)
-      const known = new Set(slots.map((s) => s.id))
-      const rows = []
-      for (const row of body.slots) {
-        const id = String(row?.slot ?? '').trim()
-        if (!known.has(id)) return send({ ok: false, text: `蓝图里没有这个槽：${id}` }, 400)
-        const values = {}
-        if (row.values && typeof row.values === 'object' && !Array.isArray(row.values)) {
-          for (const [k, v] of Object.entries(row.values)) {
-            const key = String(k).trim()
-            if (!key) return send({ ok: false, text: `槽 ${id} 里有空名字的数值` }, 400)
-            const num = Number(v)
-            if (!Number.isFinite(num)) return send({ ok: false, text: `槽 ${id} 的 ${key} 不是数字：${String(v)}` }, 400)
-            values[key] = num
-          }
-        }
-        const provenance = (Array.isArray(row.provenance) ? row.provenance : [])
-          .map((x) => String(x).trim())
-          .filter(Boolean)
-          .slice(0, 10)
-        if (provenance.some((x) => x.length > 300)) return send({ ok: false, text: `槽 ${id} 的出处太长（≤300 字）` }, 400)
-        rows.push({ slot: id, values, provenance })
-      }
-      // 没提交的槽保留原值：表单只填了一部分时，不该把别的槽抹掉
-      const prevRows = new Map(
-        (Array.isArray(report?.slots) ? report.slots : []).map((r) => [String(r?.slot ?? ''), r]),
-      )
-      // 顺序跟蓝图走：报告与蓝图对不上时最难查的是"少了一行"，不是"多了一行"
-      const ordered = slots
-        .map((s) => rows.find((r) => r.slot === s.id) ?? prevRows.get(s.id) ?? { slot: s.id, values: {}, provenance: [] })
-        .filter(Boolean)
-      const filled = ordered.filter((r) => Object.keys(r.values).length).length
-      writeAtomic(reportFile, JSON.stringify({ blueprint: report?.blueprint ?? `${family}.md`, slots: ordered }, null, 2) + '\n')
-      return send({ ok: true, text: `已保存 ${ordered.length} 个槽（${filled} 个有数值）`, filled, total: ordered.length })
-  }
-
-  // node handler 版：把原始 req/res 转成 reportCore 的入参，再写回去。
-  // POST 的 body 自己读（上限 256KB）：以前这条走 resource，405 就是在这里断的。
-  const readNodeBody = (req) =>
-    new Promise((resolve) => {
-      let buf = ''
-      let size = 0
-      req.on('data', (chunk) => {
-        size += chunk.length
-        if (size > 262144) {
-          resolve(null)
-          req.destroy()
-          return
-        }
-        buf += chunk
-      })
-      req.on('end', () => resolve(buf))
-      req.on('error', () => resolve(null))
-    })
-  const reportHttp = async (req, res) => {
-    const url = new URL(req.url ?? '/', 'http://127.0.0.1')
-    let body = null
-    if (req.method === 'POST') {
-      const raw = await readNodeBody(req)
-      try {
-        body = raw ? JSON.parse(raw) : null
-      } catch {
-        body = null
-      }
-    }
-    let out
-    try {
-      out = await reportCore({
-        method: req.method === 'HEAD' ? 'GET' : String(req.method ?? 'GET'),
-        project: url.searchParams.get('project'),
-        headers: new Headers(req.headers ?? {}),
-        body,
-      })
-    } catch (e) {
-      out = { status: 400, json: { ok: false, text: String(e?.message ?? e) } }
-    }
-    const text = JSON.stringify(out.json)
-    res.writeHead(out.status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-    res.end(req.method === 'HEAD' ? undefined : text)
   }
 
   // 面板/CLI 都能带 ?library=<id>：一次请求一个库，互不影响。
@@ -454,8 +419,13 @@ export function apply(ctx, rawConfig) {
       tiers: r.tiers ?? {},
     })
     const findAny = (slug) => [...listPacks(lib), ...listLocal(lib), ...listDownloads(lib)].find((r) => r.slug === slug) ?? null
+    // ask/concept/eval 虽走 GET，但会写账本（influence.jsonl）或做全库扫描：
+    // 统一要求动作头，防跨站触发；面板客户端 getJson 已带 x-scribe: 1。
+    const ACTION_GUARDED = new Set(['ask', 'concept', 'eval'])
+    const hasActionHeader = request.headers?.get?.('x-scribe') === '1'
 
     try {
+      if (ACTION_GUARDED.has(op) && !hasActionHeader) return send({ ok: false, text: '缺少动作头' }, 403)
       if (op === '' || op === 'state') {
         const recall = readRecall(lib)
         // 侧栏只服务"操作库"：库、来源、召回。蓝图/策划是只读视图，归仪表盘自己算，
@@ -696,7 +666,7 @@ export function apply(ctx, rawConfig) {
       if (op === 'act') {
         // 动作必须带这个头：跨站请求设不了自定义头（会被预检挡住），
         // 所以一个 <img src=...> 或链接没法替你点"停用"。
-        if (request.headers.get('x-scribe') !== '1') return send({ ok: false, text: '缺少动作头' }, 403)
+        if (!hasActionHeader) return send({ ok: false, text: '缺少动作头' }, 403)
         const action = String(q.get('op2') ?? '')
         const slug = String(q.get('slug') ?? '')
         let text = ''
@@ -849,18 +819,40 @@ export function apply(ctx, rawConfig) {
     )
     // 网络面板 API（P5）：单个处理器分派 GET/POST，只有前缀注册归 index.js；
     // 传入 withLibrary/getLibraries 让 ?library= 走同一套 AsyncLocalStorage 切库。
+    // 必须注册为 raw handler（不是 resource）：DSH resource 路由只答 GET/HEAD，
+    // POST 会在到达 netHandler 之前被宿主 405 掉，POST /okf/net/overlay 将永远不可达。
+    // createNetHttpHandler 把 node req/res 适配成 Fetch Request/Response，分派逻辑不变。
     const netHandler = createNetHandler({
       getLib: currentLib,
       withLibrary: (ref, fn) => withLibrary(ref, fn),
       getLibraries: () => libraries(),
       getConfig: () => cfg,
       pluginVersion: PLUGIN_VERSION,
+      // 记忆面板（/okf/net/memory）：service 已在 apply 开头初始化；用 getter 传，初始化失败时得到 null → 503。
+      // actor 由 handler 按配置 userName 固定为 human:<userName>；请求体不能自带。
+      memoryService: () => memoryService,
+      userName: () => cfg.userName,
     })
+    const netHttpHandler = createNetHttpHandler(netHandler)
     webCtx.effect(() =>
       webCtx.webServer.register({
         kind: 'prefix',
         path: '/okf/net',
-        resource: async (request) => netHandler(request),
+        handler: netHttpHandler,
+      }),
+    )
+    // 蛛网页条目页（P6，只读）：GET/HEAD /okf/entry?ref=…&project=…&library=…。
+    // 只渲染 HTML：不写文件、不记 activity、不要求 x-scribe；渲染逻辑在 src/net/entry.js。
+    const entryHandler = createEntryHandler({
+      getLib: currentLib,
+      withLibrary: (ref, fn) => withLibrary(ref, fn),
+      getConfig: () => cfg,
+    })
+    webCtx.effect(() =>
+      webCtx.webServer.register({
+        kind: 'prefix',
+        path: '/okf/entry',
+        resource: async (request) => entryHandler(request),
       }),
     )
     try {
@@ -1133,7 +1125,7 @@ export function apply(ctx, rawConfig) {
   }
   const cmdPositionals = (args) => {
     const out = []
-    const valueFlags = ['--root', '--name', '--id', '--kind', '--note', '--evidence', '--scope', '--case', '--source-url', '--include']
+    const valueFlags = ['--root', '--name', '--id', '--kind', '--note', '--evidence', '--scope', '--case', '--source-url', '--include', '--by']
     for (let i = 0; i < args.length; i++) {
       const a = args[i]
       if (a.startsWith('--')) {
@@ -1643,6 +1635,28 @@ export function apply(ctx, rawConfig) {
             `${r.sections} 段 → 新增 ${r.written.length} 条${r.duplicates ? `，跳过重复 ${r.duplicates} 条` : ''}${span ? '（抽取式：引文由代码切）' : ''}`,
             r.written.length ? r.written.map((w) => `  ${w}`).join('\n') : '  这一段没有值得留下的知识（空数组是合法答案）',
           ].join('\n')
+      // ingest 的进度/失败必须显式说出来：截断或失败都不算完成，再次运行会续跑/重试。
+      // 不只依赖 r.failures（那份只留最近一次失败详情）；这里把 sections_total/sections_done/
+      // truncated/warnings/failed_sections 全部呈现，避免"跑了一半却像成功"。
+      const warnings = Array.isArray(r.warnings)
+        ? r.warnings.map((w) => String(w)).filter(Boolean)
+        : r.warnings
+          ? [String(r.warnings)]
+          : []
+      const failedSections = Array.isArray(r.failed_sections)
+        ? r.failed_sections.map((n) => Number(n)).filter((n) => Number.isInteger(n))
+        : []
+      const totalSections = Number.isFinite(Number(r.sections_total)) ? Number(r.sections_total) : Number(r.sections) || 0
+      const doneSections = Number.isFinite(Number(r.sections_done)) ? Number(r.sections_done) : Number(r.sections) || 0
+      const progress = []
+      if (r.truncated || warnings.length) {
+        progress.push(`本次只处理了 ${doneSections}/${totalSections} 段，未完成；再次运行会从下一段继续。`)
+        for (const w of warnings) progress.push(`warning：${w}`)
+      }
+      if (failedSections.length) {
+        progress.push(`失败段：${failedSections.join('、')}（未完成；再次运行会重试这些段）。`)
+      }
+      const progressNote = progress.length ? `\n${progress.join('\n')}` : ''
       const failNote = r.failures?.length ? `\n有 ${r.failures.length} 段没过闸：${r.failures[0].code} ${r.failures[0].message}` : ''
       // 冷层变了就顺手投影一遍热层（笔记）：以前这一步只挂在对话蒸馏上，
       // 对话蒸馏移除后由 ingest 负责，笔记层才不会停在旧数据。
@@ -1656,7 +1670,7 @@ export function apply(ctx, rawConfig) {
           /* 笔记投影失败不影响入库；下次入库会重试 */
         }
       }
-      return { kind: 'success', text: line + failNote + noteLine }
+      return { kind: 'success', text: line + progressNote + failNote + noteLine }
     },
 
     verify(agent, rest) {
@@ -1725,12 +1739,17 @@ export function apply(ctx, rawConfig) {
         try {
           const name = cmdValue(args, '--name') || undefined
           const id = cmdValue(args, '--id') || undefined
-          const r = initBasis(root, { name, id, libraryDir: lib, webDir })
+          // 锁键与 cobweb_write 一致：项目知识网目录（web）。先 mkdir 再取锁，
+          // 这样 realpath 规范化（含符号链接别名）后与写入方是同一把锁。
           const web = resolveWebDir(root, webDir)
-          if (!fs.existsSync(path.join(web, 'index.md'))) {
-            fs.mkdirSync(web, { recursive: true })
-            rebuildIndexes({ webDir: web, projectRoot: root })
-          }
+          fs.mkdirSync(web, { recursive: true })
+          const r = await withBundleLock(web, async () => {
+            const out = initBasis(root, { name, id, libraryDir: lib, webDir })
+            if (!fs.existsSync(path.join(web, 'index.md'))) {
+              rebuildIndexes({ webDir: web, projectRoot: root })
+            }
+            return out
+          })
           let bindNote = '未绑定（无会话 id）'
           try {
             const b = await bindProject({ session, projectId: r.basis.project_id, root, updateDefault: true, updateRegistry: true })
@@ -1837,7 +1856,7 @@ export function apply(ctx, rawConfig) {
         const pos = cmdPositionals(args)
         const sourceArg = pos[0]
         if (!sourceArg) {
-          return { kind: 'error', text: '用法：/cobweb case freeze <项目根|文件夹> [--case 草稿.md] [--id c-xxxxxxxxxx] [--linked] [--source-url <url>] [--include <相对路径>]…' }
+          return { kind: 'error', text: '用法：/cobweb case freeze <项目根|文件夹> [--case 草稿.md] [--id c-xxxxxxxxxx] [--linked] [--source-url <url>] [--include <相对路径>]…\n冻结后状态为 draft；人确认用 /cobweb case verify <c-id> [--by human:<id>]（不是验收）。' }
         }
         const includes = []
         for (let i = 0; i < args.length; i++) if (args[i] === '--include') includes.push(args[i + 1])
@@ -1855,7 +1874,7 @@ export function apply(ctx, rawConfig) {
           })
           return {
             kind: 'success',
-            text: `已冻结案例 ${r.case_id} → ${r.target}\n快照：${r.snapshot.verifiability}${r.snapshot.fingerprint ? ` · ${r.snapshot.fingerprint}` : ''} · ${r.copied.length} 个文件${Object.keys(r.renamed).length ? `（${Object.keys(r.renamed).length} 个 .md 改名 .md.txt）` : ''}\n锚点 ${r.anchors.length} · sources ${r.sources.length}${r.warnings.length ? ` · WARN ${r.warnings.length}` : ''}\n只读快照已生成；状态 draft；要 stable 走 /cobweb verify（不是验收）。`,
+            text: `已冻结案例 ${r.case_id} → ${r.target}\n快照：${r.snapshot.verifiability}${r.snapshot.fingerprint ? ` · ${r.snapshot.fingerprint}` : ''} · ${r.copied.length} 个文件${Object.keys(r.renamed).length ? `（${Object.keys(r.renamed).length} 个 .md 改名 .md.txt）` : ''}\n锚点 ${r.anchors.length} · sources ${r.sources.length}${r.warnings.length ? ` · WARN ${r.warnings.length}` : ''}\n只读快照已生成；状态 draft；要 stable 走 /cobweb case verify ${r.case_id} [--by human:<id>]（人确认，不是验收）。`,
           }
         } catch (e) {
           return { kind: 'error', text: `${e?.code ?? 'E_CASE_SOURCE'} ${e?.message ?? e}` }
@@ -1872,7 +1891,40 @@ export function apply(ctx, rawConfig) {
           return { kind: 'error', text: `${e?.code ?? 'E_CASE_SOURCE'} ${e?.message ?? e}` }
         }
       }
-      return { kind: 'error', text: `未知子命令：case ${op}（可用：list / check / freeze / add）` }
+      if (op === 'verify') {
+        // 人工确认只对库内新式案例；旧式/外部案例只读（verifyCaseHuman 会报 E_CASE_NOT_NEW）。
+        const pos = cmdPositionals(args)
+        const cid = pos[0]
+        if (!cid) {
+          return {
+            kind: 'error',
+            text: '用法：/cobweb case verify <c-id> [--by human:<id>]\n只确认库内新式案例（<库>/cases/<id>/case.md）：追加 human 确认、draft→stable、写案例 log.md；不是验收。\n错误码：E_ARGS（缺确认人或 --by 非 human:<id>）/ E_CASE_ID / E_CASE_NOT_FOUND / E_CASE_NOT_NEW（旧式、外部登记或缺 snapshot）/ E_CASE_INCOMPLETE / E_CASE_DEPRECATED / E_LOCKED（重试即可）',
+          }
+        }
+        try {
+          const byFlag = args.includes('--by')
+          const byValue = cmdValue(args, '--by')
+          if (byFlag && !byValue) {
+            return { kind: 'error', text: '用法：/cobweb case verify <c-id> [--by human:<id>]（--by 需要一个 human:<id>）' }
+          }
+          const r = await verifyCaseHuman({
+            libraryDir: lib,
+            caseId: cid,
+            userName: cfg.userName,
+            by: byValue || undefined,
+            now: Date.now(),
+          })
+          return {
+            kind: 'success',
+            text: `已由 ${r.by} 确认案例 ${r.case_id}「${r.title}」→ ${r.status}\n记录：${r.path}\n日志：${r.log}${r.created_log ? '（新建）' : '（已追加）'}\n保留未知字段、既有 verified 与正文原样；这是人确认，不是验收。`,
+          }
+        } catch (e) {
+          const msg = String(e?.message ?? e)
+          const code = e?.code ?? 'E_CASE_VERIFY'
+          return { kind: 'error', text: msg.startsWith(`${code} `) ? msg : `${code} ${msg}` }
+        }
+      }
+      return { kind: 'error', text: `未知子命令：case ${op}（可用：list / check / freeze / add / verify）` }
     },
 
     // overlay 薄包装（P4 §3）：只写 $STATE/overlay/，by=human:<userName>；不写项目/证据/basis，不记 activity。
@@ -1994,7 +2046,16 @@ export function apply(ctx, rawConfig) {
         if (typeof cwd !== 'string' || !cwd) return ''
         try {
           const root = findProjectRoot(cwd, cfg.cobwebDir)
-          const map = buildCobwebRecall({ cwd, projectRoot: root, webDir: cfg.cobwebDir, maxTokens: cfg.cobwebTokens })
+          // 当前用户消息作为 query 传给检索：相关标题优先，仍受 maxTokens 预算约束；
+          // 子 agent/无消息时为空串（与无 query 行为一致）。
+          const query = latestUserQuery(context?.agent)
+          const map = buildCobwebRecall({
+            cwd,
+            projectRoot: root,
+            webDir: cfg.cobwebDir,
+            maxTokens: cfg.cobwebTokens,
+            query,
+          })
           if (map) return map
           if (hasProjectMarker(root)) {
             return buildCobwebBootstrap({ cwd, projectRoot: root, webDir: cfg.cobwebDir })
@@ -2006,6 +2067,46 @@ export function apply(ctx, rawConfig) {
       },
     }),
   )
+
+  // 记忆注入：默认关（manual 基线 INJ-01=false）；balanced 等开启后才生效。
+  // 与 cobweb:map 同一管线，但独立开关；CORE-10 的项目地图/库地图不受记忆总闸影响。
+  // 只在 systemPrompt 层注入（INJ-02 首期只实现这一通道）；内容只含条目标题/片段/来源与预算说明。
+  ctx.effect(() =>
+    ctx.systemPrompt.section({
+      name: 'memory:recall',
+      order: 885,
+      interpolate: false,
+      text: (context) => {
+        if (!memoryService) return ''
+        try {
+          const agent = context?.agent
+          const cwd = agent?.session?.header?.cwd
+          const sid = agent?.session?.id ?? agent?.session?.header?.id ?? 'default'
+          const query = latestUserQuery(agent)
+          const r = memoryService.buildInjection({ agent, query, sessionId: sid, cwd, trigger: 'prompt' })
+          return r.text || ''
+        } catch (e) {
+          // 注入失败 fail-open：不阻断当前请求；错误只在本地日志。
+          console.warn('[dsh-cobweb] 记忆注入失败：', String(e?.message ?? e))
+          return ''
+        }
+      },
+    }),
+  )
+
+  // 轮末捕获（CAP-02，默认关）与压缩后重注入标记（INJ-04）的监听由 syncMemoryListener 按需挂/撤；
+  // 这里只负责插件卸载时收尾。
+  ctx.effect(() => {
+    syncMemoryListener()
+    return () => {
+      try {
+        memoryListenerOff?.()
+      } catch {
+        /* 已经撤过 */
+      }
+      memoryListenerOff = null
+    }
+  })
 
   // 模型能调的工具：4 个 cobweb_* + 一版别名 scribe_ask/scribe_show（P4 §3）。
   // 一动词一工具；旧 scribe_* 工具（ask/list/show/lint/case/build/fill）与验收链已退役，
@@ -2036,9 +2137,37 @@ export function apply(ctx, rawConfig) {
       // 工具注册失败不该拖垮插件：面板、命令、蒸馏都不依赖它
       console.warn('[dsh-cobweb] 注册工具失败：', String(e?.message ?? e))
     }
+
+    // 记忆工具（首期 6 个）：随 memory.enabled / toolGroups 动态注册；admin/causal 不注册。
+    // /memory on|off|tools 会触发 syncMemoryToolsSafe()，不靠重启进程。
+    syncMemoryTools = () => {
+      for (const off of memoryToolDisposers) {
+        try {
+          off?.()
+        } catch {
+          /* 已经撤过 */
+        }
+      }
+      memoryToolDisposers = []
+      if (!memoryService) return
+      const resolved = memoryService.resolveFor(null)
+      if (!resolved.enabled) return
+      if (!memoryService.isOn(resolved, 'INJ-08')) return // 关工具拉取：不注册 memory_*；命令仍可用
+      const want = new Set(MEMORY_BASE_TOOL_NAMES)
+      if (resolved.toolGroups.memory_review?.enabled) want.add('memory_review')
+      for (const tool of createMemoryTools({ service: memoryService, version: PLUGIN_VERSION })) {
+        if (!want.has(tool.name)) continue
+        try {
+          const off = ctx.tools.register(tool)
+          if (typeof off === 'function') memoryToolDisposers.push(off)
+        } catch (e) {
+          console.warn(`[dsh-cobweb] 注册记忆工具 ${tool.name} 失败：`, String(e?.message ?? e))
+        }
+      }
+    }
   }
 
-  // 一个 skill，两条路共用同一份写法：人/agent 手写，或者读图。
+  // 两个 skill，两条路共用同一份写法：人/agent 手写，或者读图。
   // 常驻成本只有目录里那一行描述；正文等模型真要用时才进上下文。
   // 官方 okf-generate / okf-consume 是给别人的工具写的，这里只留 DSH 里会踩到的部分，
   // 校验也从他们的 validate.py（要 Python + PyYAML）换成本插件自己的 lint。
@@ -2052,13 +2181,18 @@ export function apply(ctx, rawConfig) {
       rank: 600,
       locator: fileURLToPath(new URL(`./skills/${file}`, import.meta.url)),
     })
-    // 只有一个 skill：项目知识网规范，外加 OKF 读写硬规则。
-    // 常驻成本只有目录里那一行描述；正文按需加载。
+    // 两个 skill：项目知识网规范（含 OKF 读写硬规则）+ 通用记忆的用法/候选确认/面板指南。
+    // 常驻成本只有目录里那两行描述；正文按需加载。
     const candidates = [
       skill(
         'cobweb',
-        '维护项目时先读：项目自己的 cobweb/ 知识网（概览、架构、元素、接口、做法、约束、决定），以及 OKF 概念与 Decision/影响/依据的读写硬规则；改工程前后用 cobweb_find / cobweb_show / cobweb_write / cobweb_check 读、写、查它，需要别处的案例或知识包时查本地知识库。',
+        '维护项目时先读：项目自己的 cobweb/ 知识网（概览、架构、元素、接口、做法、约束、决定），以及 OKF 概念与 Decision/影响/依据的读写硬规则；改工程前后用 cobweb_find / cobweb_show / cobweb_write / cobweb_check 读、写、查它，需要别处的案例或知识包时查本地知识库。通用记忆用 memory_* 与 /memory（默认 manual；候选需人确认；不写 cobweb/）。',
         'cobweb.md',
+      ),
+      skill(
+        'memory',
+        '通用记忆（memory_* 与 /memory）：何时读写、怎么选条目/候选、人工确认与「设置 → 记忆」面板入口、当前限制与边界；不写 cobweb/。',
+        'memory.md',
       ),
     ]
     const provider = {
@@ -2090,7 +2224,7 @@ export function apply(ctx, rawConfig) {
 
   const cobwebCommandMeta = {
     description: '维护 OKF 知识库（文档入库、翻库、体检、可视化）+ 项目注册/案例检查/overlay 笔记；项目知识网用 cobweb_find/show/write/check 工具',
-    input: { hint: 'ingest <文件|网址> [--span] | ask <主题> | eval [--verbose|--baseline] | map | lint | status | viz [包名|cobweb] | lib list|add|enable|disable|collect|drop|trash|undo|notes | verify <路径> | why <路径> | project init|status|list|use | case list|check|freeze|add | link <from> <to> [--kind related|aligns_with] [--note ..] [--evidence ..] | note <ref> <文本> | pin|unpin <ref>' },
+    input: { hint: 'ingest <文件|网址> [--span] | ask <主题> | eval [--verbose|--baseline] | map | lint | status | viz [包名|cobweb] | lib list|add|enable|disable|collect|drop|trash|undo|notes | verify <路径> | why <路径> | project init|status|list|use | case list|check|freeze|add|verify | link <from> <to> [--kind related|aligns_with] [--note ..] [--evidence ..] | note <ref> <文本> | pin|unpin <ref>' },
   }
   ctx.effect(() => ctx.commands.register({ name: 'cobweb', ...cobwebCommandMeta, handler: cobwebCommandHandler }))
   // 旧名别名一版：/scribe 与 /cobweb 等价，下一版退役。
@@ -2102,6 +2236,24 @@ export function apply(ctx, rawConfig) {
       handler: cobwebCommandHandler,
     }),
   )
+
+  // 记忆命令：/memory。总闸/预设/自定义、显式读写、候选与人确认、审计/健康/导入导出/备份。
+  // 人确认（approve/dismiss）只在命令侧以 human:<userName> 发生；模型工具没有批准入口。
+  if (memoryService) {
+    const memoryCommand = createMemoryCommand({ service: memoryService, userName: cfg.userName, version: PLUGIN_VERSION })
+    ctx.effect(() => ctx.commands.register(memoryCommand))
+  } else {
+    ctx.effect(() =>
+      ctx.commands.register({
+        name: 'memory',
+        description: '记忆子系统（初始化失败；看启动日志）',
+        input: { hint: 'status' },
+        async handler() {
+          return { kind: 'error', text: '记忆子系统初始化失败（看启动日志中的 [dsh-cobweb] 记忆子系统提示）；cobweb_* 与 /cobweb 不受影响' }
+        },
+      }),
+    )
+  }
 
   // 蓝图层：只读保留，`/blueprint` 只留 lint 一版（build/fill/case 已下线；案例看 /cobweb case，蓝图只读）。
   ctx.effect(() =>
@@ -2129,6 +2281,10 @@ export function apply(ctx, rawConfig) {
       },
     }),
   )
+
+  // 首启同步一次：默认 manual 时只注册 memory_* 工具（不挂 session/event 监听）；
+  // preset/set/on/off 之后的同步由 onChange 触发。
+  syncMemoryRuntimeSafe()
 }
 
 export { readConfig }

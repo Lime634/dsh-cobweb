@@ -1,33 +1,52 @@
 ---
 type: Procedure
-title: 测试、体检与打包发布
-description: 怎么跑测试与 lint/eval、版本同步、项目/案例体检；以及打包/发布相关文件的现状（0.3.0）。
+title: 测试、体检与打包发布（0.4.0）
+description: 怎么跑测试与体检、版本同步、项目/案例检查；以及 0.4.0 的打包发布流程（同步 release 仓库、测试、npm pack、GitHub tag/Release、npm、个人插件索引与发布后核对）。
 status: draft
-generated: { by: dsh-cobweb/0.3.0, at: "2026-12-19T15:49:58.199Z" }
-tags: [ procedure, test, release ]
-paths: [ package.json, src/prompts.js, src/cobweb/web.js, test/apply.test.js, test/prompts.test.js, test/cobweb-web.test.js, test/cobweb-tools.test.js, test/cobweb-realdata.test.js, test/network-projects-readiness.test.js, test/net-api.test.js, test/glue-web.test.js, evals/retrieval-cases.json ]
+generated: { by: dsh-cobweb/0.4.0, at: "2026-12-26T15:44:59.231Z" }
+tags: [ procedure, test, release, 0.4.0 ]
+paths: [ package.json, CHANGELOG.md, README.md, README.zh-CN.md, docs/DETAIL.md, docs/DESIGN.md, docs/market/index.json, docs/market/index.html, src/prompts.js, src/cobweb/web.js, src/memory/tools.js, src/memory/command.js, test/apply.test.js, test/prompts.test.js, test/cobweb-web.test.js, test/cobweb-tools.test.js, test/cobweb-realdata.test.js, test/network-projects-readiness.test.js, test/net-api.test.js, test/glue-web.test.js, test/client-wiring.test.js, test/entry-page.test.js, test/memory-panel.test.js, test/memory-catalog.test.js, test/memory-skill.test.js, test/core-hardening.test.js, test/cases-ingest-hardening.test.js, test/integration-hardening.test.js, test/retrieval-memory-hardening.test.js, test/lock.test.js, test/yaml.test.js, evals/retrieval-cases.json, skills/cobweb.md, skills/memory.md, docs/plans/17-memory-skill-and-panel-guide.md ]
 ---
 
 ## 测试与体检
 
-- 全量：`cd plugin && npm test`（= `node --test test/*.test.js`）。2026-12-19 右侧栏滚动修复后实跑：**658 tests / 658 pass / 0 fail**（约 43s；含 `client-wiring.test.js` 的 1 个滚动/窄栏回归用例）。测试全绿只证明行为断言，不证明内容正确，也不是验收结论。
-- 项目知识网/网络：`node --test test/cobweb-*.test.js`、`node --test test/network-*.test.js`（ids/anchors/basis/cases/state-overlay/projects-readiness）；面板/接口：`node --test test/net-api.test.js test/glue-web.test.js test/client-wiring.test.js`。改 `src/cobweb/**` 后必跑 `cobweb-*` + `network-*`。
-- 真实数据只读核对：`test/cobweb-realdata.test.js`（库缺失时 skip）：全库+cobweb frontmatter 可解析、旧 12 案例 0 FAIL、`checkCases` 13 条 WARN（6+2+5）、`checkIndexTrust` 5 处/3 文件、项目 `checkWeb` 0 FAIL、只读前后库/cobweb 字节不变；frontmatter 总数断言为 `>= 3266`（当前 27 概念后为 3268）。
-- 项目体检：`cobweb_check({root, scope})`（或脚本调 `checkWeb`）；当前 `scope=project` 0 WARN、`case`/`all` 13 WARN（旧案例已知：6 `W_DECISION_INCOMPLETE` + 2 `W_CASE_VERIFY_STALE` + 5 `W_INDEX_TRUST_STALE`）、0 FAIL；`/cobweb case check` 同 case 侧（精简版）。`ok` 只表示本 scope 无 FAIL。
-- 包体检：`/cobweb lint`（local 档）或 `/cobweb lint deliver`（交付档，更严）；看板「库体检」与 `/okf/lib/check` 是同一实现。
-- 检索评测：`/cobweb eval [--verbose|--baseline]` 或面板「检索自检」；用例在 `evals/retrieval-cases.json`（36 题）；只量词面排名，不是 agent 效果。
-- 版本同步：`package.json` = `0.3.0`；`src/prompts.js` 的 `PRODUCER` 动态读 `package.json`（`test/apply.test.js`、`test/prompts.test.js` 守着）；`src/cobweb/web.js` 的 `PLUGIN_VERSION` 读 `package.json`，`generated.by` 写成 `dsh-cobweb/0.3.0`。
+- 全量：`cd plugin && npm test`（= `node --test test/*.test.js`）。**2026-12-26 0.4.0 工作区**实跑：**92 个测试文件、808 tests / 808 pass / 0 fail / 0 skip**（约 44s；机器负载不同会有差异）。发布仓库（缺 `examples/`、`research/` 夹具）实跑：**805 pass / 3 skip / 0 fail**（共 808）。测试全绿只证明行为断言，不证明内容正确，也不是验收结论。
+- 项目知识网/网络：`node --test test/cobweb-*.test.js`、`node --test test/network-*.test.js`（ids/anchors/basis/cases/state-overlay/projects-readiness）；加固：`test/core-hardening.test.js`、`test/cases-ingest-hardening.test.js`、`test/integration-hardening.test.js`、`test/retrieval-memory-hardening.test.js`；锁/YAML：`test/lock.test.js`、`test/yaml.test.js`；面板/接口：`node --test test/net-api.test.js test/glue-web.test.js test/client-wiring.test.js test/memory-panel.test.js test/entry-page.test.js`；记忆：`test/memory-*.test.js`。改 `src/cobweb/**`、`src/memory/**` 或 `src/lock.js` 后必跑对应分组 + 全量。
+- 真实数据只读核对：`test/cobweb-realdata.test.js`（库缺失时 skip）：全库+cobweb frontmatter 可解析、旧 12 案例 0 FAIL、`checkCases` 13 条 WARN（6+2+5）、`checkIndexTrust` 5 处/3 文件、项目 `checkWeb` 0 FAIL、只读前后库/cobweb 字节不变；frontmatter 总数断言为 `>= 3266`（当前 47 概念后更多；以测试实际为准）。
+- 项目体检：`cobweb_check({root, scope})`（或脚本调 `checkWeb`）；当前 `scope=project` **47 概念 / 19 决策，0 issues / 0 warnings**；`case`/`all` 13 WARN（旧案例已知：6 `W_DECISION_INCOMPLETE` + 2 `W_CASE_VERIFY_STALE` + 5 `W_INDEX_TRUST_STALE`）、0 FAIL；`/cobweb case check` 同 case 侧（精简版）。`ok` 只表示本 scope 无 FAIL。
+- 检索评测（2026-12-26 0.4.0，对 `~/okf-lib`）：36 题中 26 题有效、10 题目标已不在库/标失效（历史数据变化，不计入指标）；只量词面排名，不是 agent 效果。评测函数：`src/retrieval-eval.js` + `src/search.js`；`/cobweb eval [--verbose|--baseline]`。
+- 版本同步（0.4.0）：`package.json` = `0.4.0`；回退值——`src/prompts.js` 的 `PRODUCER`、`src/cobweb/web.js` 的 `PLUGIN_VERSION`、`src/memory/tools.js`、`src/memory/command.js` 均为 `0.4.0`（`test/apply.test.js`、`test/prompts.test.js` 等守着）；`generated.by` 写成 `dsh-cobweb/0.4.0`；`skills/cobweb.md` 与 `skills/memory.md` 的 `metadata.version` 为 `"0.4.0"`。改版本时同时改这些回退/断言；历史 0.3.1 只留在旧记录/旧决定。
 - **不拿全绿当效果**：`ui-design/cases/案例-侧栏仪表盘首轮审计全绿.md` 是项目实测反例（审计零失败但人评差）；`check`/就绪度只报结构/计数。
 
 ## 打包与发布
 
-- 本目录没有发布脚本；`package.json` 的 `files` 现在含 `cobweb`、`src`、`skills`、`tools`、`viewer`、`locale/*.json`、`evals/retrieval-cases.json` 等；`docs/` 不在 `files`。
-- 发布仓库与本工作副本是两份目录；发布前的 README/CHANGELOG 更新不在本知识网里做（文档面另由 docs-sync 处理），只列候选（见 `constraints/stale-docs-and-dead-code.md`）。
-- `docs/DETAIL.md`/`DESIGN.md`/`NETWORK.md` 是文档面，可能滞后于实现；判断现状以 `index.js`、测试和本知识网为准。
-- 发布待定：无 git/公开链接；`basis.public` 为空；release 仓库步骤不在本知识网范围内。验证以 `npm test` + `checkWeb` + `/cobweb lint [deliver]` + `/cobweb eval` 为准。
+- 本目录（工作插件）**没有发布脚本**；发布副本是同级 `dsh-cobweb-github/`（`origin https://github.com/Lime634/dsh-cobweb.git`，`main`）。工作插件本身不是 git 仓库。
+- **同步**（在 `default-workspace` 下）：
+
+  ```bash
+  rsync -a --exclude='.git' --exclude='node_modules' --exclude='.state' --exclude='.dsh' \
+    --exclude='*.tgz' --exclude='cli.js' --exclude='demo-audit-dash.png' \
+    --exclude='scripts/' --exclude='audit/' dsh-cobweb/plugin/ dsh-cobweb-github/
+  ```
+
+  保留发布副本独有文件（`CODE_OF_CONDUCT.md`、`CONTRIBUTING.md`、`SECURITY.md`、`LICENSE`、`.github/`、`.gitignore`、`docs/.nojekyll`、历史 `*.tgz`），不要把工作区 `cli.js`、`demo-audit-dash.png`、`scripts/`、`audit/` 带进去；`rsync` 不带 `--delete`，删文件需在 release 侧核对后 `git rm`。同步后在 release 仓库跑同一套测试与 `npm pack --dry-run`。
+- `package.json` 的 `files` 含 `cobweb`、`src`、`skills`、`tools`、`viewer`、`locale/*.json`、`evals/retrieval-cases.json` 等；`docs/` 不在 `files`（发布仓库仍跟踪 `docs/` 供 GitHub/Pages 展示）。0.4.0 的 `npm pack --dry-run`：release 179 文件、`dsh-cobweb-0.4.0.tgz`；工作插件 178 文件。
+- **0.4.0 发布顺序（2026-12-26 实际；GitHub/个人索引发布，npm 受阻）**：
+  1. 工作区/发布副本测试与 `npm pack --dry-run` 通过；`cobweb_check` project 0/0。
+  2. **npm 尝试**：在 release 仓库 `npm publish` → `E404 PUT https://registry.npmjs.org/dsh-cobweb`；`npm whoami` → E401；`npm view dsh-cobweb version dist-tags` 仍为 `0.3.1`/latest `0.3.1`。本机 token 无发布权限或已失效，**0.4.0 未上 npm**；需维护者用有 publish 权限的 token 在 release 仓库执行 `npm publish`，再用 `npm view` 核对。npm 补发后：把 `docs/market/index.json` 的 0.4.0 source 改为 `{ "type": "npm" }`、README/README.zh-CN 安装表 npm 行恢复 `dsh-cobweb@0.4.0`，提交并推送（npm 版本不可覆盖，改文档即可）。
+  3. release 仓库提交（`release: 0.4.0 ...`）、打 tag `v0.4.0`、`git push origin main`、`git push origin v0.4.0`。
+  4. `gh release create v0.4.0 ...`，附件 `dsh-cobweb-0.4.0.tgz`（release 仓库 `npm pack` 生成；`*.tgz` 被 `.gitignore` 忽略，不入库）；`gh release view v0.4.0` 核对 tag 与附件；`git ls-remote --tags origin v0.4.0` 核对远端。
+  5. **个人索引**：在 `main` 上追加一次提交，把 `docs/market/index.json` 的 `0.4.0` 版本写成 `source: { type: "git", url: "https://github.com/Lime634/dsh-cobweb", commit: <v0.4.0 的 40 位 SHA> }`，保留 `0.3.1` 的 npm 条目；`index.html` 的 Release/安装说明同步。**git 源索引必须引用已推送的 `v0.4.0` 提交，不能把自身 commit SHA 写进同一提交**，所以索引更新在 tag 之后单独提交。推送后核对 raw `https://raw.githubusercontent.com/Lime634/dsh-cobweb/main/docs/market/index.json` 与 Pages `https://lime634.github.io/dsh-cobweb/market/index.json` 均含 0.4.0 与该 SHA（Pages 可能延迟几十秒）。
+  6. 发布后把 commit/tag、Release、附件、索引核对结果补记到 CHANGELOG 0.4.0 发布验证与本决定 outcome（cobweb 不改变已发布代码；追加 `docs:` 提交推送）。
+- **渠道（0.4.0，实际）**：GitHub tag/Release `v0.4.0`（附件 `dsh-cobweb-0.4.0.tgz`）；个人索引 `https://lime634.github.io/dsh-cobweb/market/index.json` + `market/` 页（0.4.0 = git 源钉住 `v0.4.0` 提交；0.3.1 = npm）；npm 仍为 `dsh-cobweb@0.3.1`（0.4.0 待有权限 token 补发）；DSH.SO 只有 0.3.1 待审核条目（0.4.0 未单独提交，以维护者审核/自动同步为准；CDN 索引未收录）；旧 `@lime634/dsh-cobweb@0.3.0`、`@lime634/dsh-scribe` 已 deprecated。`v0.3.1` 是历史包名/文档补丁；`v0.3.0` 历史。
+- **渠道（0.4.0）**：npm `dsh-cobweb@0.4.0`；GitHub tag/Release `v0.4.0`（附件 `dsh-cobweb-0.4.0.tgz`）；个人索引 `https://lime634.github.io/dsh-cobweb/market/index.json` + `market/` 页；DSH.SO 只有 0.3.1 待审核条目（0.4.0 未单独提交，以维护者审核/自动同步为准；CDN 索引未收录）；旧 `@lime634/dsh-cobweb@0.3.0`、`@lime634/dsh-scribe` 已 deprecated。`v0.3.1` 是历史包名/文档补丁；`v0.3.0` 历史。
+- **发布后在线状态**：本机 3080 在 23:31 重启后运行 P0-C（PID 2002646；`/tmp/dsh-web-p0c-restart.log` `P0C_CHECK PASS`；live GET 无完成度字段，无头 Chromium 设置 → 记忆 11 控件）；发布 0.4.0 只改落盘/打包元数据，**未再重启 3080**。
+- **文档面**：`README.md`/`README.zh-CN.md`、`CHANGELOG.md` 的 `[0.4.0]`、`docs/DETAIL.md`、`docs/DESIGN.md`、`docs/NETWORK.md` 状态注记、两个 skill、`docs/plans/14`–`17` 与本项目 `cobweb/` 同步；`cobweb/` 当前 **47 概念 / 19 决策**（本发布决定 `decisions/2026-12-26-release-0-4-0.md`），以 `cobweb_check` 与 `cobweb/index.md` 为准。`docs/plans/` 与 `docs/plans/eval/runs/` 的历史记录不改写（旧观测不代表当前行为）。
+- **发布边界**：DSH.SO 待审核/更新不在本仓库控制内；H4 真人走查、受控成本对照仍未做；记忆未做真实写入/使用回看；不设验收/排名/效果数字。
 
 ## 相关
 
 * [面板、网络层、可视化与命令行工具](../elements/views-and-cli.md)
 * [不设验收门、不产出验收报告](../constraints/no-acceptance.md)
 * [旧文档与遗留代码不是事实来源](../constraints/stale-docs-and-dead-code.md)
+* [0.4.0 发布决定](../decisions/2026-12-26-release-0-4-0.md)

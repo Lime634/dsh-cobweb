@@ -35,7 +35,7 @@
 ## 证据位置
 
 - 界面与文案：本文件上文引用；截图仅在 `/tmp/gui-*.png`（临时，不随仓库分发；含会话界面，不公开）。
-- 数据与规则：`cobweb/decisions/cobweb-recall-and-tools.md`、`cobweb/decisions/2026-12-19-tool-set.md`、`cobweb/constraints/provenance-and-trust.md`、`~/okf-lib/cases/annotations.json`、`~/okf-lib/cases/c-96d41f5cc9/case.md`、`client.js` 的 `search.lexicalNote` / `case.list.emptyHint`、`index.js` 的 lib list 指针文案、`cordis.patch.yml`。
+- 数据与规则：`cobweb/decisions/cobweb-recall-and-tools.md`、`cobweb/decisions/2026-12-19-tool-set.md`、`cobweb/constraints/provenance-and-trust.md`、`/home/lime/okf-lib/cases/annotations.json`、`/home/lime/okf-lib/cases/c-96d41f5cc9/case.md`、`client.js` 的 `search.lexicalNote` / `case.list.emptyHint`、`index.js` 的 lib list 指针文案、`cordis.patch.yml`。
 - 独立 AI 评审：`reviewer-a.md`、`reviewer-b.md`（同目录）。
 
 ## 走查后修复与 clean-boot 复核（2026-12-19 23:35–23:48）

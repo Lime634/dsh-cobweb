@@ -1,8 +1,8 @@
 // 浏览器侧：知识网络原生面板（P5）。
 //
-// 一个壳、五页、三类不混：项目（橙，可写）/ 案例（绿，只读）/ 理论（蓝，只读）+ 检索 + 关系。
-// 项目优先：有当前项目直接落项目页，没有则选择器/建网卡；案例/理论/检索/关系照常可用。
-// 数据走 /okf/net/*（只读 + POST overlay）；库管理走 /okf/lib/*（理论页「库管理」）。
+// 一个壳、两页：蛛网（项目/案例/理论关系 + 按需搜索）与设置（记忆/知识库/项目）。
+// 旧项目/案例/理论/检索各页已移除（详情改在新标签 /okf/entry）；库管理走设置页「知识库」。
+// 数据走 /okf/net/*（只读 + POST overlay）；库管理走 /okf/lib/*。
 // 旧会话视图的内嵌页面与旧三栏已移除；仪表盘路由保留一版但客户端不再引用。
 //
 // 单文件手写模块（无 JSX、无构建）：window.__ModuleLoader__.load + factory(require) + React.createElement。
@@ -18,25 +18,11 @@ window.__ModuleLoader__.load({
     const NS = 'dsh-cobweb'
     const TAB_ID = 'dsh-cobweb'
     const PANEL_URI = 'dsh-resource://cobweb/panel'
-    const ROLE_KEYS = ['decisive', 'constraint', 'option', 'framing', 'post_hoc']
+    // 两页：蛛网（关系 + 按需搜索；详情在新标签 HTML 页）与设置（记忆 / 知识库 / 项目）。
     const PAGES = [
-      { id: 'project', role: 'project', labelKey: 'page.project', roleKey: 'role.writable' },
-      { id: 'cases', role: 'case', labelKey: 'page.cases', roleKey: 'role.readonly' },
-      { id: 'theory', role: 'theory', labelKey: 'page.theory', roleKey: 'role.readonly' },
-      { id: 'search', role: null, labelKey: 'page.search' },
-      { id: 'graph', role: null, labelKey: 'page.graph' },
+      { id: 'web', labelKey: 'page.web' },
+      { id: 'settings', labelKey: 'page.settings' },
     ]
-    const ANCHOR_KIND_KEYS = {
-      method: 'anchorKind.method',
-      function: 'anchorKind.function',
-      algorithm: 'anchorKind.algorithm',
-      tool: 'anchorKind.tool',
-      snippet: 'anchorKind.snippet',
-      prompt: 'anchorKind.prompt',
-      format: 'anchorKind.format',
-      spec: 'anchorKind.spec',
-      other: 'anchorKind.other',
-    }
     const ROLE_LABEL_KEYS = {
       decisive: 'role.decisive',
       constraint: 'role.constraint',
@@ -50,7 +36,7 @@ window.__ModuleLoader__.load({
       'nav.title': '知识网络',
       'nav.chip': '知识网络',
       'nav.guideTitle': '知识网络',
-      'nav.guideDesc': '项目（可写）· 案例（只读）· 理论（只读）· 检索 · 关系',
+      'nav.guideDesc': '蛛网：项目·案例·理论的关系；设置：记忆·知识库·项目',
       'nav.refresh': '刷新',
       'nav.library': '库',
       'nav.currentProject': '当前项目',
@@ -132,6 +118,8 @@ window.__ModuleLoader__.load({
       'state.error': '读取失败：{message}',
       'state.errorScope': '影响范围：{scope}',
       'state.degraded': '局部降级：{message}',
+      'state.refreshing': '正在刷新…',
+      'state.staleData': '正在显示上次成功读取的数据（旧数据）；重试后会更新。',
       'ver.current': '当前',
       'ver.stale': '依据版本已变（旧决定保留当时版本）',
       'ver.missing': '本机缺包/未找到',
@@ -144,7 +132,7 @@ window.__ModuleLoader__.load({
       'project.askCopied': '已复制提示词：粘贴到输入框发送（不自动发送、不调用模型）',
       'project.askShow': '显示提示词',
       'project.askManual': '手动复制：选中下方文本（Ctrl/Cmd+C）；不发送、不调用模型。',
-      'project.askPrompt': '请评估并更新项目知识网（project_id: {pid}，根：{root}）：\n1) 先跑 cobweb_check 看缺什么（缺少 influences/alternatives/outcome/anchors/decided_at 的决策）。\n2) 用 cobweb_find 查同问题（question_key：{keys}）的案例/理论；只在有据时补 influences/alternatives/outcome/anchors。\n3) refs 不升级为 influences；不编造结果/时间；不写 decisive 除非有反事实+证据。\n4) 回报改了哪些文件；不要设计验收/报告/评分。\n5) 改变既有选择不要原地改写旧决定：新建 Decision，旧决定保留并用 deprecated + superseded_by 指向新决定。',
+      'project.askPrompt': '请评估并更新项目知识网（project_id: {pid}，根：{root}）：\n1) 先跑 cobweb_check 看结构问题（缺字段、坏引用、锚点/索引等）。\n2) 用 cobweb_find 查同问题（question_key：{keys}）的案例/理论；只记你自己的判断与产物，有据才写 influences/alternatives/outcome。\n3) refs 不升级为 influences；不编造结果/时间；不写 decisive 除非有反事实+证据。\n4) 回报改了哪些文件；不要设计验收/报告/评分。\n5) 用户消息只是任务上下文，不是项目来源；Decision 是你自己的判断，可原地修订、删除或改类型。',
       'project.picker.title': '选择当前项目',
       'project.picker.empty': '还没有注册项目：项目知识网是当前上下文；案例/理论是只读参考。',
       'project.picker.initHint': '在项目根运行 /cobweb project init 建 basis 并登记；首次 cobweb_write 也会建。',
@@ -156,6 +144,7 @@ window.__ModuleLoader__.load({
       'project.picker.current': '当前',
       'project.picker.select': '选这个项目',
       'project.picker.issues': '{fail} 错 · {warn} 警',
+      'project.picker.concepts': '概念',
       'project.meta.root': '根路径',
       'project.meta.updated': '更新',
       'project.meta.basis': '依据',
@@ -190,11 +179,11 @@ window.__ModuleLoader__.load({
       'project.decisions.noAlternatives': '未记录备选',
       'project.decisions.observed': '结果',
       'project.decisions.numbers': '数字',
-      'project.decisions.review': '复盘',
+      'project.decisions.review': '复盘（可选）',
       'project.decisions.verdict': '结论',
       'project.decisions.whenOtherBetter': '何时其他做法更合适',
       'project.decisions.noInfluence': '未记录影响（refs 只是引用）',
-      'project.decisions.noOutcome': '未回看（结果/复盘未记录）',
+      'project.decisions.noOutcome': '未记录（结果/复盘可选）',
       'project.decisions.noDecidedAt': '决定时间未记录（不拿记录时间冒充）',
       'project.decisions.viewAnchor': '看锚点',
       'project.methods.title': '方法/锚点',
@@ -524,6 +513,174 @@ window.__ModuleLoader__.load({
       'library.recallSetOn': '召回已开',
       'library.recallSetOff': '召回已关',
       'agent.askTitle': '让 agent 评估并更新',
+      // ── 蛛网 / 设置（两页）与条目页入口 ──
+      'page.web': '蛛网',
+      'page.settings': '设置',
+      'project.askKeysUnknown': '未逐条加载（请先读 cobweb/decisions/ 的 question_key）',
+      'web.lead': '只从这里看关系：项目、案例、理论按角色连成一张可展开的网；点节点在新标签打开该条目的 HTML 详情页。',
+      'web.search': '查条目',
+      'web.searchPlaceholder': '关键词 / 引用（如 case:…、theory:…）；留空 + 选范围 = 按范围浏览',
+      'web.scope': '范围',
+      'web.searching': '搜索中…',
+      'web.clear': '清除',
+      'web.open': '打开详情',
+      'web.openHint': '在新标签打开 HTML 详情页',
+      'web.center': '以此为中心',
+      'web.rootProject': '项目：{name}',
+      'web.backCurrent': '回到当前项目',
+      'web.expandNode': '展开/收起此节点的内部条目（决定 / 锚点）',
+      'web.searchHint': '搜索只按词面匹配，结果只列条目；详情在新标签读。空查询只在选定范围时浏览（每次 20 条，最多 100 条）。',
+      'web.emptyQuery': '输入关键词，或选择项目/案例/理论范围后留空浏览。',
+      'web.resultLine': '命中 {total} 条（已列 {shown}）；项目 {p} · 案例 {c} · 理论 {th}',
+      'web.more': '加载更多（+{n}）',
+      'web.moreHint': '只追加这一批，不预载全表；最多 100 条。',
+      'web.allShown': '已列出当前范围最多 100 条；用关键词或更窄的范围继续找。',
+      'web.noResults': '没有命中；换一个词或换范围。',
+      'web.browseEmpty': '该范围里暂时没有条目。',
+      'web.openFailed': '无法打开这个节点：{ref}（未解析的引用）',
+      'web.graphHint': '点节点在新标签读详情；节点右侧 + 展开内部决定/锚点。边默认只开「证据」，引用/推断/个人边按需打开；路径、边清单与手工补边在「高级关系工具」里。',
+      'web.narrowHint': '窄面板显示关系列表；点右上角「全屏」或拉宽面板可看关系图。',
+      'web.advanced': '高级关系工具（路径 / 边清单 / 手工补边）',
+      'web.advancedClose': '收起高级关系工具',
+      'web.counts': '项目 {p} · 案例 {c} · 理论包 {th}',
+      'settings.lead': '记忆、知识库与项目都在这里；只加载当前打开的子区。',
+      'settings.tab.memory': '记忆',
+      'settings.tab.library': '知识库',
+      'settings.tab.project': '项目',
+      'settings.libraryLead': '在用包、待采用、停用包、库体检与旧库动作都在这里；不预载案例/理论正文。',
+      'settings.projectLead': '当前项目、项目切换与让 agent 评估更新；项目内容在独立 HTML 页读。',
+      'settings.openProject': '打开项目页（新标签）',
+      'settings.currentProject': '当前项目',
+      'settings.noCurrent': '还没有当前项目：在下面选择一个，或让 agent 先初始化项目知识网。',
+      'settings.switchProject': '切换 / 选择项目',
+      // ── 记忆页：首期只拨 11 项已接线方法；其余只读，不做假开关 ──
+      'page.memory': '记忆',
+      'memory.title': '记忆',
+      'memory.lead': '管理通用记忆：总闸、预设、可单独调整的方法、本会话模式，以及候选与争议的确认。提示只说明依赖或冲突，不改值；本页不发模型调用，不写 cobweb/。',
+      'memory.working': '正在应用…',
+      'memory.status.title': '当前状态',
+      'memory.status.enabled': '记忆总闸',
+      'memory.status.preset': '当前预设',
+      'memory.status.sessionMode': '本会话模式',
+      'memory.status.project': '当前项目',
+      'memory.status.projectKnown': '已识别',
+      'memory.status.projectUnknown': '未识别（user/session 轨仍可用）',
+      'memory.status.projectKey': '项目键',
+      'memory.status.dataDir': '数据目录',
+      'memory.status.settings': '运行时设置',
+      'memory.status.requestedPreset': '请求的预设：{name}',
+      'memory.status.custom': '自定义（custom）',
+      'memory.status.customHint': '当前配置不是 5 个预设之一；下面按实际生效值展示。',
+      'memory.status.overrides': '自定义覆盖（{n}）：{ids}',
+      'memory.status.diff': '与当前预设的差异（{n} 项）',
+      'memory.status.settingsIssues': '设置文件问题（{n} 条）',
+      'memory.switch.title': '记忆总闸',
+      'memory.switch.hint': '关 = 撤下记忆工具、停止自动注入与捕获；不删除数据，可随时重新打开。',
+      'memory.switch.aria': '记忆总闸：当前{state}，点击切换',
+      'memory.switch.offConfirm': '关闭总闸会撤下记忆工具、停自动注入与捕获（不删数据）。确认关闭？',
+      'memory.confirm.yes': '确认',
+      'memory.confirm.no': '取消',
+      'memory.confirm.off': '确认关闭',
+      'memory.confirm.approve': '确认通过',
+      'memory.confirm.reset': '确认重置',
+      'memory.on': '开',
+      'memory.off': '关',
+      'memory.toggleAria': '{id} {name}：当前{state}，点击切换',
+      'memory.toggleHint': '点击切换；失败会保留旧状态并报错。',
+      'memory.reset': '重置为 config 默认',
+      'memory.reset.hint': '清除运行时覆盖：总闸、预设与自定义方法值回到 config 默认。',
+      'memory.reset.confirm': '重置会清除运行时覆盖并回到 config 默认。确认重置？',
+      'memory.presets.title': '预设',
+      'memory.presets.hint': '点预设立即应用（无需确认）；成功后显示结果与提示，失败保留旧状态并报错。',
+      'memory.presets.empty': '服务端未返回预设。',
+      'memory.presets.customHint': '当前是自定义配置（custom）：没有预设被选中；点任一预设可回到预设。',
+      'memory.presets.diff': '与当前预设的差异 {n} 项；切预设会清空自定义覆盖。',
+      'memory.preset.current': '当前',
+      'memory.preset.default': '默认',
+      'memory.preset.recommended': '推荐',
+      'memory.preset.suitable': '适合：{text}',
+      'memory.preset.givesUp': '放弃：{text}',
+      'memory.preset.cost': '代价：{text}',
+      'memory.preset.note': '说明：{text}',
+      'memory.session.title': '本会话模式',
+      'memory.session.hint': '只影响当前会话的自动面（自动注入/自动捕获）；显式写入与检索不受影响。',
+      'memory.sessionMode.auto': '自动',
+      'memory.sessionMode.write-only': '只写',
+      'memory.sessionMode.off': '关',
+      'memory.methods.title': '可单独调整的方法（{n} 项）',
+      'memory.methods.wiredNoteFallback': '这里只列出当前能单独调整的方法；其他记忆行为按内置默认生效。',
+      'memory.methods.hint': '每个控件只保存这一项；当前不可选的选项不会生效；失败会保留旧状态并显示错误。',
+      'memory.methods.empty': '当前没有可单独调整的方法。',
+      'memory.badShape': '记忆接口返回的结构不完整（缺 status.memory 或 controls）；本页不猜测、不展示假控件。',
+      'memory.method.controlUnsupported': '服务端返回的控件类型未识别；只读展示，不提供假控件。',
+      'memory.unsupported': '暂不可用',
+      'memory.unsupportedTitle': '暂不可用，不可选',
+      'memory.valueCurrent': '当前值',
+      'memory.options.group': '{id} {name} 选项',
+      'memory.triggers.enable': '触发开关',
+      'memory.triggers.hint': '当前不支持的触发点会保留原值且不可选；需要时可用「移除不支持的触发点」。',
+      'memory.removeUnsupported': '移除不支持的触发点（{n}）',
+      'memory.multi.hint': '可多选；至少保留一个作用域才有内容可读写。',
+      'memory.multi.none': '未选任何作用域：不会读取或写入任何轨。',
+      'memory.range': '范围 {range}',
+      'memory.num.invalid': '{key} 需要是数字',
+      'memory.num.outOfRange': '{key} 超出范围（{range}）',
+      'memory.save': '保存',
+      'memory.saveFor': '保存 {id}',
+      'memory.dirty': '未保存',
+      'memory.object.hint': '开/关立即生效；数字改动后点「保存」提交（同时保留当前开关值）。',
+      'memory.selects.hint': '保存时提交各选项与只读字段的原值；只读字段不会改。',
+      'memory.selects.needSupported': '当前值不在可选范围内；请为每个下拉选择一个可用值后再保存。',
+      'memory.wrt.riskyNote': '高风险写审批当前不支持在面板修改：只读展示并保留原值。',
+      'memory.readonlyField': '{label}：{value}（只读，提交时保留原值）',
+      'memory.field.maxTokensPerTurn': '每轮注入 token 上限',
+      'memory.field.maxEntries': '每轮条数上限',
+      'memory.field.halfLifeDays': '半衰期（天）',
+      'memory.field.floor': '衰减地板（0–1）',
+      'memory.field.explicit': '显式写入',
+      'memory.field.auto': '自动写入',
+      'memory.field.risky': '高风险写审批',
+      'memory.notices.title': '提示（notices，{n}）',
+      'memory.notices.hint': '提示只说明已生效配置的依赖或冲突，不改值、不阻塞保存；看到提示不等于配置被拒绝。',
+      'memory.notices.severity.warn': '警告',
+      'memory.notices.severity.info': '提示',
+      'memory.notices.kind.dependency': '依赖',
+      'memory.notices.kind.conflict': '冲突',
+      'memory.notices.ids': '相关：{ids}',
+      'memory.review.title': '候选与争议（待处理 {n}）',
+      'memory.review.hint': '忽略立即提交；通过需一次确认后提交（由服务端记为人确认，actor 服务端固定、本页不传）；完成后显示最新状态。',
+      'memory.review.empty': '没有待处理的候选或争议。',
+      'memory.review.more': '还有 {n} 条未显示（服务端最多返回 20 条）。',
+      'memory.review.status.candidate': '候选',
+      'memory.review.status.disputed': '争议',
+      'memory.review.kind': '类型 {kind}',
+      'memory.review.scope': '范围 {scope}',
+      'memory.review.updated': '更新于 {time}',
+      'memory.review.approve': '通过',
+      'memory.review.dismiss': '忽略',
+      'memory.review.approveAria': '通过：{title}',
+      'memory.review.dismissAria': '忽略：{title}',
+      'memory.review.approveConfirm': '通过「{title}」后，它会成为 active 并由服务端记为人确认。确认通过？',
+      'memory.review.supersedes': '取代：{ref}',
+      'memory.conflicts.title': '同标题冲突（只读，{n}）',
+      'memory.conflicts.hint': '同作用域同 kind 同标题的 active 多条；只读展示，请人决定保留或取代，本页不自动裁决。',
+      'memory.conflicts.ids': '条目：{ids}',
+      'memory.conflicts.none': '没有同标题冲突。',
+      'memory.expired.title': '已过期（只读，{n}）',
+      'memory.expired.hint': '过期条目不会自动注入；只读展示，本页不改状态。',
+      'memory.expired.none': '没有已过期的条目。',
+      'memory.review.until': '有效期至 {time}',
+      'memory.review.issues': 'review 问题（{n}）',
+      'memory.done.enabled': '总闸已{state}；显示的是服务端返回的最新状态。',
+      'memory.done.preset': '预设已切换为「{name}」；显示的是服务端返回的最新状态。',
+      'memory.done.set': '{id} 已保存；显示的是服务端返回的最新状态。',
+      'memory.done.mode': '本会话模式已设为「{name}」；显示的是服务端返回的最新状态。',
+      'memory.done.approve': '已通过；服务端已记为人确认并返回最新状态。',
+      'memory.done.dismiss': '已忽略；服务端已返回最新状态。',
+      'memory.done.reset': '已重置为 config 默认；显示的是服务端返回的最新状态。',
+      'memory.done.saved': '已应用；显示的是服务端返回的最新状态。',
+      'memory.actionFailed': '操作失败：{message}；服务端状态未变（旧状态仍在，未保存的输入保留在表单里，可修正或刷新丢弃）。',
+      'memory.localInvalid': '未提交：{message}；请修正后再保存。',
       'unused.key': '—',
     }
 
@@ -531,7 +688,7 @@ window.__ModuleLoader__.load({
       'nav.title': 'Knowledge Network',
       'nav.chip': 'Knowledge',
       'nav.guideTitle': 'Knowledge Network',
-      'nav.guideDesc': 'Project (writable) · Cases (read-only) · Theory (read-only) · Search · Relations',
+      'nav.guideDesc': 'Web: project / case / theory relations; Settings: memory, library, project',
       'nav.refresh': 'Refresh',
       'nav.library': 'Library',
       'nav.currentProject': 'Current project',
@@ -613,6 +770,8 @@ window.__ModuleLoader__.load({
       'state.error': 'Failed to load: {message}',
       'state.errorScope': 'Affected scope: {scope}',
       'state.degraded': 'Partially degraded: {message}',
+      'state.refreshing': 'Refreshing…',
+      'state.staleData': 'Showing the last successfully loaded data (stale); retry to update.',
       'ver.current': 'current',
       'ver.stale': 'source pack version changed (decision keeps the version it used)',
       'ver.missing': 'pack/node missing locally',
@@ -625,7 +784,7 @@ window.__ModuleLoader__.load({
       'project.askCopied': 'Prompt copied: paste it into the composer and send (nothing is sent automatically; no model call)',
       'project.askShow': 'Show prompt',
       'project.askManual': 'Manual copy: select the text below (Ctrl/Cmd+C); nothing is sent and no model is called.',
-      'project.askPrompt': 'Assess and update the project knowledge web (project_id: {pid}, root: {root}):\n1) Run cobweb_check to see what is missing (decisions lacking influences/alternatives/outcome/anchors/decided_at).\n2) Use cobweb_find to look up cases/theory for the same question (question_key: {keys}); only add influences/alternatives/outcome/anchors when there is evidence.\n3) Do not promote refs to influences; do not invent outcomes/timestamps; do not write decisive without counterfactual + evidence.\n4) Report which files changed; do not design acceptance/reports/scores.\n5) Do not rewrite an existing choice in place: create a new Decision and keep the old one with deprecated + superseded_by pointing to it.',
+      'project.askPrompt': 'Assess and update the project knowledge web (project_id: {pid}, root: {root}):\n1) Run cobweb_check to see structural issues (missing fields, bad refs, anchors/index, etc.).\n2) Use cobweb_find to look up cases/theory for the same question (question_key: {keys}); record only your own judgments and artifacts, and add influences/alternatives/outcome only when there is evidence.\n3) Do not promote refs to influences; do not invent outcomes/timestamps; do not write decisive without counterfactual + evidence.\n4) Report which files changed; do not design acceptance/reports/scores.\n5) User messages are only task context, not a project source; a Decision is your own judgment and can be revised, deleted, or retyped in place.',
       'project.picker.title': 'Choose the current project',
       'project.picker.empty': 'No project registered yet: the project web is the current context; cases/theory are read-only references.',
       'project.picker.initHint': 'Run /cobweb project init in the project root to create basis and register it; the first cobweb_write also creates it.',
@@ -637,6 +796,7 @@ window.__ModuleLoader__.load({
       'project.picker.current': 'current',
       'project.picker.select': 'Select this project',
       'project.picker.issues': '{fail} error(s) · {warn} warning(s)',
+      'project.picker.concepts': 'concepts',
       'project.meta.root': 'Root',
       'project.meta.updated': 'Updated',
       'project.meta.basis': 'Basis',
@@ -671,11 +831,11 @@ window.__ModuleLoader__.load({
       'project.decisions.noAlternatives': 'No alternatives recorded',
       'project.decisions.observed': 'Observed',
       'project.decisions.numbers': 'Numbers',
-      'project.decisions.review': 'Review',
+      'project.decisions.review': 'Review (optional)',
       'project.decisions.verdict': 'Verdict',
       'project.decisions.whenOtherBetter': 'When another approach is better',
       'project.decisions.noInfluence': 'No recorded influences (refs are citations only)',
-      'project.decisions.noOutcome': 'Not reviewed (outcome/review not recorded)',
+      'project.decisions.noOutcome': 'Not recorded (outcome/review optional)',
       'project.decisions.noDecidedAt': 'Decision time not recorded (generated time is not used as a substitute)',
       'project.decisions.viewAnchor': 'View anchor',
       'project.methods.title': 'Methods/anchors',
@@ -1005,6 +1165,174 @@ window.__ModuleLoader__.load({
       'library.recallSetOn': 'Recall on',
       'library.recallSetOff': 'Recall off',
       'agent.askTitle': 'Ask agent to assess and update',
+      // ── Web / Settings (two pages) and entry-page links ──
+      'page.web': 'Web',
+      'page.settings': 'Settings',
+      'project.askKeysUnknown': 'not loaded item by item (read question_key in cobweb/decisions/ first)',
+      'web.lead': 'Relations only: project, case, and theory nodes in one expandable web; click a node to open its HTML entry page in a new tab.',
+      'web.search': 'Find entries',
+      'web.searchPlaceholder': 'Keyword / reference (e.g. case:…, theory:…); empty + scope = browse by scope',
+      'web.scope': 'Scope',
+      'web.searching': 'Searching…',
+      'web.clear': 'Clear',
+      'web.open': 'Open entry',
+      'web.openHint': 'Open the HTML entry page in a new tab',
+      'web.center': 'Center on this',
+      'web.rootProject': 'Project: {name}',
+      'web.backCurrent': 'Back to current project',
+      'web.expandNode': 'Expand/collapse this node’s inner entries (decisions / anchors)',
+      'web.searchHint': 'Search matches words only; results list entries only, and details open in a new tab. An empty query browses the selected scope (20 at a time, up to 100).',
+      'web.emptyQuery': 'Type a keyword, or choose a project/case/theory scope and search empty to browse.',
+      'web.resultLine': '{total} hit(s) (showing {shown}); project {p} · case {c} · theory {th}',
+      'web.more': 'Load more (+{n})',
+      'web.moreHint': 'Appends only this batch; never preloads the full table; at most 100.',
+      'web.allShown': 'Showing at most 100 in this scope; narrow with a keyword or a narrower scope.',
+      'web.noResults': 'No hits; try another word or scope.',
+      'web.browseEmpty': 'No entries in this scope yet.',
+      'web.openFailed': 'Cannot open this node: {ref} (unresolved reference)',
+      'web.graphHint': 'Click a node to read its entry in a new tab; use + on a node to expand inner decisions/anchors. Edges start with evidence only; turn on citation/inferred/personal as needed. Path, edge list, and manual edges live under Advanced relations.',
+      'web.narrowHint': 'A narrow panel shows the relation list; click Fullscreen (top right) or widen the panel to see the graph.',
+      'web.advanced': 'Advanced relations (path / edge list / manual edge)',
+      'web.advancedClose': 'Close advanced relations',
+      'web.counts': 'Project {p} · Case {c} · Theory packs {th}',
+      'settings.lead': 'Memory, library, and project all live here; only the open section loads.',
+      'settings.tab.memory': 'Memory',
+      'settings.tab.library': 'Library',
+      'settings.tab.project': 'Project',
+      'settings.libraryLead': 'Active packs, pending, disabled packs, library checks, and legacy library actions live here; no case/theory bodies are preloaded.',
+      'settings.projectLead': 'Current project, project switching, and asking the agent to assess/update; project content opens in a standalone HTML page.',
+      'settings.openProject': 'Open project page (new tab)',
+      'settings.currentProject': 'Current project',
+      'settings.noCurrent': 'No current project yet: pick one below, or ask the agent to initialize the project knowledge web first.',
+      'settings.switchProject': 'Switch / choose project',
+      // ── Memory page: only the 11 wired methods are toggleable; the rest stay read-only ──
+      'page.memory': 'Memory',
+      'memory.title': 'Memory',
+      'memory.lead': 'Manage general memory: master switch, presets, individually adjustable methods, session mode, and candidate/dispute review. Notices only flag dependencies or conflicts and change nothing; this page makes no model calls and never writes cobweb/.',
+      'memory.working': 'Applying…',
+      'memory.status.title': 'Current status',
+      'memory.status.enabled': 'Master switch',
+      'memory.status.preset': 'Current preset',
+      'memory.status.sessionMode': 'Session mode',
+      'memory.status.project': 'Current project',
+      'memory.status.projectKnown': 'known',
+      'memory.status.projectUnknown': 'not known (user/session scopes still work)',
+      'memory.status.projectKey': 'Project key',
+      'memory.status.dataDir': 'Data directory',
+      'memory.status.settings': 'Runtime settings',
+      'memory.status.requestedPreset': 'Requested preset: {name}',
+      'memory.status.custom': 'Custom (custom)',
+      'memory.status.customHint': 'The current config is not one of the five presets; values below reflect what is actually in effect.',
+      'memory.status.overrides': 'Custom overrides ({n}): {ids}',
+      'memory.status.diff': 'Diffs from the current preset ({n})',
+      'memory.status.settingsIssues': 'Settings file issues ({n})',
+      'memory.switch.title': 'Memory master switch',
+      'memory.switch.hint': 'Off = withdraw memory tools and stop automatic injection/capture; data is not deleted and it can be turned back on.',
+      'memory.switch.aria': 'Memory master switch: currently {state}; activate to toggle',
+      'memory.switch.offConfirm': 'Turning the master switch off withdraws memory tools and stops automatic injection/capture (data is kept). Turn it off?',
+      'memory.confirm.yes': 'Confirm',
+      'memory.confirm.no': 'Cancel',
+      'memory.confirm.off': 'Turn off',
+      'memory.confirm.approve': 'Approve',
+      'memory.confirm.reset': 'Reset',
+      'memory.on': 'On',
+      'memory.off': 'Off',
+      'memory.toggleAria': '{id} {name}: currently {state}; activate to toggle',
+      'memory.toggleHint': 'Click to toggle; on failure the old state is kept and an error is shown.',
+      'memory.reset': 'Reset to config defaults',
+      'memory.reset.hint': 'Clears runtime overrides: master switch, preset and custom method values return to config defaults.',
+      'memory.reset.confirm': 'Reset clears runtime overrides and returns to config defaults. Reset?',
+      'memory.presets.title': 'Presets',
+      'memory.presets.hint': 'Selecting a preset applies it immediately (no confirmation); the result and hints appear on success, and on failure the old state is kept with an error.',
+      'memory.presets.empty': 'No presets returned by the server.',
+      'memory.presets.customHint': 'The config is custom: no preset is selected; pick any preset to return to one.',
+      'memory.presets.diff': 'Diffs from the current preset: {n}; switching presets clears custom overrides.',
+      'memory.preset.current': 'Current',
+      'memory.preset.default': 'Default',
+      'memory.preset.recommended': 'Recommended',
+      'memory.preset.suitable': 'Best for: {text}',
+      'memory.preset.givesUp': 'Gives up: {text}',
+      'memory.preset.cost': 'Cost: {text}',
+      'memory.preset.note': 'Note: {text}',
+      'memory.session.title': "This session's mode",
+      'memory.session.hint': 'Only affects the automatic side of this session (auto-injection/capture); explicit writes and search are unaffected.',
+      'memory.sessionMode.auto': 'Auto',
+      'memory.sessionMode.write-only': 'Write-only',
+      'memory.sessionMode.off': 'Off',
+      'memory.methods.title': 'Individually adjustable methods ({n})',
+      'memory.methods.wiredNoteFallback': 'Only methods that can be adjusted individually are listed here; other memory behavior follows built-in defaults.',
+      'memory.methods.hint': 'Each control saves only that method; unavailable options will not take effect; failures keep the old state and show an error.',
+      'memory.methods.empty': 'No individually adjustable methods are available.',
+      'memory.badShape': 'The memory response is incomplete (missing status.memory or controls); this page does not guess or show fake controls.',
+      'memory.method.controlUnsupported': 'Unrecognized control kind from the server; shown read-only with no fake control.',
+      'memory.unsupported': 'Unavailable',
+      'memory.unsupportedTitle': 'Unavailable; cannot be selected',
+      'memory.valueCurrent': 'current value',
+      'memory.options.group': '{id} {name} options',
+      'memory.triggers.enable': 'Trigger switch',
+      'memory.triggers.hint': 'Triggers that are currently unsupported keep their current value and cannot be selected; use "Remove unsupported triggers" if needed.',
+      'memory.removeUnsupported': 'Remove unsupported triggers ({n})',
+      'memory.multi.hint': 'Multi-select; keep at least one scope for anything to be read or written.',
+      'memory.multi.none': 'No scopes selected: nothing will be read or written.',
+      'memory.range': 'range {range}',
+      'memory.num.invalid': '{key} must be a number',
+      'memory.num.outOfRange': '{key} is out of range ({range})',
+      'memory.save': 'Save',
+      'memory.saveFor': 'Save {id}',
+      'memory.dirty': 'Unsaved',
+      'memory.object.hint': 'The switch applies immediately; changed numbers are submitted with "Save" (keeping the current switch state).',
+      'memory.selects.hint': 'Saving submits each option and the original values of read-only fields; read-only fields are never changed.',
+      'memory.selects.needSupported': 'The current value is outside the available range; choose an available value for each dropdown before saving.',
+      'memory.wrt.riskyNote': 'High-risk write approval cannot be changed in this panel right now: shown read-only and preserved.',
+      'memory.readonlyField': '{label}: {value} (read-only; preserved on save)',
+      'memory.field.maxTokensPerTurn': 'Max tokens per turn',
+      'memory.field.maxEntries': 'Max entries per turn',
+      'memory.field.halfLifeDays': 'Half-life (days)',
+      'memory.field.floor': 'Decay floor (0–1)',
+      'memory.field.explicit': 'Explicit writes',
+      'memory.field.auto': 'Automatic writes',
+      'memory.field.risky': 'Risky write approval',
+      'memory.notices.title': 'Notices ({n})',
+      'memory.notices.hint': 'Notices only flag dependencies or conflicts in the active configuration; they change nothing and do not block saving. A notice does not mean the configuration was rejected.',
+      'memory.notices.severity.warn': 'Warning',
+      'memory.notices.severity.info': 'Info',
+      'memory.notices.kind.dependency': 'Dependency',
+      'memory.notices.kind.conflict': 'Conflict',
+      'memory.notices.ids': 'Related: {ids}',
+      'memory.review.title': 'Candidates and disputed (pending: {n})',
+      'memory.review.hint': 'Dismiss submits immediately; approve asks for one confirmation first (recorded server-side as human confirmation; the actor is fixed there and is not sent by this page). The latest state is shown afterwards.',
+      'memory.review.empty': 'No pending candidates or disputed entries.',
+      'memory.review.more': '{n} more not shown (the server returns at most 20).',
+      'memory.review.status.candidate': 'candidate',
+      'memory.review.status.disputed': 'disputed',
+      'memory.review.kind': 'kind {kind}',
+      'memory.review.scope': 'scope {scope}',
+      'memory.review.updated': 'Updated {time}',
+      'memory.review.approve': 'Approve',
+      'memory.review.dismiss': 'Dismiss',
+      'memory.review.approveAria': 'Approve: {title}',
+      'memory.review.dismissAria': 'Dismiss: {title}',
+      'memory.review.approveConfirm': 'Approving "{title}" makes it active and records human confirmation server-side. Approve?',
+      'memory.review.supersedes': 'Supersedes: {ref}',
+      'memory.conflicts.title': 'Same-title conflicts (read-only, {n})',
+      'memory.conflicts.hint': 'Multiple active entries share scope, kind and title; shown read-only for a human to keep or supersede—this page does not auto-resolve.',
+      'memory.conflicts.ids': 'Entries: {ids}',
+      'memory.conflicts.none': 'No same-title conflicts.',
+      'memory.expired.title': 'Expired (read-only, {n})',
+      'memory.expired.hint': 'Expired entries are not auto-injected; shown read-only, and this page does not change their status.',
+      'memory.expired.none': 'No expired entries.',
+      'memory.review.until': 'Valid until {time}',
+      'memory.review.issues': 'Review issues ({n})',
+      'memory.done.enabled': 'Master switch is now {state}; the latest server state is shown.',
+      'memory.done.preset': 'Preset switched to "{name}"; the latest server state is shown.',
+      'memory.done.set': '{id} saved; the latest server state is shown.',
+      'memory.done.mode': 'Session mode set to "{name}"; the latest server state is shown.',
+      'memory.done.approve': 'Approved; the server recorded human confirmation and returned the latest state.',
+      'memory.done.dismiss': 'Dismissed; the server returned the latest state.',
+      'memory.done.reset': 'Reset to config defaults; the latest server state is shown.',
+      'memory.done.saved': 'Applied; the latest server state is shown.',
+      'memory.actionFailed': 'Action failed: {message}; the server state is unchanged (the old state is still shown, and unsaved input stays in the form — fix it or refresh to discard).',
+      'memory.localInvalid': 'Not submitted: {message}; fix it and save again.',
       'unused.key': '—',
     }
 
@@ -1027,18 +1355,8 @@ window.__ModuleLoader__.load({
       if (s.startsWith('sha256:')) return `${s.slice(0, 13)}…`
       return s
     }
-    const shortSha = (s) => {
-      const raw = String(s ?? '')
-      if (raw.startsWith('sha256:')) return `${raw.slice(0, 16)}…`
-      if (raw.startsWith('casefile:sha256:')) return `casefile:${raw.slice(16, 24)}…`
-      if (raw.startsWith('snapshot:sha256:')) return `snapshot:${raw.slice(16, 24)}…`
-      return raw.length > 26 ? `${raw.slice(0, 24)}…` : raw
-    }
     const roleLabel = (t, role) => (role ? t(ROLE_LABEL_KEYS[role] ?? role) : '')
-    const anchorKindLabel = (t, kind) => (kind ? t(ANCHOR_KIND_KEYS[kind] ?? 'anchorKind.other') : '')
     const verText = (t, state) => (state ? t(`ver.${state}`) : '')
-    const basisText = (t, state) => (state ? t(`basis.${state}`) : '')
-    const trustText = (t, tier) => (tier ? t(`trust.${tier}`) ?? tier : '')
     const verReason = (t, state) => (state ? t(`project.picker.stale.${state}`) ?? state : '')
 
     const safeStorage = (which) => {
@@ -1150,6 +1468,13 @@ window.__ModuleLoader__.load({
       ACTIVE_LIB = ''
     }
     const libParam = (p) => (ACTIVE_LIB ? p + (p.includes('?') ? '&' : '?') + 'library=' + encodeURIComponent(ACTIVE_LIB) : p)
+    // 条目详情页 URL 契约（与 src/net/entry.js 一致）：ref 必填；project 用于解析项目侧引用；library 由 libParam 追加。
+    const entryHref = (ref, projectId) => {
+      const sp = new URLSearchParams()
+      sp.set('ref', String(ref))
+      if (projectId) sp.set('project', String(projectId))
+      return '/okf/entry?' + sp.toString()
+    }
 
     // ── 数据通道：/okf/net（x-scribe:1）；旧库动作走 /okf/lib ──────────
     const getJson = async (path) => {
@@ -1190,7 +1515,7 @@ window.__ModuleLoader__.load({
       return body
     }
 
-    const makeNetApi = (sessionId, getProject) => {
+    const makeNetApi = (sessionId, getProject, getCwd) => {
       const base = (path, params = {}) => {
         const sp = new URLSearchParams()
         if (sessionId) sp.set('session', String(sessionId))
@@ -1204,6 +1529,16 @@ window.__ModuleLoader__.load({
         const q = sp.toString()
         return libParam(`/okf/net/${path}${q ? '?' + q : ''}`)
       }
+      // 记忆页：session + cwd（当前项目 root；没有当前项目就不传 cwd）。
+      // memory 端点与库无关、也不带 project；沿用 libParam 只影响多库时的 library 参数（服务端忽略）。
+      const memoryBase = () => {
+        const sp = new URLSearchParams()
+        if (sessionId) sp.set('session', String(sessionId))
+        const cwd = typeof getCwd === 'function' ? getCwd() : ''
+        if (cwd) sp.set('cwd', String(cwd))
+        const q = sp.toString()
+        return libParam(`/okf/net/memory${q ? '?' + q : ''}`)
+      }
       return {
         // /okf/net
         state: () => getJson(base('state', { project: typeof getProject === 'function' ? getProject() : '' })),
@@ -1213,6 +1548,8 @@ window.__ModuleLoader__.load({
         search: (params = {}) => getJson(base('search', params)),
         graph: (params = {}) => getJson(base('graph', params)),
         anchor: (ref, opts = {}) => getJson(base('anchor', { ref, ...(opts.include_inferred ? { include_inferred: 1 } : {}) })),
+        memory: () => getJson(memoryBase()),
+        memoryAct: (payload) => postOverlay(memoryBase(), payload),
         overlay: (payload) => postOverlay(libParam('/okf/net/overlay'), payload),
         // 旧库动作：/okf/lib（理论页「库管理」；不发命令、不留对话记录）
         lib: {
@@ -1297,9 +1634,6 @@ window.__ModuleLoader__.load({
       .net-btn[aria-expanded="true"]{border-color:var(--sb-text-2);color:var(--sb-text)}
       .net-btn-primary{background:var(--sb-accent-strong);border-color:var(--sb-accent-strong);color:var(--sb-on-accent)}
       .net-btn-primary:hover{filter:brightness(1.05)}
-      .net-chip{display:inline-flex;align-items:center;gap:4px;min-height:var(--sb-target);padding:2px 8px;border:1px solid transparent;border-radius:999px;background:var(--sb-soft);color:var(--sb-text-2);font:inherit;font-size:var(--sb-fs-meta);cursor:pointer;white-space:nowrap}
-      .net-chip:hover{border-color:var(--sb-border)}
-      .net-chip[aria-current="location"]{background:var(--sb-surface-2);border-color:var(--sb-text-2);color:var(--sb-text);font-weight:600}
       .net-card{background:var(--sb-surface);border:1px solid var(--sb-border);border-radius:var(--sb-radius);padding:var(--sb-card-pad);min-width:0;margin:0 0 var(--sb-gap)}
       .net-card-quiet{background:var(--sb-surface-2)}
       .net-tag{display:inline-flex;align-items:center;gap:3px;font-size:var(--sb-fs-meta);line-height:18px;min-height:18px;padding:0 6px;border-radius:var(--sb-radius-sm);background:var(--sb-soft);color:var(--sb-text-2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
@@ -1323,21 +1657,18 @@ window.__ModuleLoader__.load({
       .net-mono{font-family:var(--sb-mono);font-size:var(--sb-fs-meta);word-break:break-all}
       .net-muted{color:var(--sb-muted);font-size:var(--sb-fs-meta)}
       .net-text2{color:var(--sb-text-2)}
-      .net-field{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 8px;margin:4px 0;font-size:var(--sb-fs-body)}
-      .net-field > dt{color:var(--sb-muted);font-size:var(--sb-fs-meta);padding-top:1px}
-      .net-field > dd{margin:0;min-width:0;color:var(--sb-text)}
-      .net-list{margin:2px 0 0;padding:0 0 0 16px;font-size:var(--sb-fs-body)}
-      .net-list li{margin:1px 0;min-width:0}
       .net-muted-block{color:var(--sb-muted);font-size:var(--sb-fs-meta);margin:3px 0}
       .net-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--sb-mono);font-size:var(--sb-fs-meta);line-height:1.5;background:var(--sb-surface-2);border:1px solid var(--sb-border-soft);border-radius:var(--sb-radius-sm);padding:8px;margin:5px 0;max-height:280px;overflow:auto;color:var(--sb-text-2)}
       .net-alert{background:var(--sb-danger-soft);border:1px solid var(--sb-danger);color:var(--sb-danger);border-radius:var(--sb-radius-sm);padding:8px 10px;margin:6px 0;font-size:var(--sb-fs-body)}
       .net-notice{background:var(--sb-ok-soft);border:1px solid var(--sb-ok);color:var(--sb-ok);border-radius:var(--sb-radius-sm);padding:6px 10px;margin:6px 0;font-size:var(--sb-fs-meta);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
       .net-degrade{background:var(--sb-warn-soft);border:1px solid var(--sb-warn);color:var(--sb-warn);border-radius:var(--sb-radius-sm);padding:6px 10px;margin:6px 0;font-size:var(--sb-fs-meta)}
       .net-loading{color:var(--sb-muted);font-size:var(--sb-fs-body);padding:10px 0}
+      .net-busy{color:var(--sb-muted);font-size:var(--sb-fs-meta);margin:2px 0}
       .net-empty{border:1px dashed var(--sb-border);border-radius:var(--sb-radius);padding:12px;color:var(--sb-text-2);font-size:var(--sb-fs-body);margin:6px 0}
       .net-empty p{margin:0 0 6px}
       .net-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
       .net-ask{display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:min(760px,100%)}
+      .net-settings-project .net-ask{align-items:flex-start}
       .net-ask-fallback{width:min(720px,76vw);max-width:100%;display:flex;flex-direction:column;gap:4px}
       .net-ask-fallback textarea{width:100%;box-sizing:border-box;font:inherit;font-size:11px;line-height:1.5;color:var(--sb-text);background:var(--sb-surface);border:1px solid var(--sb-border);border-radius:6px;padding:8px;resize:vertical}
       .net-picker{max-width:560px}
@@ -1345,21 +1676,29 @@ window.__ModuleLoader__.load({
       .net-picker-row:hover{border-color:var(--sb-text-2)}
       .net-picker-row[disabled]{opacity:.6;cursor:default}
       .net-picker-row[aria-current="true"]{border-color:var(--sb-role-project);background:var(--sb-role-project-soft)}
-      .net-projcols{display:block}
-      .net-two{display:block}
-      .net-two-list{min-width:0}
-      .net-two-detail{min-width:0}
       .net-searchbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
-      .net-searchbar .net-input{flex:1 1 160px;width:auto}
-      .net-scope{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+      .net-searchbar .net-input{flex:1 1 160px;width:220px;min-width:0}
+      .net-web-head{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:2px 0 8px}
+      .net-web-head .net-h2{margin:0}
+      .net-websearch .net-searchform{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+      .net-websearch .net-searchform .net-input{flex:1 1 220px;width:auto;min-width:0}
+      .net-webresults{margin-top:8px}
+      .net-searchlist{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+      .net-searchrow{padding:7px 0;border-top:1px solid var(--sb-border);min-width:0}
+      .net-searchrow:first-child{border-top:0}
+      .net-searchopen{flex:1 1 auto;background:transparent;border:0;padding:2px 4px;text-align:left;min-width:0}
+      .net-searchopen:hover{text-decoration:underline}
+      .net-searchsnippet{font-size:var(--sb-fs-meta);color:var(--sb-text-2);margin:2px 0 2px 4px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      .net-searchref{font-size:var(--sb-fs-meta);margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+      .net-subnav{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+      .net-subnav .net-btn[aria-pressed="true"]{background:var(--sb-surface-2);border-color:var(--sb-text-2);color:var(--sb-text);font-weight:600}
+      .net-subnav .net-btn[aria-pressed="true"]::before{content:none}
+      .net-gslot{gap:4px}
+      .net-gnode{flex:1 1 auto;width:auto}
+      .net-app .net-gexpand{flex:none;width:28px;min-width:28px;min-height:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:var(--sb-text-2);font:inherit;font-size:var(--sb-fs-meta);cursor:pointer;line-height:1}
+      .net-app .net-gexpand:hover{border-color:var(--sb-text-2);color:var(--sb-text)}
       .net-filterrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0;font-size:var(--sb-fs-meta)}
       .net-filterrow select{max-width:150px}
-      .net-hit{padding:7px 8px;border:0;border-radius:var(--sb-radius-sm);background:transparent;width:100%;box-sizing:border-box;text-align:left;font:inherit;color:inherit;display:block}
-      .net-hit:hover{background:var(--sb-surface-2)}
-      .net-hit-title{border:0;background:none;color:var(--sb-link);font:inherit;font-weight:600;text-align:left;padding:0 2px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;max-width:100%}
-      .net-hit-title:hover{filter:brightness(1.1)}
-      .net-group{border-left:3px solid var(--sb-border);padding:2px 0 2px 8px;margin:8px 0}
-      .net-group-title{font-size:var(--sb-fs-meta);font-weight:600;color:var(--sb-text-2);margin:0 0 2px;overflow-wrap:anywhere}
       .net-svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
       .net-svg .e-contains{stroke:var(--sb-border);stroke-width:1}
       .net-svg .e-evidence{stroke:var(--sb-text-2);stroke-width:1.4}
@@ -1379,7 +1718,11 @@ window.__ModuleLoader__.load({
       .net-gnode .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto}
       .net-gnode-unresolved{border-style:dashed;opacity:.85}
       .net-graphlist{display:block}
+      .net-narrow-only{display:block}
       .net-glist-row{display:flex;align-items:center;gap:5px;padding:2px 0 2px 10px;min-width:0}
+      .net-glist-row>.net-glist-node{flex:1 1 auto;min-width:0}
+      .net-glist-node .glyph{flex:none;font-size:var(--sb-fs-meta);line-height:1}
+      .net-glist-node .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto}
       .net-glist-edge{font-size:var(--sb-fs-meta);color:var(--sb-muted);padding:0 0 2px 20px;overflow-wrap:anywhere}
       .net-edge{display:flex;flex-direction:column;gap:2px;padding:4px 6px;border-bottom:1px dashed var(--sb-border-soft);font-size:var(--sb-fs-meta);min-width:0}
       .net-edge:last-child{border-bottom:0}
@@ -1388,29 +1731,51 @@ window.__ModuleLoader__.load({
       .net-overlayform label{display:flex;flex-direction:column;gap:2px;font-size:var(--sb-fs-meta);color:var(--sb-muted);min-width:0}
       .net-overlayform label>*{max-width:100%;min-width:0}
       .net-overlayform .net-select,.net-overlayform .net-input{width:100%;box-sizing:border-box}
-      .net-kpis{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
-      .net-kpi{display:flex;flex-direction:column;min-width:64px;padding:5px 8px;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface)}
-      .net-kpi .k{font-size:var(--sb-fs-meta);color:var(--sb-muted)}
-      .net-kpi .v{font-size:var(--sb-fs-title);font-weight:600;font-variant-numeric:tabular-nums}
-      .net-kpi[aria-pressed="true"]{border-color:var(--sb-text-2);background:var(--sb-surface-2)}
+      .net-mem-sec{margin:10px 0}
+      .net-mem-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:6px 0}
+      .net-mem-method{border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);padding:8px 10px;min-width:0}
+      .net-mem-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+      .net-mem-note{font-size:var(--sb-fs-meta);color:var(--sb-text-2);margin:4px 0;overflow-wrap:anywhere}
+      .net-mem-opts{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0;min-width:0}
+      .net-mem-opts .net-btn{white-space:normal;text-align:left}
+      .net-mem-field{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:5px 0;min-width:0}
+      .net-mem-field label{display:inline-flex;align-items:center;gap:4px;font-size:var(--sb-fs-meta);color:var(--sb-text-2);min-width:0;max-width:100%}
+      .net-mem-num{width:112px;max-width:100%;box-sizing:border-box;height:var(--sb-ctl-h);min-height:var(--sb-target);border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:var(--sb-text);padding:0 6px;font:inherit;font-size:var(--sb-fs-meta)}
+      .net-mem-presets{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:6px 0}
+      .net-mem-preset{display:block;width:100%;box-sizing:border-box;text-align:left;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:var(--sb-text);font:inherit;font-size:var(--sb-fs-body);padding:8px 10px;cursor:pointer;min-width:0;min-height:var(--sb-target)}
+      .net-mem-preset:hover{border-color:var(--sb-text-2)}
+      .net-mem-preset[aria-pressed="true"]{border-color:var(--sb-text-2);background:var(--sb-surface-2);box-shadow:inset 3px 0 0 var(--sb-text-2)}
+      .net-mem-preset[aria-pressed="true"]::before{content:"✓ ";font-weight:600}
+      .net-mem-preset[disabled]{opacity:.6;cursor:default}
+      .net-mem-preset-name{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;min-width:0}
+      .net-mem-preset .net-mem-note{margin:2px 0}
+      .net-mem-ro{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;padding:4px 0;border-bottom:1px dashed var(--sb-border-soft);font-size:var(--sb-fs-meta);min-width:0}
+      .net-mem-ro:last-child{border-bottom:0}
+      .net-mem-ro-title{font-weight:600;color:var(--sb-text);overflow-wrap:anywhere}
+      .net-mem-ro-note{color:var(--sb-text-2);overflow-wrap:anywhere;flex:1 1 220px;min-width:0}
+      .net-mem-review{border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);padding:8px 10px;margin:6px 0;min-width:0}
+      .net-mem-snippet{font-size:var(--sb-fs-meta);color:var(--sb-text-2);margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+      .net-mem-value{font-family:var(--sb-mono);font-size:var(--sb-fs-meta);overflow-wrap:anywhere;min-width:0;max-width:100%}
+      .net-mem-details{margin:6px 0;min-width:0}
+      .net-mem-details summary{cursor:pointer;padding:3px 0;color:var(--sb-text)}
+      .net-mem-confirm{display:flex;flex-direction:column;gap:4px;min-width:0}
+      .net-mem-confirm .net-actions{margin:2px 0 0}
       .net-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
       .net-skiplink{position:absolute;left:-9999px;top:auto}
       .net-skiplink:focus{left:8px;top:8px;z-index:10;background:var(--sb-surface);color:var(--sb-text);padding:4px 8px;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm)}
       @container (min-width: 760px){
-        .net-projcols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--sb-gap);align-items:start}
+        .net-mem-presets{grid-template-columns:repeat(2,minmax(0,1fr))}
       }
-      @container (min-width: 860px){
-        .net-two{display:grid;grid-template-columns:280px minmax(0,1fr);gap:var(--sb-gap);align-items:start}
-      }
-      @container (min-width: 640px){
+      @container (min-width: 600px){
         .net-graphcols{display:block}
         .net-graphlist{display:none}
+        .net-narrow-only{display:none}
       }
       @container (max-width: 320px){
         .net-count,.net-roleword{display:none}
       }
       @media (prefers-reduced-motion: no-preference){
-        .net-tab,.net-btn,.net-row,.net-chip,.net-gnode{transition:background .12s ease,border-color .12s ease}
+        .net-tab,.net-btn,.net-row,.net-gnode{transition:background .12s ease,border-color .12s ease}
       }
       @media (prefers-reduced-motion: reduce){
         .net-app *{transition:none!important;animation:none!important}
@@ -1418,17 +1783,6 @@ window.__ModuleLoader__.load({
     `
 
     // ── 通用小组件 ──────────────────────────────────────────────────
-    function RoleTag({ kind, t }) {
-      const k = kind === 'project' || kind === 'case' || kind === 'theory' ? kind : null
-      const label = k ? t(`role.${k}`) : t('common.unknown')
-      return h('span', { className: `net-tag${k ? ` net-tag-${k}` : ''}` }, k ? h('span', { className: `net-dot net-dot-${k}`, 'aria-hidden': 'true' }) : null, label)
-    }
-    function TrustTag({ tier, t, stale, by, at }) {
-      if (!tier) return null
-      const cls = tier === 'human-reviewed' ? 'net-tag-ok' : tier === 'machine-confirmed' ? 'net-tag-theory' : 'net-tag-muted'
-      const hint = stale ? t('case.detail.trustStale', { by: by || '?', at: at || '?' }) : t('case.detail.trust')
-      return h('span', { className: `net-tag ${cls}`, title: hint }, trustText(t, tier))
-    }
     function RoleChip({ role, t }) {
       if (!role) return null
       return h('span', { className: `net-tag${role === 'decisive' ? ' net-tag-project' : ''}` }, roleLabel(t, role))
@@ -1450,6 +1804,21 @@ window.__ModuleLoader__.load({
         onRetry ? h('div', { className: 'net-actions' }, h('button', { type: 'button', className: 'net-btn', onClick: onRetry }, t('common.retry'))) : null,
       )
     }
+    // 刷新失败但已有旧数据：错误与重试显示在数据区顶部，旧数据继续留在下面（不静默吞错、不丢旧数据）。
+    function StaleError({ t, message, onRetry, scope }) {
+      return h(
+        'div',
+        { className: 'net-alert net-stale', role: 'alert' },
+        h('div', null, t('state.error', { message: message || t('common.unknown') })),
+        h('div', null, t('state.staleData')),
+        scope ? h('div', { className: 'net-muted' }, t('state.errorScope', { scope })) : null,
+        onRetry ? h('div', { className: 'net-actions' }, h('button', { type: 'button', className: 'net-btn', onClick: onRetry }, t('common.retry'))) : null,
+      )
+    }
+    // 刷新中且已有旧数据：小状态文字 + aria-busy，不替换内容、不禁用操作。
+    function BusyLine({ t }) {
+      return h('div', { className: 'net-busy', role: 'status', 'aria-busy': 'true' }, t('state.refreshing'))
+    }
     function EmptyState({ t, title, hint, children }) {
       return h(
         'div',
@@ -1470,57 +1839,6 @@ window.__ModuleLoader__.load({
       }
       return h('button', { type: 'button', className: 'net-btn net-btn-quiet', onClick: onCopy }, done ? t('nav.copied') : label || t('nav.copy'))
     }
-    // 锚点片段：就地展开一条（/okf/net/anchor）。一次只展开一条由父级控制 ref。
-    function AnchorInline({ api, anchorRef, t }) {
-      const [s, reload] = useNet(() => api.anchor(anchorRef), [api, anchorRef])
-      if (s.status === 'loading' && !s.data) return h('div', { className: 'net-muted', role: 'status' }, t('state.loading'))
-      if (s.status === 'error' && !s.data) return h(ErrorState, { t, message: s.error, onRetry: reload, scope: 'anchor' })
-      const a = s.data && s.data.anchor
-      if (!a) return null
-      return h(
-        'div',
-        { className: 'net-card net-card-quiet' },
-        h(
-          'div',
-          { className: 'net-rowline' },
-          h('span', { className: 'net-tag net-tag-muted' }, anchorKindLabel(t, a.kind)),
-          h('span', { className: 'net-mono net-grow' }, a.at || ''),
-          a.inferred ? h('span', { className: 'net-tag net-tag-warn' }, t('anchor.inferred')) : null,
-          a.resolved === false ? h('span', { className: 'net-tag net-tag-danger' }, t('common.unresolved')) : null,
-          a.fragment_ok === false ? h('span', { className: 'net-tag net-tag-warn' }, t('common.fragmentMissing')) : null,
-        ),
-        a.note ? h('div', { className: 'net-muted-block' }, a.note) : null,
-        a.issue ? h('div', { className: 'net-degrade' }, `${t('anchor.issue')}：${a.issue}${a.issue_message ? ' · ' + a.issue_message : ''}`) : null,
-        a.slice && a.slice.text
-          ? h(
-              'div',
-              null,
-              h(
-                'div',
-                { className: 'net-muted' },
-                `${t('anchor.slice')}：${a.slice.from_line != null ? `L${a.slice.from_line}${a.slice.to_line && a.slice.to_line !== a.slice.from_line ? '-L' + a.slice.to_line : ''} · ` : ''}${a.slice.language || ''}${a.slice.truncated ? ' · ' + t('common.truncated', { n: a.slice.max_chars }) : ''}`,
-              ),
-              h('pre', { className: 'net-pre' }, a.slice.text),
-            )
-          : h('div', { className: 'net-muted-block' }, a.source && a.source.kind === 'url' ? t('anchor.url') : t('anchor.noSlice')),
-        a.implements && a.implements.length
-          ? h(
-              'div',
-              { className: 'net-muted-block' },
-              `${t('project.methods.implements')}：`,
-              a.implements.map((im) =>
-                h('span', { key: im.ref, className: 'net-rowline' }, h('span', { className: `net-tag ${im.resolved === false ? 'net-tag-danger' : 'net-tag-ok'}` }, im.resolved === false ? t('common.unresolved') : '✓'), h('span', { className: 'net-mono' }, shortId(im.ref.split('#')[0]))),
-              ),
-            )
-          : null,
-      )
-    }
-    // 只读展示一个对象；kind 决定色条 + 名称（颜色不单独表意）。
-    function KindTag({ kind, t }) {
-      const k = kind === 'project' || kind === 'case' || kind === 'theory' ? kind : null
-      if (!k) return null
-      return h('span', { className: `net-tag net-tag-${k}` }, t(`kind.${k}`))
-    }
 
     // ── 壳 ──────────────────────────────────────────────────────────
     function NetApp({ sessionId, layout, t: tProp }) {
@@ -1530,17 +1848,15 @@ window.__ModuleLoader__.load({
       const full = layout === 'full'
       const [epoch, setEpoch] = React.useState(0)
       const [projectChoice, setProjectChoice] = React.useState(() => readSessionProject(sessionId))
-      const [view, setView] = React.useState('project')
-      const [visited, setVisited] = React.useState({ project: true })
-      const [caseRef, setCaseRef] = React.useState(null)
-      const [caseFrom, setCaseFrom] = React.useState('cases')
-      const [theoryRef, setTheoryRef] = React.useState(null)
-      const [theoryFrom, setTheoryFrom] = React.useState('theory')
-      const [graphReq, setGraphReq] = React.useState(null)
-      const [searchReq, setSearchReq] = React.useState(null)
+      // 两页：蛛网（默认，关系图 + 按需搜索）与设置（记忆 / 知识库 / 项目）。
+      // 案例、理论、项目内容不再在面板里预载整表；条目详情由 /okf/entry 新标签页读取。
+      const [view, setView] = React.useState('web')
+      const [visited, setVisited] = React.useState({ web: true })
       const [notice, setNotice] = React.useState(null)
       const [focusTarget, setFocusTarget] = React.useState(null)
-      const api = React.useMemo(() => makeNetApi(sessionId ?? '', () => projectChoice), [sessionId, projectChoice])
+      // 记忆页 cwd：取当前项目 root（state.current.root，缺时从 state.projects 找）；无当前项目则不传。
+      const cwdRef = React.useRef('')
+      const api = React.useMemo(() => makeNetApi(sessionId ?? '', () => projectChoice, () => cwdRef.current), [sessionId, projectChoice])
       const [st, reloadSt] = useNet(() => api.state(), [api, epoch])
 
       const refresh = () => setEpoch((n) => n + 1)
@@ -1564,45 +1880,47 @@ window.__ModuleLoader__.load({
           /* focus 失败不影响可用 */
         }
         setFocusTarget(null)
-      }, [focusTarget, view, caseRef, theoryRef])
+      }, [focusTarget, view])
 
       const data = st.data
       const current = data && data.current ? data.current : null
       const currentPid = current ? current.project_id : ''
+      const currentRoot = current && current.root
+        ? String(current.root)
+        : ((data && Array.isArray(data.projects) ? data.projects.find((p) => p && p.project_id === currentPid && p.root) : null) || {}).root || ''
+      cwdRef.current = currentRoot
       const resolution = (data && data.resolution) || { source: 'none', stale: false, reason: null }
       const stale = data && data.stale ? data.stale : null
       const libraries = (data && data.library && data.library.libraries) || []
       const curLibId = (data && data.library && data.library.id) || ''
       const counts = (data && data.counts) || { projects: 0, cases: 0, theories: 0 }
-      const pageKey = `${currentPid || 'none'}|${epoch}|${projectChoice || ''}`
+      const pageKey = `${currentPid || 'none'}|${curLibId || 'lib'}|${epoch}|${projectChoice || ''}`
 
-      const goPage = (id) => {
+      const goPage = (id, opts = {}) => {
         setVisited((v) => ({ ...v, [id]: true }))
         setView(id)
+        // 键盘 roving 切换：焦点在渲染后落到新 tab（net-tab-<id>），不能被页标题 effect 抢走；
+        // 鼠标点击/页内跳转仍沿用原行为聚焦页标题。
+        if (opts.focus === 'tab') {
+          setFocusTarget('net-tab-' + id)
+          return
+        }
         setFocusTarget('net-page-title-' + id)
       }
       const chooseProject = (pid) => {
         writeSessionProject(sessionId, pid)
         if (pid) writeLastProject(pid)
         setProjectChoice(pid || '')
-        setView('project')
-        setVisited({ project: true })
-        setCaseRef(null)
-        setTheoryRef(null)
-        setGraphReq(null)
-        setSearchReq(null)
-        setFocusTarget('net-project-title')
+        setView('web')
+        setVisited((v) => ({ ...v, web: true }))
+        setFocusTarget('net-page-title-web')
       }
       const clearProject = () => {
         writeSessionProject(sessionId, '')
         setProjectChoice('')
-        setView('project')
-        setVisited({ project: true })
-        setCaseRef(null)
-        setTheoryRef(null)
-        setGraphReq(null)
-        setSearchReq(null)
-        setFocusTarget('net-project-title')
+        setView('web')
+        setVisited((v) => ({ ...v, web: true }))
+        setFocusTarget('net-page-title-web')
       }
       const switchLib = (id) => {
         ACTIVE_LIB = id
@@ -1612,87 +1930,31 @@ window.__ModuleLoader__.load({
           /* 隐私模式下存不了：本次会话内仍生效 */
         }
         setEpoch((n) => n + 1)
-        setCaseRef(null)
-        setTheoryRef(null)
-        setGraphReq(null)
-        setSearchReq(null)
-        setVisited({ project: true })
-        setView('project')
-        setFocusTarget('net-page-title-project')
+        setVisited((v) => ({ ...v, [view]: true }))
+        setFocusTarget('net-page-title-' + view)
       }
-      const openCase = (ref, from) => {
-        const base = String(ref ?? '').replace(/#a\d+$/, '')
-        setCaseRef(base)
-        setCaseFrom(from || 'cases')
-        setVisited((v) => ({ ...v, cases: true }))
-        setView('cases')
-        setFocusTarget('net-case-detail-title')
-      }
-      const closeCase = () => {
-        const from = caseFrom
-        setCaseRef(null)
-        if (from === 'search') {
-          setView('search')
-          setFocusTarget('net-page-title-search')
-        } else if (from === 'graph') {
-          setView('graph')
-          setFocusTarget('net-page-title-graph')
-        } else if (from === 'theory') {
-          setView('theory')
-          setFocusTarget('net-theory-detail-title')
-        } else if (from === 'project') {
-          setView('project')
-          setFocusTarget('net-project-title')
-        } else {
-          setView('cases')
-          setFocusTarget('net-case-list-title')
+      // 条目详情统一在新标签的只读 HTML 页打开；URL 契约与 /okf/entry 一致。
+      const openEntry = (ref, projectId) => {
+        const value = String(ref || '')
+        if (!/^(project|case|theory):/.test(value)) {
+          showNotice(t('web.openFailed', { ref: value || '—' }))
+          return
         }
-      }
-      const openTheory = (ref, from) => {
-        setTheoryRef(ref)
-        setTheoryFrom(from || 'theory')
-        setVisited((v) => ({ ...v, theory: true }))
-        setView('theory')
-        setFocusTarget('net-theory-detail-title')
-      }
-      const closeTheory = () => {
-        const from = theoryFrom
-        setTheoryRef(null)
-        if (from === 'search') {
-          setView('search')
-          setFocusTarget('net-page-title-search')
-        } else if (from === 'graph') {
-          setView('graph')
-          setFocusTarget('net-page-title-graph')
-        } else if (from === 'cases') {
-          setView('cases')
-          setFocusTarget('net-case-detail-title')
-        } else if (from === 'project') {
-          setView('project')
-          setFocusTarget('net-project-title')
-        } else {
-          setView('theory')
-          setFocusTarget('net-theory-list-title')
+        const ownPid = value.startsWith('project:') ? value.slice('project:'.length).split('/')[0].split('#')[0] : ''
+        const pid = ownPid || (projectId !== undefined ? projectId : currentPid)
+        try {
+          window.open(libParam(entryHref(value, pid)), '_blank', 'noopener')
+        } catch {
+          showNotice(t('web.openFailed', { ref: value }))
         }
-      }
-      const openSearch = (req) => {
-        setSearchReq({ id: Date.now(), q: '', scope: 'all', filters: {}, ...req })
-        setVisited((v) => ({ ...v, search: true }))
-        setView('search')
-        setFocusTarget('net-page-title-search')
-      }
-      const openGraph = (root) => {
-        setGraphReq({ id: Date.now(), root: root || '' })
-        setVisited((v) => ({ ...v, graph: true }))
-        setView('graph')
-        setFocusTarget('net-page-title-graph')
       }
       const goto = (id) => {
-        if (id === 'project' && currentPid) setVisited((v) => ({ ...v, project: true }))
+        if (id !== 'web' && id !== 'settings') return
+        setVisited((v) => ({ ...v, [id]: true }))
         goPage(id)
       }
 
-      // roving tablist：←/→/Home/End
+      // roving tablist：←/→/Home/End；焦点由 focusTarget 在渲染后落到新 tab（不再即时聚焦旧 DOM）。
       const onTabKey = (e) => {
         const ids = PAGES.map((p) => p.id)
         const i = ids.indexOf(view)
@@ -1703,34 +1965,13 @@ window.__ModuleLoader__.load({
         else if (e.key === 'End') next = ids[ids.length - 1]
         if (!next) return
         e.preventDefault()
-        goPage(next)
-        try {
-          const el = document.getElementById('net-tab-' + next)
-          if (el && el.focus) el.focus()
-        } catch {
-          /* ignore */
-        }
-      }
-      // Esc：从详情回列表/关详情；输入框内先清输入（由输入框自己拦）
-      const onRootKeyDown = (e) => {
-        if (e.key !== 'Escape') return
-        const tag = e.target && e.target.tagName
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
-        if (view === 'cases' && caseRef) {
-          e.preventDefault()
-          closeCase()
-        } else if (view === 'theory' && theoryRef) {
-          e.preventDefault()
-          closeTheory()
-        }
+        goPage(next, { focus: 'tab' })
       }
 
-      const tabCount = (id) => (id === 'project' ? counts.projects : id === 'cases' ? counts.cases : id === 'theory' ? counts.theories : null)
       const tablist = h(
         'div',
         { className: 'net-tablist', role: 'tablist', 'aria-label': t('nav.title'), onKeyDown: onTabKey },
         PAGES.map((p) => {
-          const n = tabCount(p.id)
           const selected = view === p.id
           return h(
             'button',
@@ -1745,10 +1986,7 @@ window.__ModuleLoader__.load({
               tabIndex: selected ? 0 : -1,
               onClick: () => goPage(p.id),
             },
-            p.role ? h('span', { className: `net-bar net-bar-${p.role}`, 'aria-hidden': 'true' }) : null,
             h('span', null, t(p.labelKey)),
-            n != null && ['project', 'cases', 'theory'].includes(p.id) ? h('span', { className: 'net-count', 'aria-hidden': 'true' }, String(n)) : null,
-            p.roleKey ? h('span', { className: 'net-roleword' }, t(p.roleKey)) : null,
           )
         }),
       )
@@ -1811,6 +2049,7 @@ window.__ModuleLoader__.load({
               )
             : null,
           h('button', { type: 'button', className: 'net-btn net-btn-quiet', onClick: refresh, title: t('nav.refresh') }, t('nav.refresh')),
+          st.busy && data ? h('span', { className: 'net-busy', role: 'status', 'aria-busy': 'true' }, t('state.refreshing')) : null,
         ),
         tablist,
         h('p', { className: 'net-legend' }, t('nav.legend')),
@@ -1841,33 +2080,37 @@ window.__ModuleLoader__.load({
           )
         : null
 
-      const pageProps = { api, state: data, t, full, onGoto: goto, onOpenSearch: openSearch, onOpenGraph: openGraph, onNotice: showNotice, onOpenCase: openCase, onOpenTheory: openTheory }
+      const pageProps = {
+        api,
+        state: data,
+        t,
+        full,
+        counts,
+        onGoto: goto,
+        onNotice: showNotice,
+        onOpenEntry: openEntry,
+        resolution,
+        stale,
+        projects: (data && data.projects) || [],
+        binding,
+        current,
+      }
       const pages = PAGES.map((p) => {
         if (!visited[p.id]) return null
         let body = null
-        if (p.id === 'project') {
-          body = h(ProjectPage, {
+        if (p.id === 'web') {
+          body = h(WebPage, {
             ...pageProps,
-            resolution,
-            current,
-            stale,
-            projects: (data && data.projects) || [],
-            binding,
+            onSelectProject: chooseProject,
+            onClearProject: clearProject,
+          })
+        } else if (p.id === 'settings') {
+          body = h(SettingsPage, {
+            ...pageProps,
             projectChoice,
             onSelectProject: chooseProject,
             onClearProject: clearProject,
-            onOpenCase: openCase,
-            onOpenTheory: openTheory,
-            onOpenSearch: openSearch,
           })
-        } else if (p.id === 'cases') {
-          body = h(CasesPage, { ...pageProps, caseRef, caseFrom, setCaseRef, onOpenCase: openCase, onCloseCase: closeCase, onOpenTheory: openTheory })
-        } else if (p.id === 'theory') {
-          body = h(TheoryPage, { ...pageProps, theoryRef, theoryFrom, onOpenTheory: openTheory, onCloseTheory: closeTheory, onOpenCase: openCase })
-        } else if (p.id === 'search') {
-          body = h(SearchPage, { ...pageProps, request: searchReq, onOpenCase: openCase, onOpenTheory: openTheory })
-        } else if (p.id === 'graph') {
-          body = h(GraphPage, { ...pageProps, state: data, graphReq, onOpenCase: openCase, onOpenTheory: openTheory })
         }
         return h(
           'div',
@@ -1878,9 +2121,18 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { className: `net-app${full ? ' net-full' : ''}`, 'data-layout': layout || 'panel', onKeyDown: onRootKeyDown, 'data-page-key': pageKey },
+        { className: `net-app${full ? ' net-full' : ''}`, 'data-layout': layout || 'panel', 'data-page-key': pageKey, 'aria-busy': st.busy ? 'true' : undefined },
         h('a', { className: 'net-skiplink', href: '#net-content' }, t('nav.title')),
-        h('div', { className: 'net-wrap' }, header, noticeBar, st.status === 'error' && !data ? h(ErrorState, { t, message: st.error, onRetry: reloadSt, scope: '/okf/net/state' }) : null, st.status === 'loading' && !data ? h(Loading, { t }) : null, h('div', { id: 'net-content', key: pageKey }, pages)),
+        h(
+          'div',
+          { className: 'net-wrap' },
+          header,
+          noticeBar,
+          st.status === 'error' && data ? h(StaleError, { t, message: st.error, onRetry: reloadSt, scope: '/okf/net/state' }) : null,
+          st.status === 'error' && !data ? h(ErrorState, { t, message: st.error, onRetry: reloadSt, scope: '/okf/net/state' }) : null,
+          st.status === 'loading' && !data ? h(Loading, { t }) : null,
+          h('div', { id: 'net-content', key: pageKey }, pages),
+        ),
       )
     }
 
@@ -1931,19 +2183,12 @@ window.__ModuleLoader__.load({
                   { className: 'net-rowline net-muted' },
                   p.last_used_at ? `${t('project.picker.lastUsed')}：${String(p.last_used_at).slice(0, 16).replace('T', ' ')}` : t('common.notRecorded'),
                   p.issue_count ? h('span', null, ` · ${t('project.picker.issues', { fail: p.issue_count.fail || 0, warn: p.issue_count.warn || 0 })}`) : null,
-                  p.concept_count != null ? h('span', null, ` · ${p.concept_count} ${t('theory.index.concepts', { n: '' }).trim()}`) : null,
+                  p.concept_count != null ? h('span', null, ` · ${p.concept_count} ${t('project.picker.concepts')}`) : null,
                 ),
               )
             })
           : h(EmptyState, { t, title: t('project.picker.empty'), hint: t('project.picker.initHint') }),
-        h(
-          'div',
-          { className: 'net-actions' },
-          h('span', { className: 'net-muted' }, t('project.picker.initHint')),
-          h('button', { type: 'button', className: 'net-btn', onClick: () => onGoto('cases') }, t('page.cases')),
-          h('button', { type: 'button', className: 'net-btn', onClick: () => onGoto('theory') }, t('page.theory')),
-          h('button', { type: 'button', className: 'net-btn', onClick: () => onGoto('search') }, t('page.search')),
-        ),
+        h('div', { className: 'net-muted-block' }, t('project.picker.initHint')),
       )
     }
 
@@ -1953,7 +2198,9 @@ window.__ModuleLoader__.load({
       const keys = (decisions || [])
         .map((d) => d.question_key)
         .filter(Boolean)
-      const prompt = t('project.askPrompt', { pid: project.project_id, root: project.root, keys: keys.length ? keys.join(', ') : t('common.notRecorded') })
+      // 设置页不预载项目决策：未传入 decisions 时提示先读 cobweb/decisions/，而不是误报“未记录”。
+      const keysText = keys.length ? keys.join(', ') : Array.isArray(decisions) ? t('common.notRecorded') : t('project.askKeysUnknown')
+      const prompt = t('project.askPrompt', { pid: project.project_id, root: project.root, keys: keysText })
       const onClick = async () => {
         if (busy) return
         setBusy(true)
@@ -1985,1232 +2232,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function DecisionCard({ d, lp, api, t, expanded, onToggle, onOpenCase, onOpenTheory, onOpenAnchor, openAnchor }) {
-      const f = d.flags || {}
-      const [anchorOpen, setAnchorOpen] = React.useState(null)
-      const toggleAnchor = (ref) => setAnchorOpen((cur) => (cur === ref ? null : ref))
-      const openTarget = (inf) => {
-        if (inf.target_kind === 'case') onOpenCase(inf.node, 'project')
-        else if (inf.target_kind === 'theory') onOpenTheory(inf.node, 'project')
-      }
-      const infList = d.influences.length
-        ? h(
-            'div',
-            { className: 'net-card net-card-quiet' },
-            h('div', { className: 'net-muted' }, `${t('project.decisions.influences')}（${d.influences.length}）`),
-            d.influences.map((inf, i) => {
-              const isAnchor = /#a\d+$/.test(inf.node)
-              const missingDecisive = inf.role === 'decisive' && (!inf.counterfactual || !inf.evidence)
-              return h(
-                'div',
-                { key: `${inf.node}:${inf.role}:${i}`, className: 'net-edge' },
-                h(
-                  'div',
-                  { className: 'net-edge-line' },
-                  inf.target_kind ? h(KindTag, { kind: inf.target_kind, t }) : null,
-                  h('button', { type: 'button', className: 'net-hit-title', onClick: () => openTarget(inf) }, inf.title || shortId(inf.node)),
-                  h(RoleChip, { role: inf.role, t }),
-                  inf.resolved === false ? h('span', { className: 'net-tag net-tag-danger' }, t('ver.missing')) : h(VerTag, { state: inf.version_state, t }),
-                  isAnchor
-                    ? h('button', { type: 'button', className: 'net-btn net-btn-quiet', 'aria-expanded': anchorOpen === inf.node ? 'true' : 'false', onClick: () => toggleAnchor(inf.node) }, anchorOpen === inf.node ? t('common.less') : t('project.decisions.viewAnchor'))
-                    : null,
-                ),
-                h('div', { className: 'net-mono net-muted' }, `${shortId(inf.node.split('#')[0])}${isAnchor ? '#' + inf.node.split('#')[1] : ''}`),
-                inf.effect ? h('div', { className: 'net-text2' }, `${t('project.decisions.effect')}：${inf.effect}`) : null,
-                inf.evidence ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.evidence')}：“${inf.evidence}”`) : null,
-                inf.counterfactual ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.counterfactual')}：${inf.counterfactual}`) : null,
-                missingDecisive ? h('div', { className: 'net-tag net-tag-warn' }, t('project.decisions.missingCounterfactual')) : null,
-                anchorOpen === inf.node && isAnchor ? h(AnchorInline, { api, anchorRef: inf.node, t }) : null,
-              )
-            }),
-          )
-        : h('div', { className: 'net-muted-block' }, t('project.decisions.noInfluence'))
-
-      const altList = d.alternatives && d.alternatives.length
-        ? h(
-            'div',
-            null,
-            h('div', { className: 'net-muted' }, t('project.decisions.alternatives')),
-            d.alternatives.map((alt, i) =>
-              h(
-                'div',
-                { key: i, className: 'net-card net-card-quiet' },
-                h('div', { className: 'net-text2' }, alt.option || t('common.notRecorded')),
-                alt.rejected_because ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.rejectedBecause')}：${alt.rejected_because}`) : null,
-                alt.when_better ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.whenBetter')}：${alt.when_better}`) : null,
-                alt.evidence ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.alternativeEvidence')}：${alt.evidence}`) : null,
-              ),
-            ),
-          )
-        : h('div', { className: 'net-muted-block' }, t('project.decisions.noAlternatives'))
-
-      const outcomeBlock =
-        !d.outcome && !d.review
-          ? h('div', { className: 'net-muted-block' }, t('project.decisions.noOutcome'))
-          : h(
-              'div',
-              null,
-              h('div', { className: 'net-muted' }, t('project.decisions.outcome')),
-              d.outcome
-                ? h(
-                    'div',
-                    null,
-                    h('div', null, `${t('project.decisions.observed')}：${d.outcome.observed || t('common.notRecorded')}`),
-                    d.outcome.numbers ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.numbers')}：${d.outcome.numbers}`) : null,
-                    d.outcome.at ? h('div', { className: 'net-muted-block' }, `${t('common.time')}：${String(d.outcome.at).slice(0, 16).replace('T', ' ')}`) : null,
-                  )
-                : h('div', { className: 'net-muted-block' }, t('common.notRecorded')),
-              d.review
-                ? h(
-                    'div',
-                    null,
-                    h('div', null, `${t('project.decisions.verdict')}：${d.review.verdict || t('common.notRecorded')}`),
-                    d.review.when_other_better ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.whenOtherBetter')}：${d.review.when_other_better}`) : null,
-                    d.review.note ? h('div', { className: 'net-muted-block' }, d.review.note) : null,
-                  )
-                : null,
-            )
-
-      return h(
-        'article',
-        { className: 'net-card' },
-        h(
-          'div',
-          { className: 'net-rowline' },
-          h('h3', { className: 'net-h3 net-grow' }, d.title || t('common.notRecorded')),
-          d.question_key ? h('span', { className: 'net-tag net-tag-muted net-mono' }, d.question_key) : h('span', { className: 'net-tag net-tag-muted' }, t('common.notRecorded')),
-          d.status ? h('span', { className: 'net-tag net-tag-muted' }, d.status) : null,
-          !f.outcome || !f.review ? h('span', { className: 'net-tag net-tag-warn' }, t('common.notReviewed')) : null,
-        ),
-        h(
-          'dl',
-          { className: 'net-field' },
-          h('dt', null, t('project.decisions.choice')),
-          h('dd', null, d.choice || h('span', { className: 'net-muted' }, t('common.notRecorded'))),
-          h('dt', null, t('project.decisions.why')),
-          h('dd', null, d.why || h('span', { className: 'net-muted' }, t('common.notRecorded'))),
-          h('dt', null, t('project.decisions.when')),
-          h('dd', null, d.decided_at ? String(d.decided_at).slice(0, 16).replace('T', ' ') : h('span', { className: 'net-muted' }, t('common.notRecorded'))),
-        ),
-        !d.decided_at ? h('div', { className: 'net-muted-block' }, t('project.decisions.noDecidedAt')) : null,
-        infList,
-        altList,
-        outcomeBlock,
-        h(
-          'div',
-          { className: 'net-actions' },
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'net-btn net-btn-quiet',
-              'aria-expanded': expanded ? 'true' : 'false',
-              'aria-controls': 'net-dec-more-' + encodeURIComponent(d.ref),
-              onClick: onToggle,
-            },
-            expanded ? t('common.less') : t('project.decisions.more'),
-          ),
-        ),
-        expanded
-          ? h(
-              'div',
-              { id: 'net-dec-more-' + encodeURIComponent(d.ref) },
-              d.options && d.options.length
-                ? h(
-                    'div',
-                    null,
-                    h('div', { className: 'net-muted' }, t('project.decisions.options')),
-                    h(
-                      'ul',
-                      { className: 'net-list' },
-                      d.options.map((o, i) => h('li', { key: i, className: o === d.choice ? 'net-text2' : '' }, o === d.choice ? `✓ ${o}` : o)),
-                    ),
-                  )
-                : null,
-              d.cites && d.cites.length
-                ? h(
-                    'div',
-                    null,
-                    h('div', { className: 'net-muted' }, t('project.decisions.cites')),
-                    h(
-                      'ul',
-                      { className: 'net-list' },
-                      d.cites.map((c, i) =>
-                        h(
-                          'li',
-                          { key: i },
-                          h('span', { className: `net-tag ${c.resolved === false ? 'net-tag-danger' : 'net-tag-muted'}` }, c.resolved === false ? t('common.unresolved') : t('case.detail.via')),
-                          ' ',
-                          h('span', { className: 'net-mono' }, c.ref),
-                          c.title ? ` · ${c.title}` : '',
-                        ),
-                      ),
-                    ),
-                  )
-                : null,
-              d.anchors && d.anchors.length
-                ? h(
-                    'div',
-                    null,
-                    h('div', { className: 'net-muted' }, t('project.decisions.anchors')),
-                    h(
-                      'ul',
-                      { className: 'net-list' },
-                      d.anchors.map((a) =>
-                        h(
-                          'li',
-                          { key: a.ref },
-                          h('span', { className: 'net-mono' }, a.at || ''),
-                          ' ',
-                          h('span', { className: 'net-tag net-tag-muted' }, anchorKindLabel(t, a.kind)),
-                          a.resolved === false ? h('span', { className: 'net-tag net-tag-warn' }, t('common.fragmentMissing')) : null,
-                        ),
-                      ),
-                    ),
-                  )
-                : null,
-            )
-          : null,
-      )
-    }
-
-    function MethodsList({ lp, api, t }) {
-      const groups = {}
-      for (const m of lp.methods || []) {
-        for (const a of m.anchors || []) {
-          const k = a.kind || 'other'
-          if (!groups[k]) groups[k] = []
-          groups[k].push({ m, a })
-        }
-      }
-      const order = ['method', 'function', 'algorithm', 'tool', 'snippet', 'prompt', 'format', 'spec', 'other']
-      const kinds = Object.keys(groups).sort((a, b) => {
-        const ia = order.indexOf(a)
-        const ib = order.indexOf(b)
-        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
-      })
-      if (!kinds.length) return h(EmptyState, { t, title: t('project.methods.noAnchors'), hint: t('project.methods.hint') })
-      return h(
-        'div',
-        null,
-        kinds.map((k) =>
-          h(
-            'div',
-            { key: k, className: 'net-card net-card-quiet' },
-            h('div', { className: 'net-muted' }, `${anchorKindLabel(t, k)}（${groups[k].length}）`),
-            groups[k].map(({ m, a }) => h(MethodRow, { key: a.ref + ':' + m.concept, m, a, api, t })),
-          ),
-        ),
-      )
-    }
-    function MethodRow({ m, a, api, t }) {
-      const [open, setOpen] = React.useState(false)
-      return h(
-        'div',
-        { className: 'net-edge' },
-        h(
-          'div',
-          { className: 'net-edge-line' },
-          h('span', { className: 'net-mono net-grow' }, a.at || ''),
-          h('span', { className: 'net-tag net-tag-muted' }, anchorKindLabel(t, a.kind)),
-          a.resolved === false ? h('span', { className: 'net-tag net-tag-warn' }, t('common.fragmentMissing')) : null,
-          h('button', { type: 'button', className: 'net-btn net-btn-quiet', 'aria-expanded': open ? 'true' : 'false', onClick: () => setOpen((x) => !x) }, open ? t('common.less') : t('project.methods.viewSlice')),
-        ),
-        a.note ? h('div', { className: 'net-text2' }, a.note) : null,
-        h('div', { className: 'net-muted' }, `${m.title} · ${m.type}`),
-        a.implements && a.implements.length
-          ? h(
-              'div',
-              { className: 'net-muted-block' },
-              `${t('project.methods.implements')}：`,
-              a.implements.map((im) => h('span', { key: im.ref, className: 'net-tag ' + (im.resolved === false ? 'net-tag-danger' : 'net-tag-case') }, `${im.title || shortId(im.ref)}${im.resolved === false ? ' · ' + t('common.unresolved') : ''}`)),
-            )
-          : null,
-        open ? h(AnchorInline, { api, anchorRef: a.ref, t }) : null,
-      )
-    }
-
-    function EvidenceSection({ p, t, api, onOpenCase, onOpenTheory }) {
-      const [tab, setTab] = React.useState('adopted')
-      const adopted = (p.adoption && p.adoption.rows) || []
-      const cons = p.consultation || { byRef: {}, byKind: { open: 0, search: 0, find: 0 }, bySource: {}, total: 0 }
-      const basisTheory = (p.basis && p.basis.theory) || []
-      const basisCases = (p.basis && p.basis.cases) || []
-      const tabBtn = (id, label) =>
-        h(
-          'button',
-          {
-            key: id,
-            type: 'button',
-            role: 'tab',
-            id: 'net-ev-tab-' + id,
-            className: 'net-tab',
-            'aria-selected': tab === id ? 'true' : 'false',
-            'aria-controls': 'net-ev-panel-' + id,
-            tabIndex: tab === id ? 0 : -1,
-            onClick: () => setTab(id),
-          },
-          label,
-        )
-      const adoptedPanel = h(
-        'div',
-        { id: 'net-ev-panel-adopted', role: 'tabpanel', 'aria-labelledby': 'net-ev-tab-adopted', hidden: tab !== 'adopted' },
-        adopted.length
-          ? adopted.map((row) =>
-              h(
-                'div',
-                { key: row.ref, className: 'net-edge' },
-                h(
-                  'div',
-                  { className: 'net-edge-line' },
-                  row.kind ? h(KindTag, { kind: row.kind, t }) : null,
-                  h('span', { className: 'net-text2 net-grow' }, row.title || shortId(row.ref)),
-                  (() => {
-                    const bs = row.basis_state || 'local'
-                    const cls = bs === 'current' ? 'net-tag-ok' : bs === 'local' ? 'net-tag-muted' : bs === 'stale' ? 'net-tag-warn' : 'net-tag-danger'
-                    return h('span', { className: `net-tag ${cls}` }, basisText(t, bs))
-                  })(),
-                  h('span', { className: 'net-tag net-tag-muted' }, `${t('project.evidence.decisions')} ${row.decisions.length}`),
-                ),
-                h(
-                  'div',
-                  { className: 'net-rowline' },
-                  Object.entries(row.roles || {}).map(([role, n]) => h('span', { key: role, className: 'net-tag net-tag-muted' }, `${roleLabel(t, role)} ×${n}`)),
-                ),
-                row.details && row.details.length
-                  ? h(
-                      'ul',
-                      { className: 'net-list' },
-                      row.details.map((x, i) =>
-                        h(
-                          'li',
-                          { key: i },
-                          `${roleLabel(t, x.role)} · ${x.effect || ''}`,
-                          x.evidence ? h('div', { className: 'net-muted-block' }, `“${x.evidence}”`) : null,
-                        ),
-                      ),
-                    )
-                  : null,
-              ),
-            )
-          : h('div', { className: 'net-muted-block' }, t('project.evidence.adoptedEmpty')),
-        h(
-          'div',
-          { className: 'net-card net-card-quiet' },
-          h('div', { className: 'net-muted' }, t('project.evidence.basis')),
-          basisTheory.length
-            ? basisTheory.map((b) => h('div', { key: 't:' + b.pack, className: 'net-rowline' }, h(KindTag, { kind: 'theory', t }), h('span', { className: 'net-grow' }, `${b.title} · ${shortId(b.pack)}@${shortSha(b.digest)}`), h('span', { className: `net-tag ${b.state === 'current' ? 'net-tag-ok' : b.state === 'stale' ? 'net-tag-warn' : 'net-tag-danger'}` }, basisText(t, b.state))))
-            : h('div', { className: 'net-muted-block' }, t('common.notRecorded')),
-          basisCases.length
-            ? basisCases.map((b) => h('div', { key: 'c:' + b.case_id, className: 'net-rowline' }, h(KindTag, { kind: 'case', t }), h('span', { className: 'net-grow' }, `${b.title || shortId(b.case_id)} · ${shortId(b.case_id)}`), b.trust ? h(TrustTag, { tier: b.trust, t }) : null, h('span', { className: `net-tag ${b.state === 'current' ? 'net-tag-ok' : b.state === 'stale' ? 'net-tag-warn' : 'net-tag-danger'}` }, basisText(t, b.state))))
-            : h('div', { className: 'net-muted-block' }, t('common.notRecorded')),
-        ),
-      )
-      const consRows = Object.entries(cons.byRef || {})
-      const consultedPanel = h(
-        'div',
-        { id: 'net-ev-panel-consulted', role: 'tabpanel', 'aria-labelledby': 'net-ev-tab-consulted', hidden: tab !== 'consulted' },
-        h(
-          'div',
-          { className: 'net-rowline' },
-          h('span', { className: 'net-tag net-tag-muted' }, `${t('project.evidence.open')} ${cons.byKind?.open || 0}`),
-          h('span', { className: 'net-tag net-tag-muted' }, `${t('project.evidence.search')} ${cons.byKind?.search || 0}`),
-          h('span', { className: 'net-tag net-tag-muted' }, `${t('project.evidence.last')} ${latestTs(cons.byRef)}`),
-        ),
-        h('div', { className: 'net-muted-block' }, t('project.evidence.consultedNote')),
-        consRows.length
-          ? consRows.map(([ref, slot]) =>
-              h(
-                'div',
-                { key: ref, className: 'net-edge' },
-                h(
-                  'div',
-                  { className: 'net-edge-line' },
-                  h('span', { className: 'net-mono net-grow' }, shortId(ref.split('#')[0]) + (ref.includes('#') ? '#' + ref.split('#')[1] : '')),
-                  h('span', { className: 'net-tag net-tag-muted' }, `${t('common.count', { n: slot.count })}`),
-                  h('span', { className: 'net-tag net-tag-muted' }, `${t('project.evidence.open')} ${slot.kinds?.open || 0} · ${t('project.evidence.search')} ${slot.kinds?.search || 0}`),
-                  slot.adopted ? null : h('span', { className: 'net-tag net-tag-warn' }, t('project.evidence.onlyConsulted')),
-                ),
-                h('div', { className: 'net-muted-block' }, `${t('project.evidence.last')} ${String(slot.last_ts || '').slice(0, 16).replace('T', ' ')} · ${t('project.evidence.sources')} ${Object.keys(slot.sources || {}).join('/') || t('common.none')}`),
-              ),
-            )
-          : h('div', { className: 'net-muted-block' }, t('project.evidence.consultedEmpty')),
-      )
-      return h(
-        'section',
-        { id: 'net-sec-evidence', tabIndex: -1, 'aria-labelledby': 'net-sec-evidence-h' },
-        h('h2', { className: 'net-h2', id: 'net-sec-evidence-h' }, t('project.evidence.title')),
-        h(
-          'div',
-          { className: 'net-tablist', role: 'tablist', 'aria-label': t('project.evidence.title') },
-          tabBtn('adopted', `${t('project.evidence.adopted')}（${adopted.length}）`),
-          tabBtn('consulted', `${t('project.evidence.consulted')}（${cons.total || 0}）`),
-        ),
-        adoptedPanel,
-        consultedPanel,
-      )
-    }
-    const latestTs = (byRef) => {
-      let ts = ''
-      for (const slot of Object.values(byRef || {})) if (slot && slot.last_ts && String(slot.last_ts) > ts) ts = slot.last_ts
-      return ts ? String(ts).slice(0, 16).replace('T', ' ') : '—'
-    }
-
-    function ReadinessSection({ rd, t }) {
-      const [open, setOpen] = React.useState(false)
-      const dec = (rd && rd.decisions) || { total: 0, declared: {} }
-      const dcl = dec.declared || {}
-      const rows = [
-        ['questionKey', 'question_key'],
-        ['options', 'options'],
-        ['choice', 'choice'],
-        ['why', 'why'],
-        ['influences', 'influences'],
-        ['decisive', 'decisive'],
-        ['alternatives', 'alternatives'],
-        ['outcome', 'outcome'],
-        ['review', 'review'],
-        ['anchors', 'anchors'],
-        ['decidedAt', 'decided_at'],
-      ]
-      const missing = rows.filter(([, k]) => (dcl[k] || 0) < dec.total).map(([lk, k]) => ({ key: k, label: t('project.readiness.' + lk), n: dcl[k] || 0 }))
-      const c = (rd && rd.concepts) || { total: 0, with_anchors: 0 }
-      return h(
-        'section',
-        { id: 'net-sec-readiness', tabIndex: -1, 'aria-labelledby': 'net-sec-readiness-h' },
-        h('h2', { className: 'net-h2', id: 'net-sec-readiness-h' }, t('project.readiness.title')),
-        h(
-          'div',
-          { className: 'net-kpis' },
-          h('div', { className: 'net-kpi' }, h('span', { className: 'k' }, t('project.readiness.decisions')), h('span', { className: 'v' }, String(dec.total))),
-          h('div', { className: 'net-kpi' }, h('span', { className: 'k' }, t('project.readiness.concepts')), h('span', { className: 'v' }, `${c.with_anchors}/${c.total}`)),
-        ),
-        h(
-          'div',
-          { className: 'net-rowline' },
-          rows.map(([lk, k]) => h('span', { key: k, className: `net-tag ${(dcl[k] || 0) >= dec.total && dec.total > 0 ? 'net-tag-ok' : 'net-tag-muted'}` }, `${t('project.readiness.' + lk)} ${dcl[k] || 0}/${dec.total}`)),
-        ),
-        h(
-          'div',
-          { className: 'net-actions' },
-          h('button', { type: 'button', className: 'net-btn net-btn-quiet', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': 'net-readiness-missing', onClick: () => setOpen((x) => !x) }, missing.length ? t('project.readiness.missing', { n: missing.length }) : t('project.readiness.missingNone')),
-        ),
-        open
-          ? h(
-              'div',
-              { id: 'net-readiness-missing' },
-              missing.length
-                ? h(
-                    'ul',
-                    { className: 'net-list' },
-                    missing.map((m) => h('li', { key: m.key }, `${m.label}：${m.n}/${dec.total}`)),
-                  )
-                : null,
-              h('div', { className: 'net-muted-block' }, t('project.readiness.note')),
-            )
-          : null,
-      )
-    }
-
-    function HealthSection({ p, t }) {
-      const [open, setOpen] = React.useState(false)
-      const hh = p.health || { check: { ok: true, fail: 0, warn: 0, issues: [] }, anchor_issues: [], unregistered: [], basis_stale: [] }
-      const act = p.activity || { recent: [], total: 0, truncated: false }
-      return h(
-        'section',
-        { id: 'net-sec-health', tabIndex: -1, 'aria-labelledby': 'net-sec-health-h' },
-        h('h2', { className: 'net-h2', id: 'net-sec-health-h' }, t('project.health.title')),
-        h(
-          'div',
-          { className: 'net-rowline' },
-          h('span', { className: `net-tag ${hh.check.fail ? 'net-tag-danger' : hh.check.warn ? 'net-tag-warn' : 'net-tag-ok'}` }, t('common.issues', { fail: hh.check.fail || 0, warn: hh.check.warn || 0 })),
-          h('button', { type: 'button', className: 'net-btn net-btn-quiet', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': 'net-health-body', onClick: () => setOpen((x) => !x) }, open ? t('common.collapse') : t('common.expand')),
-        ),
-        open
-          ? h(
-              'div',
-              { id: 'net-health-body' },
-              h('div', { className: 'net-muted' }, t('project.health.check')),
-              (hh.check.issues || []).length
-                ? h(
-                    'ul',
-                    { className: 'net-list' },
-                    hh.check.issues.map((it, i) =>
-                      h('li', { key: i }, h('span', { className: `net-tag ${it.level === 'FAIL' ? 'net-tag-danger' : 'net-tag-warn'}` }, it.code || it.level), ' ', h('span', { className: 'net-mono' }, it.path || ''), ' ', it.message || ''),
-                    ),
-                  )
-                : h('div', { className: 'net-muted-block' }, t('project.health.noIssue')),
-              (hh.anchor_issues || []).length ? h('div', { className: 'net-muted-block' }, `${t('project.health.anchorIssues')}：${hh.anchor_issues.length}`) : null,
-              (hh.basis_stale || []).length
-                ? h(
-                    'div',
-                    { className: 'net-muted-block' },
-                    `${t('project.health.basisStale')}：`,
-                    hh.basis_stale.map((x) => h('span', { key: x.kind + ':' + (x.ref || x.pack || x.case_id), className: 'net-tag net-tag-warn' }, `${x.kind === 'theory' ? t('kind.theory') : t('kind.case')} ${x.state}`)),
-                  )
-                : null,
-              h('div', { className: 'net-muted' }, t('project.health.activity')),
-              act.recent && act.recent.length
-                ? h(
-                    'ul',
-                    { className: 'net-list' },
-                    act.recent.map((x, i) => h('li', { key: i }, `${String(x.ts || '').slice(0, 16).replace('T', ' ')} · ${x.kind} · ${x.source}${x.query ? ` · “${x.query}”` : ''}${x.refs && x.refs.length ? ` · ${x.refs.length} ref` : ''}`)),
-                  )
-                : h('div', { className: 'net-muted-block' }, t('project.health.noActivity')),
-              act.truncated ? h('div', { className: 'net-muted-block' }, t('project.health.truncated', { n: act.recent.length, total: act.total })) : null,
-            )
-          : null,
-      )
-    }
-
-    function ProjectPage({ api, resolution, current, stale, projects, binding, projectChoice, t, full, onSelectProject, onClearProject, onGoto, onOpenCase, onOpenTheory, onOpenSearch, onNotice }) {
-      const [s, reload] = useNet(() => api.project(), [api], { enabled: Boolean(current) && !resolution.stale })
-      const [activeSection, setActiveSection] = React.useState('decisions')
-      const [openDecision, setOpenDecision] = React.useState(null)
-      const jump = (id) => {
-        setActiveSection(id)
-        try {
-          const el = document.getElementById('net-sec-' + id)
-          if (el) {
-            if (el.focus) el.focus({ preventScroll: true })
-            if (el.scrollIntoView) el.scrollIntoView({ block: 'start' })
-          }
-        } catch {
-          /* ignore */
-        }
-      }
-      if (!current || resolution.stale) {
-        return h(Picker, { t, projects, resolution, stale, binding, onSelectProject, onClearProject, onGoto })
-      }
-      if (s.status === 'error' && !s.data) {
-        return h(
-          'div',
-          null,
-          h('h2', { className: 'net-h2', id: 'net-project-title', tabIndex: -1 }, t('page.project')),
-          h(ErrorState, { t, message: s.error, onRetry: reload, scope: '/okf/net/project' }),
-          h('div', { className: 'net-actions' }, h('button', { type: 'button', className: 'net-btn', onClick: onClearProject }, t('nav.reselect'))),
-        )
-      }
-      if (!s.data) return h('div', null, h('h2', { className: 'net-h2', id: 'net-project-title', tabIndex: -1 }, t('page.project')), h(Loading, { t }))
-      const p = s.data
-      const pr = p.project
-      const hh = p.health && p.health.check ? p.health.check : { ok: true, fail: 0, warn: 0 }
-      const basisShort = ((p.basis && p.basis.theory) || []).map((b) => `${b.pack}@${shortSha(b.digest)}`).join(' · ')
-      const casesCount = ((p.basis && p.basis.cases) || []).length
-      const publicText = pr.public && (pr.public.project || pr.public.library) ? JSON.stringify(pr.public) : t('project.meta.unpublished')
-      const sections = [
-        { id: 'decisions', label: `${t('project.jump.decisions')} ${p.decisions.length}` },
-        { id: 'methods', label: `${t('project.jump.methods')} ${(p.methods || []).reduce((a, m) => a + (m.anchors || []).length, 0)}` },
-        { id: 'evidence', label: `${t('project.jump.evidence')} ${(p.adoption && p.adoption.total) || 0}` },
-        { id: 'readiness', label: t('project.jump.readiness') },
-        { id: 'health', label: t('project.jump.health') },
-      ]
-      const headerCard = h(
-        'div',
-        { className: 'net-card' },
-        h(
-          'div',
-          { className: 'net-rowline' },
-          h('span', { className: 'net-tag net-tag-project' }, t('role.project')),
-          h('h2', { className: 'net-h2', id: 'net-project-title', tabIndex: -1, style: { margin: 0 } }, pr.name || shortId(pr.project_id)),
-          h('span', { className: 'net-mono net-muted' }, shortId(pr.project_id)),
-          h('span', { className: 'net-grow' }),
-          h('span', { className: `net-tag ${hh.fail ? 'net-tag-danger' : hh.warn ? 'net-tag-warn' : 'net-tag-ok'}` }, t('common.issues', { fail: hh.fail || 0, warn: hh.warn || 0 })),
-          h(AgentAsk, { t, project: pr, decisions: p.decisions, onNotice }),
-        ),
-        h(
-          'dl',
-          { className: 'net-field' },
-          h('dt', null, t('project.meta.root')),
-          h('dd', { className: 'net-rowline' }, h('span', { className: 'net-mono net-grow' }, pr.root || ''), h(CopyBtn, { text: pr.root || '', t, label: t('common.copyPath') })),
-          h('dt', null, t('project.meta.updated')),
-          h('dd', null, pr.updated_at ? String(pr.updated_at).slice(0, 16).replace('T', ' ') : t('common.notRecorded')),
-          h('dt', null, t('project.meta.basis')),
-          h('dd', null, basisShort || t('common.notRecorded')),
-          h('dt', null, t('project.meta.cases')),
-          h('dd', null, String(casesCount)),
-          h('dt', null, t('project.meta.public')),
-          h('dd', null, publicText),
-        ),
-        h(
-          'div',
-          { className: 'net-actions', 'aria-label': t('page.project') },
-          sections.map((sec) =>
-            h(
-              'button',
-              {
-                key: sec.id,
-                type: 'button',
-                className: 'net-chip',
-                'aria-current': activeSection === sec.id ? 'location' : undefined,
-                onClick: () => jump(sec.id),
-              },
-              sec.label,
-            ),
-          ),
-        ),
-      )
-      const left = h(
-        'div',
-        { className: 'net-projcols-left' },
-        h(
-          'section',
-          { id: 'net-sec-decisions', tabIndex: -1, 'aria-labelledby': 'net-sec-decisions-h' },
-          h('h2', { className: 'net-h2', id: 'net-sec-decisions-h' }, `${t('project.decisions.title')}（${p.decisions.length}）`),
-          p.decisions.length
-            ? p.decisions.map((d) =>
-                h(DecisionCard, {
-                  key: d.ref,
-                  d,
-                  lp: p,
-                  api,
-                  t,
-                  expanded: openDecision === d.ref,
-                  onToggle: () => setOpenDecision((cur) => (cur === d.ref ? null : d.ref)),
-                  onOpenCase,
-                  onOpenTheory,
-                }),
-              )
-            : h(EmptyState, { t, title: t('project.decisions.empty'), hint: t('project.decisions.emptyHint') }),
-        ),
-      )
-      const right = h(
-        'div',
-        { className: 'net-projcols-right' },
-        h(
-          'section',
-          { id: 'net-sec-methods', tabIndex: -1, 'aria-labelledby': 'net-sec-methods-h' },
-          h('h2', { className: 'net-h2', id: 'net-sec-methods-h' }, t('project.methods.title')),
-          h(MethodsList, { lp: p, api, t }),
-        ),
-        h(EvidenceSection, { p, t, api, onOpenCase, onOpenTheory }),
-        h(ReadinessSection, { rd: p.readiness, t }),
-        h(HealthSection, { p, t }),
-      )
-      return h(
-        'div',
-        null,
-        headerCard,
-        (p.notes || []).length
-          ? h(
-              'div',
-              { className: 'net-degrade', role: 'status' },
-              (p.notes || []).map((n, i) => h('div', { key: i }, String(n))),
-            )
-          : null,
-        h('div', { className: 'net-projcols' }, left, right),
-      )
-    }
-
-    // ── 案例页 ──────────────────────────────────────────────────────
-    function AnchorRow({ a, api, t }) {
-      const [open, setOpen] = React.useState(false)
-      return h(
-        'div',
-        { className: 'net-edge' },
-        h(
-          'div',
-          { className: 'net-edge-line' },
-          h('span', { className: 'net-tag net-tag-muted' }, anchorKindLabel(t, a.kind)),
-          h('span', { className: 'net-mono net-grow' }, a.at || ''),
-          a.inferred ? h('span', { className: 'net-tag net-tag-warn' }, t('anchor.inferred')) : null,
-          a.resolved === false ? h('span', { className: 'net-tag net-tag-danger' }, t('common.unresolved')) : null,
-          a.fragment_ok === false ? h('span', { className: 'net-tag net-tag-warn' }, t('common.fragmentMissing')) : null,
-          h('button', { type: 'button', className: 'net-btn net-btn-quiet', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': 'net-anchor-' + encodeURIComponent(a.ref || ''), onClick: () => setOpen((x) => !x) }, open ? t('common.less') : t('case.detail.anchors')),
-        ),
-        a.note ? h('div', { className: 'net-text2' }, a.note) : null,
-        open && a.ref ? h(AnchorInline, { api, anchorRef: a.ref, t }) : null,
-      )
-    }
-
-    function CaseAnchorInlineRow({ a, api, t }) {
-      const [open, setOpen] = React.useState(false)
-      return h(
-        'div',
-        { className: 'net-edge' },
-        h(
-          'div',
-          { className: 'net-edge-line' },
-          h('span', { className: 'net-tag net-tag-muted' }, anchorKindLabel(t, a.kind)),
-          h('span', { className: 'net-mono net-grow' }, a.at || ''),
-          a.inferred ? h('span', { className: 'net-tag net-tag-warn' }, t('anchor.inferred')) : null,
-          a.resolved === false ? h('span', { className: 'net-tag net-tag-danger' }, t('common.unresolved')) : null,
-          a.fragment_ok === false ? h('span', { className: 'net-tag net-tag-warn' }, t('common.fragmentMissing')) : null,
-          a.ref ? h('button', { type: 'button', className: 'net-btn net-btn-quiet', 'aria-expanded': open ? 'true' : 'false', onClick: () => setOpen((x) => !x) }, open ? t('common.less') : t('project.methods.viewSlice')) : null,
-        ),
-        a.note ? h('div', { className: 'net-text2' }, a.note) : null,
-        open && a.ref ? h(AnchorInline, { api, anchorRef: a.ref, t }) : null,
-      )
-    }
-
-    function SameQuestionItem({ it, t, onOpenCase, onGoto }) {
-      const isSelf = false
-      const open = () => {
-        if (it.kind === 'case' && it.ref) onOpenCase(it.ref, 'cases')
-        else if (it.kind === 'project') onGoto('project')
-      }
-      return h(
-        'div',
-        { className: 'net-edge' },
-        h(
-          'div',
-          { className: 'net-edge-line' },
-          h(KindTag, { kind: it.kind, t }),
-          h('button', { type: 'button', className: 'net-hit-title', onClick: open }, it.title || shortId(it.ref)),
-          it.question_key_source === 'inferred' ? h('span', { className: 'net-tag net-tag-warn' }, t('case.detail.questionKeyInferred')) : null,
-          it.case_level ? h('span', { className: 'net-tag net-tag-muted' }, t('case.list.noDecision')) : it.decision_id ? h('span', { className: 'net-tag net-tag-muted' }, `#${it.decision_id}`) : null,
-          it.has_outcome ? h('span', { className: 'net-tag net-tag-ok' }, t('case.detail.outcome')) : h('span', { className: 'net-tag net-tag-warn' }, t('common.notReviewed')),
-        ),
-        it.choice ? h('div', { className: 'net-text2' }, `${t('project.decisions.choice')}：${it.choice}`) : null,
-        it.has_outcome && it.outcome ? h('div', { className: 'net-muted-block' }, `${t('case.detail.outcome')}：${it.outcome.observed || t('common.notRecorded')}${it.outcome.numbers ? ` · ${it.outcome.numbers}` : ''}`) : null,
-        it.review && it.review.verdict ? h('div', { className: 'net-muted-block' }, `${t('case.detail.review')}：${it.review.verdict}${it.review.when_other_better ? ` · ${t('case.detail.whenBetter')}：${it.review.when_other_better}` : ''}`) : null,
-        it.when_better ? h('div', { className: 'net-muted-block' }, `${t('case.detail.whenBetter')}：${it.when_better}`) : null,
-      )
-    }
-
-    function CaseDetail({ api, caseRef, caseFrom, t, onCloseCase, onGotoGraph, onOpenCase, onOpenTheory, onGoto, projectCount }) {
-      const [s, reload] = useNet(() => api.case(caseRef), [api, caseRef])
-      const [inferredOpen, setInferredOpen] = React.useState(false)
-      const [snapOpen, setSnapOpen] = React.useState(false)
-      const backLabel = caseFrom === 'search' ? t('case.detail.backSearch') : caseFrom === 'graph' ? t('case.detail.backGraph') : caseFrom === 'project' ? t('case.detail.backProject') : caseFrom === 'theory' ? t('case.detail.backTheory') : t('case.detail.back')
-      if (s.status === 'error' && !s.data) {
-        return h(
-          'div',
-          null,
-          h('div', { className: 'net-actions' }, h('button', { type: 'button', className: 'net-btn', onClick: onCloseCase }, backLabel)),
-          h(ErrorState, { t, message: s.error, onRetry: reload, scope: 'case' }),
-        )
-      }
-      if (!s.data) {
-        return h(
-          'div',
-          null,
-          h('div', { className: 'net-actions' }, h('button', { type: 'button', className: 'net-btn', onClick: onCloseCase }, backLabel)),
-          h(Loading, { t }),
-        )
-      }
-      const c = s.data.case
-      const inferred = c.alignments.inferred || []
-      const hadOutcome = (c.same_question || []).some((g) => g.items.some((it) => it.has_outcome))
-      const adjacentKeys = (c.adjacent_questions || []).map((a) => a.question_key)
-      return h(
-        'div',
-        null,
-        h('div', { className: 'net-actions' }, h('button', { type: 'button', className: 'net-btn', onClick: onCloseCase }, backLabel)),
-        h(
-          'div',
-          { className: 'net-card' },
-          h(
-            'div',
-            { className: 'net-rowline' },
-            h('span', { className: 'net-tag net-tag-case' }, t('role.case')),
-            h('h2', { className: 'net-h2', id: 'net-case-detail-title', tabIndex: -1, style: { margin: 0 } }, c.title || c.id),
-            h('span', { className: 'net-tag net-tag-muted' }, t('case.detail.readonly')),
-            h('span', { className: 'net-grow' }),
-            h('button', { type: 'button', className: 'net-btn', onClick: () => onGotoGraph('case:' + c.id) }, t('case.detail.openGraph')),
-          ),
-          h(
-            'div',
-            { className: 'net-rowline' },
-            c.family ? h('span', { className: 'net-tag net-tag-muted' }, `${t('case.detail.family')} ${c.family}`) : null,
-            h(TrustTag, { tier: c.trust && c.trust.tier, t, stale: c.trust && c.trust.stale, by: c.trust && c.trust.by, at: c.trust && c.trust.at }),
-            c.trust && c.trust.stale ? h('span', { className: 'net-tag net-tag-warn', title: t('case.detail.trustStale', { by: c.trust.by || '?', at: c.trust.at || '?' }) }, t('case.detail.trustStaleTag')) : null,
-            c.version ? h('span', { className: 'net-tag net-tag-muted net-mono' }, `${t('case.detail.version')} ${shortSha(c.version)}`) : null,
-            c.legacy_ref ? h('span', { className: 'net-tag net-tag-muted' }, 'legacy') : h('span', { className: 'net-tag net-tag-muted' }, 'snapshot'),
-            h(CopyBtn, { text: c.legacy_ref || c.rel || c.ref, t, label: t('common.copyPath') }),
-          ),
-          c.description ? h('div', { className: 'net-text2' }, c.description) : null,
-          c.source
-            ? h(
-                'div',
-                { className: 'net-muted-block' },
-                `${t('case.detail.source')}：`,
-                c.source.resource && /^https?:\/\//i.test(String(c.source.resource)) ? h('a', { href: c.source.resource, target: '_blank', rel: 'noopener noreferrer' }, c.source.resource) : h('span', { className: 'net-mono' }, String(c.source.resource || c.source.kind || '')),
-                c.source.kind ? ` · ${c.source.kind}` : '',
-                c.source.verifiability ? ` · ${c.source.verifiability}` : '',
-              )
-            : null,
-          (c.question_keys || []).length
-            ? h(
-                'div',
-                { className: 'net-actions' },
-                c.question_keys.map((q) =>
-                  h(
-                    'span',
-                    { key: q.key, className: 'net-tag ' + (q.source === 'inferred' ? 'net-tag-warn' : 'net-tag-project') },
-                    h('span', { className: 'net-mono' }, q.key),
-                    q.source === 'inferred' ? ` · ${t('case.detail.questionKeyInferred')}` : ` · ${t('case.detail.questionKeyDeclared')}`,
-                  ),
-                ),
-              )
-            : null,
-        ),
-        (s.data.notes || []).length ? h('div', { className: 'net-muted-block' }, (s.data.notes || []).join(' · ')) : null,
-        // 问题与决定
-        h(
-          'section',
-          { 'aria-labelledby': 'net-case-questions-h' },
-          h('h3', { className: 'net-h2', id: 'net-case-questions-h' }, t('case.detail.questions')),
-          c.decisions.length
-            ? c.decisions.map((d) =>
-                h(
-                  'div',
-                  { key: d.ref || d.id, className: 'net-card' },
-                  h(
-                    'div',
-                    { className: 'net-rowline' },
-                    h('span', { className: 'net-tag net-tag-case' }, `#${d.id}`),
-                    d.question_key ? h('span', { className: 'net-tag net-tag-muted net-mono' }, d.question_key) : h('span', { className: 'net-tag net-tag-muted' }, t('common.notRecorded')),
-                    d.question_key_source === 'inferred' ? h('span', { className: 'net-tag net-tag-warn' }, t('case.detail.questionKeyInferred')) : d.question_key_source === 'declared' ? h('span', { className: 'net-tag net-tag-ok' }, t('case.detail.questionKeyDeclared')) : null,
-                    (d.inferred_fields || []).length ? h('span', { className: 'net-tag net-tag-warn' }, `${t('case.detail.inferredFields')}：${d.inferred_fields.join('/')}`) : null,
-                  ),
-                  h('div', { className: 'net-h3' }, d.question || t('common.notRecorded')),
-                  h(
-                    'dl',
-                    { className: 'net-field' },
-                    h('dt', null, t('project.decisions.choice')),
-                    h('dd', null, d.choice || h('span', { className: 'net-muted' }, t('common.notRecorded'))),
-                    h('dt', null, t('project.decisions.why')),
-                    h('dd', null, d.why || h('span', { className: 'net-muted' }, t('common.notRecorded'))),
-                    h('dt', null, t('project.decisions.when')),
-                    h('dd', null, d.decided_at ? String(d.decided_at).slice(0, 16).replace('T', ' ') : h('span', { className: 'net-muted' }, t('common.notRecorded'))),
-                  ),
-                  d.options && d.options.length ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.options')}：${d.options.join(' / ')}`) : null,
-                  (d.influences || []).length
-                    ? h(
-                        'div',
-                        null,
-                        h('div', { className: 'net-muted' }, t('case.detail.declaredAlign')),
-                        d.influences.map((inf, i) =>
-                          h(
-                            'div',
-                            { key: i, className: 'net-edge' },
-                            h(
-                              'div',
-                              { className: 'net-edge-line' },
-                              inf.target_kind ? h(KindTag, { kind: inf.target_kind, t }) : null,
-                              h('button', { type: 'button', className: 'net-hit-title', onClick: () => { if (inf.target_kind === 'theory') onOpenTheory(inf.node, 'cases'); else if (inf.target_kind === 'case' && String(inf.node).startsWith('case:')) onOpenCase(inf.node, 'cases') } }, inf.title || shortId(inf.node)),
-                              h(RoleChip, { role: inf.role, t }),
-                              (d.inferred_fields || []).includes('influences') ? h('span', { className: 'net-tag net-tag-warn' }, t('case.detail.inferredTag')) : null,
-                              inf.resolved === false ? h('span', { className: 'net-tag net-tag-danger' }, t('ver.missing')) : h(VerTag, { state: inf.version_state, t }),
-                            ),
-                            inf.effect ? h('div', { className: 'net-text2' }, `${t('project.decisions.effect')}：${inf.effect}`) : null,
-                            inf.evidence ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.evidence')}：“${inf.evidence}”`) : null,
-                            inf.counterfactual ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.counterfactual')}：${inf.counterfactual}`) : null,
-                          ),
-                        ),
-                      )
-                    : null,
-                  d.alternatives && d.alternatives.length
-                    ? h(
-                        'div',
-                        null,
-                        h('div', { className: 'net-muted' }, t('project.decisions.alternatives')),
-                        d.alternatives.map((alt, i) =>
-                          h('div', { key: i, className: 'net-muted-block' }, `${alt.option || t('common.notRecorded')}${alt.rejected_because ? ` · ${t('project.decisions.rejectedBecause')}：${alt.rejected_because}` : ''}${alt.when_better ? ` · ${t('project.decisions.whenBetter')}：${alt.when_better}` : ''}`),
-                        ),
-                      )
-                    : null,
-                  d.outcome || d.review
-                    ? h(
-                        'dl',
-                        { className: 'net-field' },
-                        h('dt', null, t('case.detail.outcome')),
-                        h('dd', null, d.outcome ? `${d.outcome.observed || t('common.notRecorded')}${d.outcome.numbers ? ` · ${d.outcome.numbers}` : ''}` : h('span', { className: 'net-muted' }, t('common.notRecorded'))),
-                        h('dt', null, t('case.detail.review')),
-                        h('dd', null, d.review ? `${d.review.verdict || t('common.notRecorded')}${d.review.when_other_better ? ` · ${t('case.detail.whenBetter')}：${d.review.when_other_better}` : ''}` : h('span', { className: 'net-muted' }, t('common.notRecorded'))),
-                      )
-                    : h('div', { className: 'net-muted-block' }, t('project.decisions.noOutcome')),
-                ),
-              )
-            : h(
-                EmptyState,
-                { t, title: t('case.detail.noDecision'), hint: t('case.detail.noDecisionHint') },
-                (c.question_keys || []).length
-                  ? h(
-                      'div',
-                      null,
-                      c.question_keys.map((q) =>
-                        h(
-                          'div',
-                          { key: q.key, className: 'net-edge' },
-                          h('div', { className: 'net-edge-line' }, h('span', { className: 'net-tag ' + (q.source === 'inferred' ? 'net-tag-warn' : 'net-tag-project') }, h('span', { className: 'net-mono' }, q.key)), h('span', { className: 'net-tag net-tag-muted' }, q.source === 'inferred' ? t('case.detail.questionKeyInferred') : t('case.detail.questionKeyDeclared'))),
-                          (q.evidence || []).length
-                            ? h(
-                                'ul',
-                                { className: 'net-list' },
-                                q.evidence.map((ev, i) => h('li', { key: i }, h('span', { className: 'net-muted' }, ev.at || ''), ' “', ev.quote || '', '”')),
-                              )
-                            : null,
-                        ),
-                      ),
-                    )
-                  : null,
-              ),
-        ),
-        // 同问题
-        h(
-          'section',
-          { 'aria-labelledby': 'net-case-same-h' },
-          h('h3', { className: 'net-h2', id: 'net-case-same-h' }, t('case.detail.sameQuestion')),
-          h('div', { className: 'net-muted-block' }, t('case.detail.sameQuestionNote')),
-          c.same_question.length
-            ? c.same_question.map((g) =>
-                h(
-                  'div',
-                  { key: g.question_key, className: 'net-card' },
-                  h('div', { className: 'net-rowline' }, h('span', { className: 'net-tag net-tag-muted net-mono' }, g.question_key), h('span', { className: 'net-tag net-tag-muted' }, t('common.count', { n: g.items.length })), hadOutcome ? null : h('span', { className: 'net-tag net-tag-warn' }, t('common.notReviewed'))),
-                  g.items.map((it, i) => h(SameQuestionItem, { key: it.ref + ':' + i, it, t, onOpenCase, onGoto })),
-                ),
-              )
-            : h(
-                'div',
-                { className: 'net-empty' },
-                h('p', null, adjacentKeys.length ? t('case.detail.noSameQuestion', { keys: adjacentKeys.join('、') }) : t('case.detail.noAdjacent')),
-              ),
-          c.adjacent_questions.length
-            ? h(
-                'div',
-                null,
-                h('div', { className: 'net-muted' }, `${t('case.detail.adjacent')}（${t('case.detail.adjacentNote')}）`),
-                c.adjacent_questions.map((a) =>
-                  h(
-                    'div',
-                    { key: a.question_key, className: 'net-edge' },
-                    h('div', { className: 'net-edge-line' }, h('span', { className: 'net-mono net-tag net-tag-muted' }, a.question_key), h('span', { className: 'net-tag net-tag-muted' }, a.cross_family ? t('case.detail.crossFamily') : t('case.detail.sameFamily')), h('span', { className: 'net-muted' }, (a.refs || []).map((ref, i) => [i ? ' · ' : '', h('button', { key: ref, type: 'button', className: 'net-btn net-btn-quiet', onClick: () => onOpenCase(ref, 'cases'), title: ref }, shortId(ref))]))),
-                  ),
-                ),
-              )
-            : null,
-        ),
-        // 失败/检查/包络
-        h(
-          'section',
-          { 'aria-labelledby': 'net-case-fail-h' },
-          h('h3', { className: 'net-h2', id: 'net-case-fail-h' }, t('case.detail.failures')),
-          c.failures.length
-            ? c.failures.map((f, i) =>
-                h(
-                  'div',
-                  { key: i, className: 'net-card net-card-quiet' },
-                  h('div', { className: 'net-rowline' }, f.where ? h('span', { className: 'net-tag net-tag-muted' }, f.where) : null, h('span', { className: 'net-text2' }, f.symptom || t('common.notRecorded'))),
-                  f.cause ? h('div', { className: 'net-muted-block' }, `cause：${f.cause}`) : null,
-                  f.detection ? h('div', { className: 'net-muted-block' }, `detection：${f.detection}`) : null,
-                  f.cost ? h('div', { className: 'net-muted-block' }, `cost：${f.cost}`) : null,
-                ),
-              )
-            : h('div', { className: 'net-muted-block' }, t('case.detail.noFailure')),
-          h('div', { className: 'net-muted' }, t('case.detail.checks')),
-          c.checks.length
-            ? h(
-                'div',
-                null,
-                c.checks.map((ch, i) =>
-                  h(
-                    'div',
-                    { key: i, className: 'net-edge' },
-                    h('div', { className: 'net-rowline' }, h('span', { className: 'net-text2' }, ch.claim || t('common.notRecorded')), ch.value != null ? h('span', { className: 'net-tag net-tag-ok net-mono' }, `= ${ch.value}`) : null),
-                    ch.criterion ? h('div', { className: 'net-muted-block' }, `criterion：${ch.criterion}`) : null,
-                    ch.how ? h('div', { className: 'net-muted-block' }, `how：${ch.how}`) : null,
-                  ),
-                ),
-              )
-            : h('div', { className: 'net-muted-block' }, t('case.detail.noCheck')),
-          c.envelope && Object.keys(c.envelope).length
-            ? h(
-                'div',
-                null,
-                h('div', { className: 'net-muted' }, t('case.detail.envelope')),
-                h(
-                  'dl',
-                  { className: 'net-field' },
-                  Object.entries(c.envelope).map(([k, v]) => h(React.Fragment, { key: k }, h('dt', null, k), h('dd', null, typeof v === 'object' ? JSON.stringify(v) : String(v)))),
-                ),
-              )
-            : h('div', { className: 'net-muted-block' }, t('case.detail.noEnvelope')),
-          c.scale && Object.keys(c.scale).length
-            ? h(
-                'div',
-                null,
-                h('div', { className: 'net-muted' }, t('case.detail.scale')),
-                h(
-                  'dl',
-                  { className: 'net-field' },
-                  Object.entries(c.scale).map(([k, v]) => h(React.Fragment, { key: k }, h('dt', null, k), h('dd', null, typeof v === 'object' ? JSON.stringify(v) : String(v)))),
-                ),
-              )
-            : null,
-        ),
-        // 方法/锚点
-        h(
-          'section',
-          { 'aria-labelledby': 'net-case-anchor-h' },
-          h('h3', { className: 'net-h2', id: 'net-case-anchor-h' }, t('case.detail.anchors')),
-          c.anchors.length ? c.anchors.map((a) => h(CaseAnchorInlineRow, { key: a.ref || a.at, a, api, t })) : h('div', { className: 'net-muted-block' }, t('case.detail.noAnchor')),
-        ),
-        // 理论对齐
-        h(
-          'section',
-          { 'aria-labelledby': 'net-case-align-h' },
-          h('h3', { className: 'net-h2', id: 'net-case-align-h' }, t('case.detail.alignments')),
-          h('div', { className: 'net-muted' }, t('case.detail.declaredAlign')),
-          c.alignments.declared.length
-            ? c.alignments.declared.map((a, i) =>
-                h(
-                  'div',
-                  { key: i, className: 'net-edge' },
-                  h(
-                    'div',
-                    { className: 'net-edge-line' },
-                    a.target_kind ? h(KindTag, { kind: a.target_kind, t }) : null,
-                    h('button', { type: 'button', className: 'net-hit-title', onClick: () => { if (a.target_kind === 'theory') onOpenTheory(a.node, 'cases'); } }, a.title || shortId(a.node)),
-                    h(RoleChip, { role: a.role, t }),
-                    h('span', { className: 'net-tag net-tag-muted' }, t('case.detail.via') + ' ' + a.via),
-                    a.resolved === false ? h('span', { className: 'net-tag net-tag-danger' }, t('ver.missing')) : h(VerTag, { state: a.version_state, t }),
-                  ),
-                  a.effect ? h('div', { className: 'net-text2' }, `${t('project.decisions.effect')}：${a.effect}`) : null,
-                  a.evidence ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.evidence')}：“${a.evidence}”`) : null,
-                ),
-              )
-            : h('div', { className: 'net-muted-block' }, t('common.notRecorded')),
-          h(
-            'div',
-            { className: 'net-actions' },
-            h(
-              'button',
-              {
-                type: 'button',
-                className: 'net-btn net-btn-quiet',
-                'aria-expanded': inferredOpen ? 'true' : 'false',
-                'aria-controls': 'net-case-inferred',
-                onClick: () => setInferredOpen((x) => !x),
-              },
-              t('case.detail.inferredSwitch', { n: inferred.length }),
-            ),
-          ),
-          inferredOpen
-            ? h(
-                'div',
-                { id: 'net-case-inferred' },
-                h('div', { className: 'net-muted-block' }, t('case.detail.inferredTag')),
-                inferred.length
-                  ? inferred.map((a, i) =>
-                      h(
-                        'div',
-                        { key: i, className: 'net-edge' },
-                        h(
-                          'div',
-                          { className: 'net-edge-line' },
-                          a.target_kind ? h(KindTag, { kind: a.target_kind, t }) : null,
-                          h('span', { className: 'net-text2' }, a.title || shortId(a.node)),
-                          h('span', { className: 'net-tag net-tag-warn' }, a.personal ? t('graph.edge.personal') : t('graph.edge.inferred')),
-                          h('span', { className: 'net-tag net-tag-muted' }, a.source === 'overlay' ? 'overlay' : 'sidecar'),
-                          a.by ? h('span', { className: 'net-tag net-tag-muted' }, `${t('graph.by')} ${a.by}`) : null,
-                          a.counterfactual ? h(RoleChip, { role: a.role, t }) : null,
-                        ),
-                        a.note ? h('div', { className: 'net-muted-block' }, a.note) : null,
-                        (a.evidence || []).length ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.evidence')}：${(a.evidence || []).join('；')}`) : null,
-                      ),
-                    )
-                  : h('div', { className: 'net-muted-block' }, t('common.notRecorded')),
-              )
-            : null,
-        ),
-        // 被引用
-        h(
-          'section',
-          { 'aria-labelledby': 'net-case-cited-h' },
-          h('h3', { className: 'net-h2', id: 'net-case-cited-h' }, t('case.detail.citedBy')),
-          c.cited_by.length
-            ? c.cited_by.map((x, i) =>
-                h(
-                  'div',
-                  { key: i, className: 'net-edge' },
-                  h(
-                    'div',
-                    { className: 'net-edge-line' },
-                    h(KindTag, { kind: 'project', t }),
-                    h('button', { type: 'button', className: 'net-hit-title', onClick: () => onGoto('project') }, x.title || shortId(x.ref)),
-                    h('span', { className: 'net-tag net-tag-muted' }, `${t('case.detail.via')} ${x.via}`),
-                    x.role ? h(RoleChip, { role: x.role, t }) : null,
-                    x.role ? h(VerTag, { state: x.version_state, t }) : null,
-                  ),
-                  x.effect ? h('div', { className: 'net-text2' }, x.effect) : null,
-                  x.evidence ? h('div', { className: 'net-muted-block' }, `“${x.evidence}”`) : null,
-                ),
-              )
-            : h('div', { className: 'net-muted-block' }, projectCount > 0 ? t('case.detail.citedByEmpty') : t('case.detail.citedByNoProjects')),
-        ),
-        // 引用
-        h(
-          'section',
-          { 'aria-labelledby': 'net-case-cites-h' },
-          h('h3', { className: 'net-h2', id: 'net-case-cites-h' }, t('case.detail.cites')),
-          c.cites.length
-            ? c.cites.map((ci, i) =>
-                h('div', { key: i, className: 'net-edge-line' }, h('span', { className: `net-tag ${ci.resolved === false ? 'net-tag-danger' : 'net-tag-muted'}` }, ci.resolved === false ? t('common.unresolved') : t('case.detail.via')), h('span', { className: 'net-mono net-grow' }, ci.ref), ci.title ? h('span', { className: 'net-muted' }, ci.title) : null),
-              )
-            : h('div', { className: 'net-muted-block' }, t('case.detail.noCites')),
-        ),
-        // 快照元数据
-        h(
-          'section',
-          null,
-          h(
-            'div',
-            { className: 'net-actions' },
-            h('button', { type: 'button', className: 'net-btn net-btn-quiet', 'aria-expanded': snapOpen ? 'true' : 'false', 'aria-controls': 'net-case-snap', onClick: () => setSnapOpen((x) => !x) }, snapOpen ? t('common.less') : t('case.detail.snapshotMeta')),
-          ),
-          snapOpen
-            ? h(
-                'div',
-                { id: 'net-case-snap', className: 'net-card net-card-quiet' },
-                h(
-                  'dl',
-                  { className: 'net-field' },
-                  h('dt', null, t('case.detail.snapshot')),
-                  h('dd', null, c.snapshot ? JSON.stringify(c.snapshot) : t('common.notRecorded')),
-                  h('dt', null, t('case.detail.version')),
-                  h('dd', { className: 'net-mono' }, c.version || t('common.notRecorded')),
-                  h('dt', null, 'ref'),
-                  h('dd', { className: 'net-mono' }, c.ref),
-                  h('dt', null, t('case.detail.family')),
-                  h('dd', null, c.family || t('common.notRecorded')),
-                  h('dt', null, 'generated'),
-                  h('dd', null, c.generated ? `${c.generated.by || ''} @ ${String(c.generated.at || '').slice(0, 16).replace('T', ' ')}` : t('common.notRecorded')),
-                  h('dt', null, 'counts'),
-                  h('dd', null, c.counts ? `decisions ${c.counts.decisions} · anchors ${c.counts.anchors} · failures ${c.counts.failures} · checks ${c.counts.checks}` : t('common.notRecorded')),
-                ),
-                (c.issues || []).length
-                  ? h(
-                      'div',
-                      { className: 'net-alert', role: 'alert' },
-                      (c.issues || []).map((it, i) => h('div', { key: i }, `${it.level || ''} ${it.code || ''} · ${it.message || ''}`)),
-                    )
-                  : null,
-              )
-            : null,
-        ),
-      )
-    }
-
-    function CasesPage({ api, t, full, caseRef, caseFrom, onOpenCase, onCloseCase, onGotoGraph, onOpenTheory, onGoto, state }) {
-      const [ls, reloadLs] = useNet(() => api.search({ scope: 'case', q: '', top: 100 }), [api])
-      const [fq, setFq] = React.useState('')
-      const [family, setFamily] = React.useState('')
-      const [onlyDec, setOnlyDec] = React.useState(false)
-      const data = ls.data
-      const rowsMap = new Map()
-      for (const hit of (data && data.hits) || []) {
-        const rawRef = String(hit.ref || '')
-        const id = rawRef.replace(/^case:/, '').split('#')[0]
-        if (!id) continue
-        let r = rowsMap.get(id)
-        if (!r) {
-          r = { id, ref: 'case:' + id, title: hit.title || id, family: hit.family || '', trust: hit.trust || null, keys: [], hasDecision: false }
-          rowsMap.set(id, r)
-        }
-        if (rawRef === 'case:' + id) {
-          if (hit.title) r.title = hit.title
-          if (hit.family) r.family = hit.family
-          if (hit.trust) r.trust = hit.trust
-        }
-        if (hit.question_keys && hit.question_keys.length) {
-          for (const qk of hit.question_keys) if (qk && qk.key && !r.keys.includes(qk.key)) r.keys.push(qk.key)
-        } else if (hit.question_key && !r.keys.includes(hit.question_key)) r.keys.push(hit.question_key)
-        if (/#d\d+$/.test(rawRef)) r.hasDecision = true
-      }
-      const allRows = [...rowsMap.values()].sort((a, b) => String(a.title).localeCompare(String(b.title)))
-      const families = [...new Set(allRows.map((r) => r.family).filter(Boolean))].sort()
-      const q = fq.trim().toLowerCase()
-      const filtered = allRows.filter((r) => {
-        if (family && r.family !== family) return false
-        if (onlyDec && !r.hasDecision) return false
-        if (q && !`${r.title} ${r.id} ${r.keys.join(' ')} ${r.family}`.toLowerCase().includes(q)) return false
-        return true
-      })
-      const list = h(
-        'div',
-        { className: 'net-two-list' },
-        h('h2', { className: 'net-h2', id: 'net-case-list-title', tabIndex: -1 }, `${t('case.list.title')} · ${allRows.length}`),
-        h(
-          'div',
-          { className: 'net-searchbar' },
-          h('input', {
-            className: 'net-input',
-            type: 'search',
-            value: fq,
-            placeholder: t('case.list.search'),
-            'aria-label': t('case.list.search'),
-            onChange: (e) => setFq(e.currentTarget.value),
-            onKeyDown: (e) => {
-              if (e.key === 'Escape') {
-                e.stopPropagation()
-                setFq('')
-              }
-            },
-          }),
-        ),
-        h(
-          'div',
-          { className: 'net-filterrow' },
-          h(
-            'select',
-            { className: 'net-select', 'aria-label': t('case.list.family'), value: family, onChange: (e) => setFamily(e.currentTarget.value) },
-            h('option', { value: '' }, t('case.list.familyAll')),
-            families.map((f) => h('option', { key: f, value: f }, f)),
-          ),
-          h('button', { type: 'button', className: 'net-btn', 'aria-pressed': onlyDec ? 'true' : 'false', onClick: () => setOnlyDec((x) => !x) }, t('case.list.onlyWithDecision')),
-        ),
-        ls.status === 'error' && !data
-          ? h(ErrorState, { t, message: ls.error, onRetry: reloadLs, scope: 'case list' })
-          : !data
-            ? h(Loading, { t })
-            : allRows.length === 0
-              ? h(EmptyState, { t, title: t('case.list.empty'), hint: t('case.list.emptyHint') })
-              : filtered.length === 0
-                ? h(EmptyState, { t, title: t('case.list.noMatch'), hint: t('case.list.search') })
-                : h(
-                    'div',
-                    null,
-                    filtered.map((r) =>
-                      h(
-                        'button',
-                        {
-                          key: r.id,
-                          type: 'button',
-                          className: 'net-row',
-                          'aria-current': caseRef === r.ref ? 'location' : undefined,
-                          onClick: () => onOpenCase(r.ref, 'cases'),
-                        },
-                        h(
-                          'span',
-                          { className: 'net-rowline' },
-                          h('span', { className: 'net-dot net-dot-case', 'aria-hidden': 'true' }),
-                          h('span', { className: 'net-text2 net-grow' }, r.title),
-                          h(TrustTag, { tier: r.trust, t }),
-                        ),
-                        h(
-                          'span',
-                          { className: 'net-rowline net-muted' },
-                          r.family ? h('span', { className: 'net-tag net-tag-muted' }, r.family) : null,
-                          h('span', { className: 'net-tag net-tag-muted' }, t('case.list.keys', { n: r.keys.length })),
-                          r.hasDecision ? h('span', { className: 'net-tag net-tag-case' }, t('case.list.hasDecision')) : h('span', { className: 'net-tag net-tag-muted' }, t('case.list.noDecision')),
-                        ),
-                      ),
-                    ),
-                  ),
-      )
-      const detail = caseRef
-        ? h(CaseDetail, { api, caseRef, caseFrom, t, onCloseCase, onGotoGraph, onOpenCase, onOpenTheory, onGoto, projectCount: (state && state.counts && state.counts.projects) || 0 })
-        : full
-          ? h('div', { className: 'net-two-detail' }, h(EmptyState, { t, title: t('case.list.title'), hint: t('case.list.search') }))
-          : null
-      if (!full && caseRef) return h('div', { className: 'net-case-single' }, detail)
-      return h('div', { className: 'net-two' }, list, detail)
-    }
-
-    // ── 理论页 ──────────────────────────────────────────────────────
+    // ── 库管理：PackRow / LibraryManager（知识库） ────────────────────────────
     function PackRow({ row, api, expanded, onExpand, busy, actions, enabled, t }) {
       const [detail, setDetail] = React.useState(null)
       const [openCase, setOpenCase] = React.useState(null)
@@ -3416,7 +2438,9 @@ window.__ModuleLoader__.load({
       }
       return h(
         'div',
-        { className: 'net-card' },
+        { className: 'net-card', 'aria-busy': ls.busy ? 'true' : undefined },
+        ls.status === 'error' && data ? h(StaleError, { t, message: ls.error, onRetry: reloadLs, scope: '/okf/lib' }) : null,
+        ls.busy && data ? h(BusyLine, { t }) : null,
         h('div', { className: 'net-muted-block' }, t('library.note')),
         h(
           'div',
@@ -3556,694 +2580,91 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function TheoryDetail({ api, theoryRef, theoryFrom, t, onCloseTheory, onGotoGraph, onOpenCase, onGoto }) {
-      const [s, reload] = useNet(() => api.theory({ ref: theoryRef }), [api, theoryRef])
-      const [fullBody, setFullBody] = React.useState(null)
-      const [bodyBusy, setBodyBusy] = React.useState(false)
-      const [inferredOpen, setInferredOpen] = React.useState(false)
-      const backLabel = theoryFrom === 'search' ? t('theory.detail.backSearch') : theoryFrom === 'graph' ? t('theory.detail.backGraph') : theoryFrom === 'project' ? t('theory.detail.backProject') : theoryFrom === 'cases' ? t('theory.detail.backCase') : t('theory.detail.back')
-      React.useEffect(() => {
-        setFullBody(null)
-        setInferredOpen(false)
-      }, [theoryRef])
-      const expandBody = async () => {
-        if (bodyBusy) return
-        setBodyBusy(true)
-        try {
-          const r = await api.theory({ ref: theoryRef, full: 1 })
-          if (r && r.theory) setFullBody(r.theory.body || '')
-        } catch {
-          /* 展开失败保留截断正文 */
-        } finally {
-          setBodyBusy(false)
-        }
-      }
-      if (s.status === 'error' && !s.data) {
-        return h(
-          'div',
-          null,
-          h('div', { className: 'net-actions' }, h('button', { type: 'button', className: 'net-btn', onClick: onCloseTheory }, backLabel)),
-          h(ErrorState, { t, message: s.error, onRetry: reload, scope: 'theory' }),
-        )
-      }
-      if (!s.data) {
-        return h(
-          'div',
-          null,
-          h('div', { className: 'net-actions' }, h('button', { type: 'button', className: 'net-btn', onClick: onCloseTheory }, backLabel)),
-          h(Loading, { t }),
-        )
-      }
-      const th = s.data.theory
-      const ov = s.data.overlay || { edges: [] }
-      const inferredEdges = (ov.edges || []).filter((e) => e.kind === 'aligns_with' || e.kind === 'related')
-      const body = fullBody != null ? fullBody : th.body
-      const hasRoles = th.influences && th.influences.total > 0
-      const cons = th.consultation || { count: 0 }
-      return h(
-        'div',
-        null,
-        h('div', { className: 'net-actions' }, h('button', { type: 'button', className: 'net-btn', onClick: onCloseTheory }, backLabel)),
-        h(
-          'div',
-          { className: 'net-card' },
-          h(
-            'div',
-            { className: 'net-rowline' },
-            h('span', { className: 'net-tag net-tag-theory' }, t('role.theory')),
-            h('h2', { className: 'net-h2', id: 'net-theory-detail-title', tabIndex: -1, style: { margin: 0 } }, th.title || th.ref),
-            h('span', { className: 'net-tag net-tag-muted' }, t('theory.detail.readonly')),
-            h('span', { className: 'net-grow' }),
-            h('button', { type: 'button', className: 'net-btn', onClick: () => onGotoGraph(`theory:${th.pack}`) }, t('theory.detail.openGraph')),
-          ),
-          h(
-            'div',
-            { className: 'net-rowline' },
-            th.type ? h('span', { className: 'net-tag net-tag-muted' }, th.type) : null,
-            th.status ? h('span', { className: 'net-tag net-tag-muted' }, th.status) : null,
-            th.prior ? h('span', { className: 'net-tag net-tag-muted' }, `${t('theory.detail.prior')} ${th.prior}`) : null,
-            h(TrustTag, { tier: th.trust && th.trust.tier, t }),
-            h('span', { className: 'net-tag net-tag-muted net-mono' }, `${th.pack}@${shortSha(th.digest)}`),
-            th.pack_state && th.pack_state.state === 'stale' ? h('span', { className: 'net-tag net-tag-warn' }, t('theory.detail.packVersionStale')) : null,
-            h(CopyBtn, { text: th.ref, t, label: t('common.copyPath') }),
-          ),
-          th.description ? h('div', { className: 'net-text2' }, th.description) : null,
-          (th.sources || []).length
-            ? h(
-                'div',
-                { className: 'net-muted-block' },
-                `${t('theory.detail.sources')}：`,
-                th.sources.map((so, i) =>
-                  h(
-                    'span',
-                    { key: i },
-                    i ? ' · ' : '',
-                    so.resource && /^https?:\/\//i.test(String(so.resource)) ? h('a', { href: so.resource, target: '_blank', rel: 'noopener noreferrer' }, so.title || so.resource) : h('span', null, so.title || so.resource || ''),
-                  ),
-                ),
-              )
-            : h('div', { className: 'net-muted-block' }, t('theory.detail.noSources')),
-          h(
-            'div',
-            { className: 'net-muted-block' },
-            `${t('theory.detail.generated')}：${th.generated && th.generated.at ? String(th.generated.at).slice(0, 16).replace('T', ' ') : t('common.notRecorded')} · ${t('theory.detail.verified')}：${(th.verified || []).length}`,
-          ),
-        ),
-        // 正文
-        h(
-          'section',
-          { 'aria-labelledby': 'net-theory-body-h' },
-          h('h3', { className: 'net-h2', id: 'net-theory-body-h' }, t('theory.detail.body')),
-          h('pre', { className: 'net-pre' }, body || t('common.notRecorded')),
-          th.body_truncated && fullBody == null
-            ? h(
-                'div',
-                { className: 'net-actions' },
-                h('span', { className: 'net-muted' }, t('theory.detail.bodyTruncated', { n: th.body_total || (th.body || '').length })),
-                h('button', { type: 'button', className: 'net-btn', disabled: bodyBusy, onClick: expandBody }, t('theory.detail.expandBody')),
-              )
-            : null,
-        ),
-        // 在决定里的影响
-        h(
-          'section',
-          { 'aria-labelledby': 'net-theory-inf-h' },
-          h('h3', { className: 'net-h2', id: 'net-theory-inf-h' }, t('theory.detail.influences')),
-          hasRoles
-            ? h(
-                'div',
-                null,
-                (th.influences.roles || []).map((r) =>
-                  h(
-                    'div',
-                    { key: r.role, className: 'net-card net-card-quiet' },
-                    h('div', { className: 'net-rowline' }, h(RoleChip, { role: r.role, t }), h('span', { className: 'net-tag net-tag-muted' }, `×${r.count}`)),
-                    r.count === 0
-                      ? h('div', { className: 'net-muted-block' }, t('common.notRecorded'))
-                      : r.decisions.map((d, i) =>
-                          h(
-                            'div',
-                            { key: i, className: 'net-edge' },
-                            h(
-                              'div',
-                              { className: 'net-edge-line' },
-                              h(KindTag, { kind: d.kind, t }),
-                              d.kind === 'case'
-                                ? h('button', { type: 'button', className: 'net-hit-title', onClick: () => onOpenCase(`case:${d.case_id}`, 'theory') }, d.title || t('theory.detail.caseDecision', { case: shortId(d.case_id || ''), id: d.decision_id || '' }))
-                                : h('span', { className: 'net-text2' }, d.title || shortId(d.ref)),
-                              d.kind === 'case' && d.decision_id ? h('span', { className: 'net-tag net-tag-muted' }, t('theory.detail.caseDecision', { case: shortId(d.case_id || ''), id: d.decision_id })) : null,
-                              h(VerTag, { state: d.version_state, t }),
-                              d.trust ? h(TrustTag, { tier: d.trust, t }) : null,
-                            ),
-                            d.effect ? h('div', { className: 'net-text2' }, `${t('project.decisions.effect')}：${d.effect}`) : null,
-                            d.evidence ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.evidence')}：“${d.evidence}”`) : null,
-                            d.counterfactual ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.counterfactual')}：${d.counterfactual}`) : null,
-                            h(
-                              'div',
-                              { className: 'net-muted-block' },
-                              `${t('project.decisions.when')}：${d.decided_at ? String(d.decided_at).slice(0, 16).replace('T', ' ') : t('common.notRecorded')} · ${t('common.recordedAt')}：${d.generated_at ? String(d.generated_at).slice(0, 16).replace('T', ' ') : t('common.notRecorded')}`,
-                            ),
-                          ),
-                        ),
-                  ),
-                ),
-              )
-            : h('div', { className: 'net-muted-block' }, t('theory.detail.noInfluence')),
-        ),
-        // 引用
-        h(
-          'section',
-          { 'aria-labelledby': 'net-theory-cites-h' },
-          h('h3', { className: 'net-h2', id: 'net-theory-cites-h' }, t('theory.detail.cites')),
-          (th.cites || []).length
-            ? th.cites.map((ci, i) =>
-                h(
-                  'div',
-                  { key: i, className: 'net-edge-line' },
-                  h('span', { className: `net-tag ${ci.resolved === false ? 'net-tag-danger' : 'net-tag-muted'}` }, ci.resolved === false ? t('common.unresolved') : ci.via),
-                  h('span', { className: 'net-mono net-grow' }, ci.ref),
-                  ci.title ? h('span', { className: 'net-muted' }, ci.title) : null,
-                ),
-              )
-            : h('div', { className: 'net-muted-block' }, t('theory.detail.noCites')),
-          (th.related || []).length
-            ? h(
-                'div',
-                null,
-                h('div', { className: 'net-muted' }, t('theory.detail.related')),
-                th.related.map((r, i) => h('div', { key: i, className: 'net-edge-line' }, h('span', { className: `net-tag ${r.resolved === false ? 'net-tag-danger' : 'net-tag-muted'}` }, r.resolved === false ? t('common.unresolved') : t('case.detail.via')), h('span', { className: 'net-mono net-grow' }, r.ref), r.title ? h('span', { className: 'net-muted' }, r.title) : null)),
-              )
-            : null,
-        ),
-        // 查阅
-        h(
-          'section',
-          { 'aria-labelledby': 'net-theory-cons-h' },
-          h('h3', { className: 'net-h2', id: 'net-theory-cons-h' }, t('theory.detail.consultation')),
-          h('div', { className: 'net-rowline' }, h('span', { className: 'net-tag net-tag-muted' }, `${t('project.evidence.open')} ${(cons.kinds && cons.kinds.open) || 0} · ${t('project.evidence.search')} ${(cons.kinds && cons.kinds.search) || 0}`), h('span', { className: 'net-tag net-tag-muted' }, `${t('project.evidence.last')} ${cons.last_ts ? String(cons.last_ts).slice(0, 16).replace('T', ' ') : '—'}`), h('span', { className: 'net-tag net-tag-muted' }, `${t('project.evidence.sources')} ${Object.keys(cons.sources || {}).join('/') || t('common.none')}`)),
-          h('div', { className: 'net-muted-block' }, t('theory.detail.consultationNote')),
-          h(
-            'div',
-            { className: 'net-actions' },
-            h('button', { type: 'button', className: 'net-btn net-btn-quiet', 'aria-expanded': inferredOpen ? 'true' : 'false', 'aria-controls': 'net-theory-inferred', onClick: () => setInferredOpen((x) => !x) }, t('theory.detail.inferredSwitch')),
-          ),
-          inferredOpen
-            ? h(
-                'div',
-                { id: 'net-theory-inferred' },
-                h('div', { className: 'net-muted-block' }, t('theory.detail.inferredTag')),
-                inferredEdges.length
-                  ? inferredEdges.map((e, i) =>
-                      h(
-                        'div',
-                        { key: i, className: 'net-edge' },
-                        h(
-                          'div',
-                          { className: 'net-edge-line' },
-                          h('span', { className: 'net-tag net-tag-warn' }, e.kind === 'related' ? t('graph.edge.personal') : t('graph.edge.inferred')),
-                          h('span', { className: 'net-mono net-grow' }, e.from === th.ref || e.from === normalizeTheoryRefText(e.from) ? shortId(e.to) : shortId(e.from)),
-                          e.by ? h('span', { className: 'net-tag net-tag-muted' }, `${t('graph.by')} ${e.by}`) : null,
-                          e.overlay_scope ? h('span', { className: 'net-tag net-tag-muted' }, `${e.overlay_scope.kind}:${shortId(e.overlay_scope.id)}`) : null,
-                        ),
-                        e.effect || e.note ? h('div', { className: 'net-muted-block' }, e.effect || e.note) : null,
-                        (e.evidence || []).length ? h('div', { className: 'net-muted-block' }, `${t('project.decisions.evidence')}：${(e.evidence || []).join('；')}`) : null,
-                      ),
-                    )
-                  : h('div', { className: 'net-muted-block' }, t('theory.detail.noInferred')),
-              )
-            : null,
-        ),
-      )
-    }
-    const normalizeTheoryRefText = (ref) => String(ref || '').replace(/@sha256:[0-9a-f]+/, '')
-
-    function TheoryPage({ api, t, full, theoryRef, theoryFrom, onOpenTheory, onCloseTheory, onGotoGraph, onOpenCase, onOpenSearch, onGoto }) {
-      const [idxS, reloadIdx] = useNet(() => api.theory({}), [api])
-      const [expandedPack, setExpandedPack] = React.useState('')
-      const [pkS, reloadPk] = useNet(() => api.theory({ pack: expandedPack }), [api, expandedPack], { enabled: Boolean(expandedPack) })
-      const [libOpen, setLibOpen] = React.useState(false)
-      const [onNotice, setOnNotice] = React.useState(null)
-      const idx = idxS.data
-      const pdata = pkS.data
-      const openViz = (slug) => {
-        try {
-          window.open(libParam(`/okf/viz/${encodeURIComponent(slug)}`), '_blank', 'noopener')
-        } catch {
-          /* ignore */
-        }
-      }
-      const list = h(
-        'div',
-        { className: 'net-two-list' },
-        h('h2', { className: 'net-h2', id: 'net-theory-list-title', tabIndex: -1 }, t('theory.index.title')),
-        idxS.status === 'error' && !idx
-          ? h(ErrorState, { t, message: idxS.error, onRetry: reloadIdx, scope: 'theory index' })
-          : !idx
-            ? h(Loading, { t })
-            : h(
-                'div',
-                null,
-                h(
-                  'div',
-                  { className: 'net-rowline' },
-                  h('span', { className: 'net-tag net-tag-theory' }, t('theory.index.packCount', { n: idx.totals ? idx.totals.packs : idx.packs.length, m: idx.totals ? idx.totals.concepts : 0 })),
-                  h('span', { className: 'net-grow' }),
-                  h('button', { type: 'button', className: 'net-btn', onClick: () => onOpenSearch({ scope: 'theory' }) }, t('theory.index.find')),
-                ),
-                h('h3', { className: 'net-h3' }, t('theory.index.adopted')),
-                h(
-                  'div',
-                  { className: 'net-actions' },
-                  ROLE_KEYS.map((r) => h('button', { key: r, type: 'button', className: 'net-btn', onClick: () => onOpenSearch({ scope: 'theory', filters: { role: r } }), title: `${t('theory.index.roleCounts')} · ${roleLabel(t, r)}` }, `${roleLabel(t, r)} ${(idx.role_totals && idx.role_totals[r]) || 0}`)),
-                ),
-                (idx.adopted_top || []).length
-                  ? idx.adopted_top.map((row) =>
-                      h(
-                        'div',
-                        { key: row.ref, className: 'net-card net-card-quiet' },
-                        h(
-                          'div',
-                          { className: 'net-rowline' },
-                          h('button', { type: 'button', className: 'net-hit-title', onClick: () => onOpenTheory(row.ref, 'theory') }, row.title || shortId(row.ref)),
-                          h('span', { className: 'net-tag net-tag-theory' }, row.pack),
-                          h('span', { className: 'net-tag net-tag-muted' }, t('theory.index.decisionCount', { n: row.decision_count })),
-                        ),
-                        h(
-                          'div',
-                          { className: 'net-rowline' },
-                          ROLE_KEYS.filter((r) => row.role_counts && row.role_counts[r]).map((r) => h('span', { key: r, className: 'net-tag net-tag-muted' }, `${roleLabel(t, r)} ×${row.role_counts[r]}`)),
-                          h('button', { type: 'button', className: 'net-btn net-btn-quiet', onClick: () => onOpenTheory(row.ref, 'theory') }, t('library.viz')),
-                        ),
-                      ),
-                    )
-                  : h('div', { className: 'net-muted-block' }, t('theory.index.adoptedEmpty')),
-                h('h3', { className: 'net-h3' }, t('theory.index.packs')),
-                (idx.packs || []).map((p) => {
-                  const expanded = expandedPack === p.pack
-                  const concepts = pdata && pdata.pack === p.pack ? pdata.concepts || [] : []
-                  return h(
-                    'div',
-                    { key: p.pack, className: 'net-card' },
-                    h(
-                      'div',
-                      { className: 'net-rowline' },
-                      h('span', { className: 'net-dot net-dot-theory', 'aria-hidden': 'true' }),
-                      h('span', { className: 'net-text2 net-grow' }, p.title || p.pack),
-                      h('span', { className: 'net-mono net-muted' }, p.pack),
-                      h('span', { className: 'net-tag net-tag-muted' }, `${p.concepts} ${t('role.theory')}`),
-                      h('span', { className: 'net-tag ' + (p.state === 'current' ? 'net-tag-ok' : p.state === 'stale' ? 'net-tag-warn' : 'net-tag-danger') }, basisText(t, p.state)),
-                    ),
-                    h(
-                      'div',
-                      { className: 'net-muted-block' },
-                      `${shortId(p.pack)}@${shortSha(p.digest)}`,
-                      p.tiers ? ` · ${t('trust.human-reviewed')} ${p.tiers['human-reviewed'] || 0} · ${t('trust.machine-confirmed')} ${p.tiers['machine-confirmed'] || 0} · ${t('trust.unverified')} ${p.tiers.unverified || 0}` : '',
-                    ),
-                    h(
-                      'div',
-                      { className: 'net-actions' },
-                      h('button', { type: 'button', className: 'net-btn', onClick: () => openViz(p.pack) }, t('theory.index.viewViz')),
-                      h(
-                        'button',
-                        {
-                          type: 'button',
-                          className: 'net-btn',
-                          'aria-expanded': expanded ? 'true' : 'false',
-                          'aria-controls': 'net-pack-concepts-' + p.pack,
-                          onClick: () => setExpandedPack((cur) => (cur === p.pack ? '' : p.pack)),
-                        },
-                        expanded ? t('theory.index.collapseConcepts') : t('theory.index.expandConcepts'),
-                      ),
-                    ),
-                    expanded
-                      ? h(
-                          'div',
-                          { id: 'net-pack-concepts-' + p.pack },
-                          pkS.status === 'error' && !pdata
-                            ? h(ErrorState, { t, message: pkS.error, onRetry: reloadPk, scope: 'theory pack' })
-                            : !pdata
-                              ? h(Loading, { t })
-                              : h(
-                                  'div',
-                                  null,
-                                  h('div', { className: 'net-muted' }, t('theory.index.concepts', { n: pdata.total != null ? pdata.total : concepts.length })),
-                                  concepts.map((c) =>
-                                    h(
-                                      'button',
-                                      { key: c.ref, type: 'button', className: 'net-row', onClick: () => onOpenTheory(c.ref, 'theory') },
-                                      h('span', { className: 'net-rowline' }, h('span', { className: 'net-text2 net-grow' }, c.title), c.type ? h('span', { className: 'net-tag net-tag-muted' }, c.type) : null, c.prior ? h('span', { className: 'net-tag net-tag-muted' }, c.prior) : null, c.influence_count ? h('span', { className: 'net-tag net-tag-project' }, t('theory.index.decisionCount', { n: c.influence_count })) : null),
-                                    ),
-                                  ),
-                                  pdata.truncated ? h('div', { className: 'net-muted-block' }, t('theory.index.truncated', { n: pdata.total || 0 })) : null,
-                                ),
-                        )
-                      : null,
-                  )
-                }),
-                onNotice ? h('div', { className: 'net-notice', role: 'status' }, onNotice) : null,
-                h(
-                  'div',
-                  { className: 'net-actions' },
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      className: 'net-btn',
-                      'aria-expanded': libOpen ? 'true' : 'false',
-                      'aria-controls': 'net-library-manager',
-                      onClick: () => setLibOpen((x) => !x),
-                    },
-                    `${t('library.title')}（${libOpen ? t('library.close') : t('library.open')}）`,
-                  ),
-                ),
-                libOpen ? h('div', { id: 'net-library-manager' }, h(LibraryManager, { api, t, onNotice: setOnNotice })) : null,
-              ),
-      )
-      const detail = theoryRef
-        ? h(TheoryDetail, { api, theoryRef, theoryFrom, t, onCloseTheory, onGotoGraph, onOpenCase, onGoto })
-        : full
-          ? h('div', { className: 'net-two-detail' }, h(EmptyState, { t, title: t('theory.index.title'), hint: t('theory.index.find') }))
-          : null
-      if (!full && theoryRef) return h('div', { className: 'net-theory-single' }, detail)
-      return h('div', { className: 'net-two' }, list, detail)
-    }
-
-    // ── 检索页 ──────────────────────────────────────────────────────
-    const EMPTY_FILTERS = { pack: '', family: '', question_key: '', anchor_kind: '', role: '' }
-    function SearchPage({ api, t, request, onOpenCase, onOpenTheory, onGoto, state }) {
-      const [qInput, setQInput] = React.useState('')
-      const [scope, setScope] = React.useState('all')
-      const [filters, setFilters] = React.useState(EMPTY_FILTERS)
-      const [res, setRes] = React.useState(null)
-      const [loading, setLoading] = React.useState(false)
-      const [error, setError] = React.useState(null)
-      const [searched, setSearched] = React.useState(false)
-      const [openAnchor, setOpenAnchor] = React.useState('')
-      const seq = React.useRef(0)
-      const handledReq = React.useRef(null)
-      const lastReq = React.useRef({ q: '', scope: 'all', filters: EMPTY_FILTERS })
-      const run = async (over = {}) => {
-        const next = {
-          q: over.q !== undefined ? over.q : qInput,
-          scope: over.scope !== undefined ? over.scope : scope,
-          filters: over.filters !== undefined ? over.filters : filters,
-        }
-        lastReq.current = next
-        const cleanF = {}
-        for (const [k, v] of Object.entries(next.filters || {})) if (v) cleanF[k] = v
-        if (!String(next.q).trim() && next.scope === 'all' && !Object.keys(cleanF).length) {
-          setError(t('search.noQuery'))
-          setRes(null)
-          setSearched(true)
-          return
-        }
-        const id = ++seq.current
-        setLoading(true)
-        setError(null)
-        setSearched(true)
-        setOpenAnchor('')
-        try {
-          const r = await api.search({ q: String(next.q).trim(), scope: next.scope, top: 20, ...cleanF })
-          if (seq.current === id) {
-            setRes(r)
-            setLoading(false)
-          }
-        } catch (e) {
-          if (seq.current === id) {
-            setRes(null)
-            setError(String((e && e.message) || e))
-            setLoading(false)
-          }
-        }
-      }
-      React.useEffect(() => {
-        if (!request || handledReq.current === request.id) return
-        handledReq.current = request.id
-        const f = { ...EMPTY_FILTERS, ...(request.filters || {}) }
-        const sc = request.scope || 'all'
-        const q = request.q || ''
-        setQInput(q)
-        setScope(sc)
-        setFilters(f)
-        run({ q, scope: sc, filters: f })
-      }, [request])
-      React.useEffect(() => () => { seq.current += 1 }, [])
-      const submit = (e) => {
-        if (e && e.preventDefault) e.preventDefault()
-        run({ q: qInput, scope, filters })
-      }
-      const changeScope = (s) => {
-        setScope(s)
-        if (searched || String(qInput).trim() || Object.values(filters).some(Boolean)) run({ scope: s })
-      }
-      const setFilter = (k, v) => {
-        const f = { ...filters, [k]: v }
-        setFilters(f)
-        run({ filters: f })
-      }
-      const clearFilters = () => {
-        setFilters(EMPTY_FILTERS)
-        run({ filters: EMPTY_FILTERS })
-      }
-      const facets = (res && res.facets) || { pack: {}, family: {}, question_key: {}, anchor_kind: {}, role: {} }
-      const filterDefs = [
-        ['pack', 'search.filter.pack'],
-        ['family', 'search.filter.family'],
-        ['question_key', 'search.filter.question_key'],
-        ['anchor_kind', 'search.filter.anchor_kind'],
-        ['role', 'search.filter.role'],
-      ]
-      const filterOpts = (k) => {
-        const opts = Object.keys(facets[k] || {})
-        if (filters[k] && !opts.includes(filters[k])) opts.push(filters[k])
-        return opts
-      }
-      const selected = Object.values(filters).filter(Boolean)
-      const counts = (res && res.counts) || null
-      const hits = (res && res.hits) || []
-      const hitByRef = new Map()
-      for (const hit of hits) if (hit.ref && !hitByRef.has(hit.ref)) hitByRef.set(hit.ref, hit)
-      const groups = ((res && res.groups) || []).map((g) => ({
-        key: g.key,
-        question_key: g.question_key,
-        items: (g.hits || []).map((ref) => (ref == null ? null : hitByRef.get(ref))).filter(Boolean),
-      }))
-      const inGroup = new Set()
-      for (const g of groups) for (const it of g.items) inGroup.add(it)
-      const leftovers = hits.filter((hit) => !inGroup.has(hit))
-      if (leftovers.length) {
-        const unkeyed = groups.find((g) => g.key === '__unkeyed__')
-        if (unkeyed) unkeyed.items = unkeyed.items.concat(leftovers)
-        else groups.push({ key: '__unkeyed__', question_key: null, items: leftovers })
-      }
-      const openHit = (hit) => {
-        if (hit.kind === 'theory') onOpenTheory(hit.ref, 'search')
-        else if (hit.kind === 'case') onOpenCase(hit.ref, 'search')
-        else {
-          onGoto('project')
-          try {
-            const el = document.getElementById('net-sec-decisions')
-            if (el && el.focus) el.focus()
-          } catch {
-            /* ignore */
-          }
-        }
-      }
-      const renderHit = (hit) => {
-        const hrefKey = hit.ref || hit.title
-        return h(
-          'div',
-          { key: hrefKey + ':' + (hit.matched || ''), className: 'net-hit' },
-          h(
-            'div',
-            { className: 'net-rowline' },
-            h(KindTag, { kind: hit.kind, t }),
-            h('button', { type: 'button', className: 'net-hit-title net-grow', onClick: () => openHit(hit) }, hit.title || shortId(hit.ref || '')),
-            h('span', { className: 'net-tag net-tag-muted' }, `${t('search.matched')} ${t('search.match.' + (hit.matched || 'body'))}`),
-            hit.question_key_source === 'inferred' ? h('span', { className: 'net-tag net-tag-warn' }, t('case.detail.questionKeyInferred')) : null,
-            hit.trust ? h(TrustTag, { tier: hit.trust, t }) : null,
-          ),
-          h(
-            'div',
-            { className: 'net-rowline net-muted' },
-            hit.question_key ? h('span', { className: 'net-tag net-tag-muted net-mono' }, hit.question_key) : null,
-            (hit.roles || []).map((r) => h(RoleChip, { key: r, role: r, t })),
-            hit.version ? h('span', { className: 'net-tag net-tag-muted net-mono' }, shortSha(hit.version)) : null,
-            hit.pack ? h('span', { className: 'net-tag net-tag-muted' }, hit.pack) : null,
-            hit.family ? h('span', { className: 'net-tag net-tag-muted' }, hit.family) : null,
-          ),
-          hit.description ? h('div', { className: 'net-muted-block' }, String(hit.description).slice(0, 220)) : null,
-          hit.snippet ? h('div', { className: 'net-muted-block' }, String(hit.snippet).slice(0, 220)) : null,
-          (hit.anchors || []).length
-            ? h(
-                'div',
-                { className: 'net-rowline' },
-                hit.anchors.map((a, i) =>
-                  h(
-                    React.Fragment,
-                    { key: (a.ref || a.at || '') + ':' + i },
-                    h('span', { className: 'net-tag net-tag-muted' }, anchorKindLabel(t, a.kind)),
-                    h('span', { className: 'net-mono net-muted' }, shortPath(a.at || a.ref || '')),
-                    a.ref
-                      ? h('button', { type: 'button', className: 'net-btn net-btn-quiet', 'aria-expanded': openAnchor === a.ref ? 'true' : 'false', onClick: () => setOpenAnchor((cur) => (cur === a.ref ? '' : a.ref)) }, openAnchor === a.ref ? t('common.less') : t('search.anchorOpen'))
-                      : null,
-                  ),
-                ),
-              )
-            : null,
-          openAnchor && (hit.anchors || []).some((a) => a.ref === openAnchor) ? h(AnchorInline, { api, anchorRef: openAnchor, t }) : null,
-        )
-      }
-      const nextActions = h(
-        'div',
-        { className: 'net-actions' },
-        h('button', { type: 'button', className: 'net-btn', onClick: () => { setScope('all'); run({ scope: 'all' }) } }, t('search.next.changeScope')),
-        selected.length ? h('button', { type: 'button', className: 'net-btn', onClick: clearFilters }, t('search.next.clearFilters')) : null,
-        h('button', { type: 'button', className: 'net-btn', onClick: () => onGoto('cases') }, t('search.next.cases')),
-        h('button', { type: 'button', className: 'net-btn', onClick: () => onGoto('theory') }, t('search.next.theory')),
-      )
-      let resultBlock = null
-      if (error) {
-        resultBlock = h(ErrorState, { t, message: error, onRetry: () => run(lastReq.current), scope: 'search' })
-      } else if (loading && !res) {
-        resultBlock = h(Loading, { t })
-      } else if (searched && res) {
-        if (((res.notes || []).length && !res.counts.total) || (res.notes || []).some((n) => String(n).includes('没有当前项目'))) {
-          resultBlock = h('div', { className: 'net-degrade', role: 'status' }, (res.notes || []).filter((n) => String(n).includes('没有当前项目') || String(n).includes('知识库')).map((n, i) => h('div', { key: i }, String(n))))
-        }
-        if (!counts || counts.total === 0) {
-          const hint = res.hint
-          const filteredOut = hint && hint.code === 'FILTERED_EMPTY'
-          resultBlock = h(
-            'div',
-            null,
-            resultBlock,
-            h(
-              'div',
-              { className: 'net-empty', role: 'status' },
-              h('p', { className: 'net-h3' }, filteredOut ? t('search.filteredEmpty', { n: counts ? counts.candidates : 0 }) : t('search.empty', { q: res.query || '' })),
-              hint && !filteredOut && hint.oov && hint.oov.length ? h('p', { className: 'net-muted' }, t('search.oov', { words: hint.oov.join('、') })) : null,
-              hint && filteredOut && hint.oov && hint.oov.length ? h('p', { className: 'net-muted' }, t('search.oov', { words: hint.oov.join('、') })) : null,
-              !hint ? h('p', { className: 'net-muted' }, t('search.emptyNoHint')) : null,
-              filteredOut ? h('p', { className: 'net-muted' }, `${t('search.matched')}：${t('search.match.filter')} · ${selected.length ? t('search.selected', { n: selected.length }) : t('common.all')}`) : null,
-              h('div', { className: 'net-muted' }, t('search.next')),
-              nextActions,
-            ),
-          )
-        } else {
-          resultBlock = h(
-            'div',
-            null,
-            resultBlock,
-            h('div', { className: 'net-muted', 'aria-live': 'polite' }, t('search.results', { n: counts.total, p: counts.project, c: counts.case, t: counts.theory })),
-            h('div', { className: 'net-muted-block' }, t('search.lexicalNote')),
-            counts.total > counts.shown ? h('div', { className: 'net-muted-block' }, t('search.truncated', { shown: counts.shown, n: counts.total })) : null,
-            groups.map((g) =>
-              h(
-                'div',
-                { key: g.key, className: 'net-group' },
-                h('div', { className: 'net-group-title' }, g.question_key ? h('span', { className: 'net-mono' }, g.question_key) : t('search.unkeyed'), `（${g.items.length}）`, g.items.some((it) => it.question_key_source === 'inferred') ? h('span', { className: 'net-tag net-tag-warn' }, t('case.detail.questionKeyInferred')) : null),
-                g.items.map((hit) => renderHit(hit)),
-              ),
-            ),
-            h('div', { className: 'net-muted-block' }, t('search.note')),
-          )
-        }
-      }
-      return h(
-        'div',
-        null,
-        h('h2', { className: 'net-h2', id: 'net-page-title-search', tabIndex: -1 }, t('search.title')),
-        h(
-          'form',
-          { className: 'net-searchbar', onSubmit: submit },
-          h('input', {
-            className: 'net-input',
-            type: 'search',
-            value: qInput,
-            placeholder: t('search.placeholder'),
-            'aria-label': t('search.placeholder'),
-            onChange: (e) => setQInput(e.currentTarget.value),
-            onKeyDown: (e) => {
-              if (e.key === 'Escape') {
-                e.stopPropagation()
-                setQInput('')
-              }
-            },
-          }),
-          h('button', { type: 'submit', className: 'net-btn net-btn-primary' }, t('search.submit')),
-        ),
-        h(
-          'div',
-          { className: 'net-scope', role: 'group', 'aria-label': t('search.filters') },
-          ['all', 'project', 'case', 'theory'].map((sc) =>
-            h('button', { key: sc, type: 'button', className: 'net-btn', 'aria-pressed': scope === sc ? 'true' : 'false', onClick: () => changeScope(sc) }, t('search.scope.' + sc)),
-          ),
-        ),
-        h(
-          'div',
-          { className: 'net-filterrow' },
-          filterDefs.map(([k, lk]) =>
-            h(
-              'label',
-              { key: k, className: 'net-rowline' },
-              h('span', { className: 'net-muted' }, t(lk)),
-              h(
-                'select',
-                { className: 'net-select', value: filters[k] || '', 'aria-label': t(lk), onChange: (e) => setFilter(k, e.currentTarget.value) },
-                h('option', { value: '' }, t('common.all')),
-                filterOpts(k).map((v) => h('option', { key: v, value: v }, v)),
-              ),
-            ),
-          ),
-          selected.length ? h('span', { className: 'net-tag net-tag-muted' }, t('search.selected', { n: selected.length })) : null,
-          selected.length ? h('button', { type: 'button', className: 'net-btn', onClick: clearFilters }, t('common.clearFilters')) : null,
-        ),
-        selected.length
-          ? h(
-              'div',
-              { className: 'net-actions' },
-              filterDefs
-                .filter(([k]) => filters[k])
-                .map(([k, lk]) => h('button', { key: k, type: 'button', className: 'net-chip', 'aria-current': 'location', onClick: () => setFilter(k, ''), title: t('common.clear') }, `${t(lk)}：${filters[k]} ×`)),
-            )
-          : null,
-        !searched ? h(EmptyState, { t, title: t('search.title'), hint: t('search.noQuery') }) : null,
-        resultBlock,
-      )
-    }
-
     // ── 关系页（M2 基础版：分层列 + 简化 SVG + 边清单 + 路径 + overlay 表单） ──
     const NODE_GLYPH = { project: '●', project_decision: '◆', project_concept: '◆', project_anchor: '◇', case: '■', case_decision: '◆', case_anchor: '◇', theory: '▲', unknown: '·' }
-    function GraphPage({ api, t, state, graphReq, onOpenCase, onOpenTheory, onGoto }) {
+    // ── 蛛网：只加载关系图 + 按需搜索；条目详情在新标签的 /okf/entry 页 ──
+    // 数据：state（轻量）+ /okf/net/graph（默认当前项目根、深度 2、limit 80）；
+    // 搜索按需 /okf/net/search（每次 20 条，最多 100 条）；不预载案例/理论/项目整表。
+    function WebPage({ api, state, t, counts, onOpenEntry, onNotice, resolution, stale, projects, binding, onSelectProject, onClearProject }) {
       const current = state && state.current ? state.current : null
-      const [rootSel, setRootSel] = React.useState(() => (graphReq && graphReq.root) || '')
-      const [extraRoot, setExtraRoot] = React.useState(() => (graphReq && graphReq.root) || '')
+      const currentPid = current ? current.project_id : ''
+      const [extraRoot, setExtraRoot] = React.useState('')
+      const [rootSel, setRootSel] = React.useState('')
       const [depth, setDepth] = React.useState('2')
       const [edgesOn, setEdgesOn] = React.useState({ evidence: true, refs: false, inferred: false, personal: false })
       const [expand, setExpand] = React.useState([])
       const [pathFrom, setPathFrom] = React.useState('')
       const [pathTo, setPathTo] = React.useState('')
       const [pathQuery, setPathQuery] = React.useState({ from: '', to: '' })
-      const [selectedNode, setSelectedNode] = React.useState('')
       const [selectedEdge, setSelectedEdge] = React.useState('')
       const [notice, setNotice] = React.useState('')
+      const [advOpen, setAdvOpen] = React.useState(false)
       const [form, setForm] = React.useState({ from: '', to: '', kind: 'aligns_with', note: '', evidence: '' })
-      const handledReq = React.useRef(null)
-      React.useEffect(() => {
-        if (!graphReq || handledReq.current === graphReq.id) return
-        handledReq.current = graphReq.id
-        const r = graphReq.root || ''
-        setRootSel(r)
-        if (r.startsWith('case:') || r.startsWith('theory:')) setExtraRoot(r)
+
+      // 搜索：提交/浏览才请求；结果只列条目，点开或以此为中心。
+      const [qInput, setQInput] = React.useState('')
+      const [scope, setScope] = React.useState('all')
+      const [sres, setSres] = React.useState(null)
+      const sreq = React.useRef(0)
+      React.useEffect(() => () => { sreq.current += 1 }, [])
+
+      const runSearch = async (top, append, qOverride, scopeOverride) => {
+        const q = qOverride !== undefined ? String(qOverride) : String(qInput || '').trim()
+        const sc = scopeOverride !== undefined ? scopeOverride : scope
+        if (!q && sc === 'all') {
+          sreq.current += 1
+          setSres({ data: null, error: t('web.emptyQuery'), busy: false, top: 0, q, scope: sc })
+          return
+        }
+        const id = ++sreq.current
+        setSres((cur) => ({ data: append && cur ? cur.data : null, error: null, busy: true, top, q, scope: sc }))
+        try {
+          const data = await api.search({ q, scope: sc, top: String(top) })
+          if (sreq.current !== id) return
+          setSres({ data, error: null, busy: false, top, q, scope: sc })
+        } catch (e) {
+          if (sreq.current !== id) return
+          setSres((cur) => ({ data: append && cur ? cur.data : null, error: String((e && e.message) || e), busy: false, top, q, scope: sc }))
+        }
+      }
+      const clearSearch = () => {
+        sreq.current += 1
+        setSres(null)
+        setQInput('')
+        setScope('all')
+      }
+      const changeScope = (v) => {
+        setScope(v)
+        if (sres && (qInput.trim() || v !== 'all')) runSearch(20, false, qInput.trim(), v)
+      }
+      const centerOn = (hit) => {
+        let base = String((hit && hit.ref) || '').replace(/#.*$/, '')
+        if (!base) return
+        // 图的根只认 project:<pid> / case:<id> / theory:<pack>；条目 ref 先归一成根。
+        if (base.startsWith('case:')) base = 'case:' + base.slice(5).split('#')[0]
+        else if (base.startsWith('theory:')) base = 'theory:' + base.slice(7).split('@')[0].split('/')[0]
+        else if (base.startsWith('project:')) base = 'project:' + base.slice(8).split('/')[0]
         setExpand([])
         setPathQuery({ from: '', to: '' })
         setPathFrom('')
         setPathTo('')
-        setSelectedNode('')
         setSelectedEdge('')
         setNotice('')
-      }, [graphReq])
+        if (base.startsWith('case:') || base.startsWith('theory:')) {
+          setExtraRoot(base)
+          setRootSel(base)
+        } else if (base.startsWith('project:')) {
+          const pid = base.slice('project:'.length).split('/')[0]
+          if (pid && pid !== currentPid) {
+            setExtraRoot(base)
+            setRootSel(base)
+          } else {
+            setExtraRoot('')
+            setRootSel('')
+          }
+        }
+      }
+
       const edgeKey = Object.keys(edgesOn).filter((k) => edgesOn[k]).join(',')
       const expandKey = expand.join(',')
       const rootParam = rootSel || ''
@@ -4262,23 +2683,171 @@ window.__ModuleLoader__.load({
         [api, rootSel, depth, edgeKey, expandKey, pathQuery.from, pathQuery.to],
         { enabled },
       )
+
+      const head = h(
+        'div',
+        { className: 'net-web-head' },
+        h(
+          'div',
+          null,
+          h('h2', { className: 'net-h2', id: 'net-page-title-web', tabIndex: -1 }, t('page.web')),
+          h('p', { className: 'net-muted' }, t('web.lead')),
+        ),
+        counts
+          ? h('div', { className: 'net-actions' }, h('span', { className: 'net-tag net-tag-muted' }, t('web.counts', { p: counts.projects || 0, c: counts.cases || 0, th: counts.theories || 0 })))
+          : null,
+      )
+
+      const scopeOpts = [
+        ['all', 'search.scope.all'],
+        ['project', 'search.scope.project'],
+        ['case', 'search.scope.case'],
+        ['theory', 'search.scope.theory'],
+      ]
+      const sdata = sres && sres.data ? sres.data : null
+      const scounts = sdata && sdata.counts ? sdata.counts : null
+      const hits = sdata && Array.isArray(sdata.hits) ? sdata.hits : []
+      const stotal = scounts && scounts.total != null ? scounts.total : hits.length
+      const sTop = sres && sres.top ? sres.top : 0
+      const canMore = Boolean(sdata) && hits.length < stotal && sTop > 0 && sTop < 100
+      const resultEl = sres
+        ? h(
+            'div',
+            { className: 'net-card net-webresults', 'aria-busy': sres.busy ? 'true' : undefined, 'aria-live': 'polite' },
+            sres.busy && !sdata ? h(BusyLine, { t }) : null,
+            sres.busy && sdata ? h('div', { className: 'net-busy', role: 'status', 'aria-busy': 'true' }, t('web.searching')) : null,
+            sres.error ? h('div', { className: 'net-alert', role: 'alert' }, sres.error) : null,
+            sres.error && sres.q !== undefined
+              ? h(
+                  'div',
+                  { className: 'net-actions' },
+                  h('button', { type: 'button', className: 'net-btn', disabled: sres.busy, onClick: () => runSearch(sres.top || 20, false, sres.q, sres.scope) }, t('nav.retry')),
+                )
+              : null,
+            sdata
+              ? h(
+                  React.Fragment,
+                  null,
+                  h(
+                    'div',
+                    { className: 'net-rowline' },
+                    h('span', { className: 'net-text2 net-grow' }, t('web.resultLine', { total: stotal, shown: hits.length, p: scounts ? scounts.project || 0 : 0, c: scounts ? scounts.case || 0 : 0, th: scounts ? scounts.theory || 0 : 0 })),
+                    h('button', { type: 'button', className: 'net-btn net-btn-quiet', onClick: clearSearch }, t('web.clear')),
+                  ),
+                  hits.length
+                    ? h(
+                        'div',
+                        { className: 'net-searchlist' },
+                        hits.map((hit, i) => {
+                          const base = String(hit.ref || '').replace(/#.*$/, '')
+                          const kindCls = hit.kind === 'project' ? 'net-tag-project' : hit.kind === 'case' ? 'net-tag-case' : hit.kind === 'theory' ? 'net-tag-theory' : 'net-tag-muted'
+                          const kindKey = hit.kind === 'project' ? 'role.project' : hit.kind === 'case' ? 'role.case' : hit.kind === 'theory' ? 'role.theory' : ''
+                          return h(
+                            'div',
+                            { key: (hit.ref || 'hit') + ':' + i, className: 'net-searchrow' },
+                            h(
+                              'div',
+                              { className: 'net-rowline' },
+                              h('span', { className: `net-tag ${kindCls}` }, kindKey ? t(kindKey) : String(hit.kind || '')),
+                              h(
+                                'button',
+                                { type: 'button', className: 'net-row net-grow net-searchopen', onClick: () => onOpenEntry(hit.ref), title: t('web.openHint') },
+                                h('span', { className: 'net-text2' }, hit.title || shortId(hit.ref)),
+                              ),
+                              hit.type ? h('span', { className: 'net-tag net-tag-muted' }, String(hit.type)) : null,
+                              hit.question_key ? h('span', { className: 'net-mono net-muted' }, String(hit.question_key)) : null,
+                            ),
+                            hit.snippet ? h('div', { className: 'net-searchsnippet' }, String(hit.snippet).slice(0, 260)) : null,
+                            h(
+                              'div',
+                              { className: 'net-actions' },
+                              h('button', { type: 'button', className: 'net-btn net-btn-quiet', onClick: () => onOpenEntry(hit.ref) }, t('web.open')),
+                              base.startsWith('case:') || base.startsWith('theory:') || base.startsWith('project:')
+                                ? h('button', { type: 'button', className: 'net-btn net-btn-quiet', onClick: () => centerOn(hit) }, t('web.center'))
+                                : null,
+                              h('span', { className: 'net-mono net-muted net-searchref' }, shortId(hit.ref || '')),
+                            ),
+                          )
+                        }),
+                      )
+                    : h('div', { className: 'net-muted-block', role: 'status' }, sres.q ? t('web.noResults') : t('web.browseEmpty')),
+                  sdata.notes && sdata.notes.length ? h('div', { className: 'net-muted-block' }, (sdata.notes || []).join(' · ')) : null,
+                  h('div', { className: 'net-muted-block' }, t('search.lexicalNote')),
+                  canMore
+                    ? h(
+                        'div',
+                        { className: 'net-actions' },
+                        h('button', { type: 'button', className: 'net-btn', disabled: sres.busy, onClick: () => runSearch(Math.min(100, sTop + 20), true, sres.q, sres.scope) }, t('web.more', { n: Math.min(20, stotal - hits.length) })),
+                        h('span', { className: 'net-muted' }, t('web.moreHint')),
+                      )
+                    : hits.length < stotal && sTop >= 100
+                      ? h('div', { className: 'net-muted-block' }, t('web.allShown'))
+                      : null,
+                )
+              : null,
+          )
+        : null
+
+      const searchEl = h(
+        React.Fragment,
+        null,
+        h(
+          'div',
+          { className: 'net-card net-websearch' },
+          h(
+            'form',
+            {
+              className: 'net-searchform',
+              role: 'search',
+              onSubmit: (e) => {
+                e.preventDefault()
+                runSearch(20, false)
+              },
+            },
+            h('input', {
+              className: 'net-input',
+              type: 'search',
+              value: qInput,
+              placeholder: t('web.searchPlaceholder'),
+              'aria-label': t('web.searchPlaceholder'),
+              onChange: (e) => setQInput(e.currentTarget.value),
+              onKeyDown: (e) => {
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  setQInput('')
+                }
+              },
+            }),
+            h(
+              'select',
+              { className: 'net-select', value: scope, 'aria-label': t('web.scope'), onChange: (e) => changeScope(e.currentTarget.value) },
+              scopeOpts.map(([v, k]) => h('option', { key: v, value: v }, t(k))),
+            ),
+            h('button', { type: 'submit', className: 'net-btn net-btn-primary', disabled: Boolean(sres && sres.busy) }, sres && sres.busy ? t('web.searching') : t('search.submit')),
+          ),
+          h('div', { className: 'net-muted-block' }, t('web.searchHint')),
+        ),
+        resultEl,
+      )
+
       if (!enabled) {
         return h(
           'div',
           null,
-          h('h2', { className: 'net-h2', id: 'net-page-title-graph', tabIndex: -1 }, t('graph.title')),
-          h('p', { className: 'net-muted' }, t('graph.note')),
+          head,
+          searchEl,
           h(
-            EmptyState,
-            { t, title: t('graph.noRoot'), hint: t('graph.note') },
-            h('div', { className: 'net-actions' }, h('button', { type: 'button', className: 'net-btn', onClick: () => onGoto('cases') }, t('page.cases')), h('button', { type: 'button', className: 'net-btn', onClick: () => onGoto('theory') }, t('page.theory')), h('button', { type: 'button', className: 'net-btn', onClick: () => onGoto('project') }, t('page.project'))),
+            'div',
+            { className: 'net-card' },
+            h(Picker, { t, projects, resolution, stale, binding, onSelectProject, onClearProject }),
           ),
         )
       }
       if (g.status === 'error' && !g.data) {
-        return h('div', null, h('h2', { className: 'net-h2', id: 'net-page-title-graph', tabIndex: -1 }, t('graph.title')), h(ErrorState, { t, message: g.error, onRetry: reloadG, scope: 'graph' }))
+        return h('div', null, head, searchEl, h(ErrorState, { t, message: g.error, onRetry: reloadG, scope: 'graph' }))
       }
-      if (!g.data) return h('div', null, h('h2', { className: 'net-h2', id: 'net-page-title-graph', tabIndex: -1 }, t('graph.title')), h(Loading, { t }))
+      if (!g.data) return h('div', null, head, searchEl, h(Loading, { t }))
+
       const data = g.data
       const nodes = data.nodes || []
       const edges = data.edges || []
@@ -4324,41 +2893,49 @@ window.__ModuleLoader__.load({
         edgePaths.push({ id: e.id, d, cls: 'e-' + e.kind })
       }
       const rootScope = rootSel.startsWith('case:')
-        ? { kind: 'case', id: rootSel.slice(5) }
+        ? { kind: 'case', id: rootSel.slice(5).split('#')[0] }
         : rootSel.startsWith('theory:')
-          ? { kind: 'theory', id: rootSel.slice(7).split('/')[0] }
-          : current
-            ? { kind: 'project', id: current.project_id }
-            : null
+          ? { kind: 'theory', id: rootSel.slice(7).split('@')[0].split('/')[0] }
+          : rootSel.startsWith('project:')
+            ? { kind: 'project', id: rootSel.slice(8).split('/')[0] }
+            : current
+              ? { kind: 'project', id: current.project_id }
+              : null
       const rootOpts = []
-      if (current) rootOpts.push({ value: '', label: t('graph.rootCurrent', { name: current.name || shortId(current.project_id) }) })
+      if (current) rootOpts.push({ value: '', label: t('graph.rootCurrent', { name: current.name || shortId(currentPid) }) })
       for (const r of [extraRoot, rootSel]) {
         if (!r || rootOpts.some((o) => o.value === r)) continue
         const isCase = r.startsWith('case:')
-        const label = isCase ? t('graph.rootCase', { title: shortId(r.slice(5)) }) : r.startsWith('theory:') ? t('graph.rootTheory', { name: r.slice(7).split('/')[0] }) : r
+        const label = isCase
+          ? t('graph.rootCase', { title: shortId(r.slice(5)) })
+          : r.startsWith('theory:')
+            ? t('graph.rootTheory', { name: r.slice(7).split('@')[0].split('/')[0] })
+            : r.startsWith('project:')
+              ? t('web.rootProject', { name: shortId(r.slice(8).split('/')[0]) })
+              : r
         rootOpts.push({ value: r, label })
       }
-      const selectedN = selectedNode ? nodeByRef.get(selectedNode) : null
       const nonContains = edges.filter((e) => e.group !== 'contains')
       const toggleEdge = (k) => {
-        if (k === 'evidence') {
-          setEdgesOn((cur) => ({ ...cur, evidence: !cur.evidence }))
-        } else {
-          setEdgesOn((cur) => ({ ...cur, [k]: !cur[k] }))
-        }
+        setEdgesOn((cur) => ({ ...cur, [k]: !cur[k] }))
       }
-      const showNode = (ref) => {
-        setSelectedNode((cur) => (cur === ref ? '' : ref))
+      const changeRoot = (v) => {
+        setRootSel(v)
+        if (v.startsWith('case:') || v.startsWith('theory:') || v.startsWith('project:')) setExtraRoot(v)
+        setExpand([])
+        setPathQuery({ from: '', to: '' })
+        setPathFrom('')
+        setPathTo('')
         setSelectedEdge('')
+        setNotice('')
       }
-      const expandNode = (ref) => {
-        setExpand((cur) => (cur.includes(ref) ? cur : cur.concat(ref)))
+      const backCurrent = () => {
+        setExtraRoot('')
+        changeRoot('')
       }
-      const openNodePage = (node) => {
-        if (!node) return
-        if (node.kind === 'project' || node.kind === 'project_decision' || node.kind === 'project_concept' || node.kind === 'project_anchor') onGoto('project')
-        else if (node.kind === 'case' || node.kind === 'case_decision' || node.kind === 'case_anchor') onOpenCase(String(node.ref).replace(/#.*$/, ''), 'graph')
-        else if (node.kind === 'theory') onOpenTheory(node.ref, 'graph')
+      const toggleExpand = (ref) => {
+        setExpand((cur) => (cur.includes(ref) ? cur.filter((x) => x !== ref) : cur.concat(ref)))
+        setSelectedEdge('')
       }
       const submitEdge = async () => {
         if (!rootScope) {
@@ -4396,10 +2973,10 @@ window.__ModuleLoader__.load({
         }
       }
       const deleteEdge = async (e) => {
-        const scope = e.overlay_scope || rootScope
-        if (!scope) return
+        const sc = e.overlay_scope || rootScope
+        if (!sc) return
         try {
-          await api.overlay({ scope, op: 'remove_edge', edge: { from: e.from, to: e.to, kind: e.kind } })
+          await api.overlay({ scope: sc, op: 'remove_edge', edge: { from: e.from, to: e.to, kind: e.kind } })
           setNotice('')
           setSelectedEdge('')
           reloadG()
@@ -4449,6 +3026,39 @@ window.__ModuleLoader__.load({
               : h('div', { className: 'net-muted-block' }, data.path.note || t('graph.noPath')),
           )
         : null
+      const nodeLine = (n, ref) => h(
+        React.Fragment,
+        null,
+        h(
+          'button',
+          {
+            type: 'button',
+            className: `net-gnode${n.unresolved ? ' net-gnode-unresolved' : ''}`,
+            title: `${n.ref} · ${t('web.openHint')}`,
+            onClick: () => onOpenEntry(n.ref),
+          },
+          h('span', { className: `net-dot net-dot-${n.role_color || 'project'}`, 'aria-hidden': 'true' }),
+          h('span', { className: 'glyph', 'aria-hidden': 'true' }, NODE_GLYPH[n.kind] || '·'),
+          h('span', { className: 't' }, n.title || shortId(ref)),
+        ),
+        n.expandable
+          ? h(
+              'button',
+              {
+                type: 'button',
+                className: 'net-gexpand',
+                'aria-expanded': n.expanded ? 'true' : 'false',
+                'aria-label': t('web.expandNode'),
+                title: t('web.expandNode'),
+                onClick: (e) => {
+                  e.stopPropagation()
+                  toggleExpand(n.ref)
+                },
+              },
+              n.expanded ? '−' : '+',
+            )
+          : null,
+      )
       const graphCols = h(
         'div',
         { className: 'net-graphcols' },
@@ -4473,20 +3083,8 @@ window.__ModuleLoader__.load({
                   return h(
                     'div',
                     { key: ref, className: 'net-gslot' },
-                    h(
-                      'button',
-                      {
-                        type: 'button',
-                        className: `net-gnode${n.unresolved ? ' net-gnode-unresolved' : ''}`,
-                        'aria-current': selectedNode === ref ? 'location' : undefined,
-                        'aria-expanded': n.expandable ? (n.expanded ? 'true' : 'false') : undefined,
-                        title: n.ref,
-                        onClick: () => showNode(ref),
-                      },
-                      h('span', { className: `net-dot net-dot-${n.role_color || 'project'}`, 'aria-hidden': 'true' }),
-                      h('span', { className: 'glyph', 'aria-hidden': 'true' }, NODE_GLYPH[n.kind] || '·'),
-                      h('span', { className: 't' }, n.title || shortId(ref)),
-                    ),
+                    nodeLine(n, ref),
+                    n.unresolved ? h('span', { className: 'net-tag net-tag-warn' }, t('common.unresolved')) : null,
                   )
                 }),
               ),
@@ -4507,34 +3105,25 @@ window.__ModuleLoader__.load({
               return h(
                 'div',
                 { key: ref, className: 'net-glist-row' },
-                h('button', { type: 'button', className: 'net-btn net-btn-quiet', 'aria-current': selectedNode === ref ? 'location' : undefined, onClick: () => showNode(ref) }, `${NODE_GLYPH[n.kind] || '·'} ${n.title || shortId(ref)}`),
+                h(
+                  'button',
+                  { type: 'button', className: 'net-btn net-btn-quiet net-glist-node', title: `${n.ref} · ${t('web.openHint')}`, onClick: () => onOpenEntry(n.ref) },
+                  h('span', { className: 'glyph', 'aria-hidden': 'true' }, NODE_GLYPH[n.kind] || '·'),
+                  h('span', { className: 't' }, n.title || shortId(ref)),
+                ),
+                n.expandable
+                  ? h('button', { type: 'button', className: 'net-btn net-btn-quiet', 'aria-expanded': n.expanded ? 'true' : 'false', 'aria-label': t('web.expandNode'), onClick: () => toggleExpand(n.ref) }, n.expanded ? '−' : '+')
+                  : null,
                 n.unresolved ? h('span', { className: 'net-tag net-tag-warn' }, t('common.unresolved')) : null,
               )
             }),
+            // 窄屏列表不重复画包含边（结构已由分层表达；SVG 与高级边清单仍保留）。
             edges
-              .filter((e) => layerIndex.get(e.from) === l.layer)
+              .filter((e) => e.group !== 'contains' && layerIndex.get(e.from) === l.layer)
               .map((e) => h('div', { key: e.id, className: 'net-glist-edge' }, `${titleOf(e.from)} —${edgeKindLabel(e)}${e.role ? `(${roleLabel(t, e.role)})` : ''}→ ${titleOf(e.to)}`)),
           ),
         ),
       )
-      const nodeDetail = selectedN
-        ? h(
-            'div',
-            { className: 'net-card net-card-quiet' },
-            h('div', { className: 'net-rowline' }, h('span', { className: 'net-h3' }, t('graph.nodeDetail')), h('span', { className: `net-tag net-tag-${selectedN.role_color || 'project'}` }, selectedN.kind), selectedN.unresolved ? h('span', { className: 'net-tag net-tag-warn' }, t('common.unresolved')) : null),
-            h('div', { className: 'net-text2' }, selectedN.title),
-            h('div', { className: 'net-mono net-muted' }, selectedN.ref),
-            selectedN.subtitle ? h('div', { className: 'net-muted-block' }, selectedN.subtitle) : null,
-            selectedN.source && selectedN.source.path ? h('div', { className: 'net-mono net-muted' }, `${selectedN.source.path}${selectedN.source.at ? ' · ' + selectedN.source.at : ''}`) : null,
-            h(
-              'div',
-              { className: 'net-actions' },
-              h(CopyBtn, { text: selectedN.ref, t, label: t('common.copyPath') }),
-              selectedN.expandable && !selectedN.expanded ? h('button', { type: 'button', className: 'net-btn', onClick: () => expandNode(selectedN.ref) }, selectedN.kind === 'case' ? t('graph.expandCase') : t('graph.expandAnchors')) : null,
-              h('button', { type: 'button', className: 'net-btn', onClick: () => openNodePage(selectedN) }, t('graph.openInPage')),
-            ),
-          )
-        : null
       const edgeListEl = h(
         'div',
         null,
@@ -4552,10 +3141,7 @@ window.__ModuleLoader__.load({
                     className: 'net-row',
                     'aria-expanded': selectedEdge === e.id ? 'true' : 'false',
                     'aria-controls': 'net-edge-detail-' + e.id,
-                    onClick: () => {
-                      setSelectedEdge((cur) => (cur === e.id ? '' : e.id))
-                      setSelectedNode('')
-                    },
+                    onClick: () => setSelectedEdge((cur) => (cur === e.id ? '' : e.id)),
                   },
                   h(
                     'span',
@@ -4635,7 +3221,6 @@ window.__ModuleLoader__.load({
               ),
               h('label', null, t('graph.note.label'), h('input', { className: 'net-input', value: form.note, maxLength: 500, onChange: (e) => setForm((f) => ({ ...f, note: e.currentTarget.value })) })),
               h('label', null, t('graph.evidence.label'), h('textarea', { className: 'net-textarea', value: form.evidence, onChange: (e) => setForm((f) => ({ ...f, evidence: e.currentTarget.value })) })),
-              notice ? h('div', { className: 'net-alert', role: 'alert' }, notice) : null,
               h('div', { className: 'net-actions' }, h('button', { type: 'button', className: 'net-btn net-btn-primary', onClick: submitEdge }, t('graph.add'))),
             ),
           )
@@ -4643,9 +3228,13 @@ window.__ModuleLoader__.load({
       const notes = (data.notes || []).filter((n) => String(n).includes('overlay'))
       return h(
         'div',
-        null,
-        h('h2', { className: 'net-h2', id: 'net-page-title-graph', tabIndex: -1 }, t('graph.title')),
-        h('p', { className: 'net-muted' }, `${t('graph.note')} ${t('graph.sameQuestionNote')}`),
+        { 'aria-busy': g.busy ? 'true' : undefined },
+        head,
+        searchEl,
+        g.status === 'error' && g.data ? h(StaleError, { t, message: g.error, onRetry: reloadG, scope: 'graph' }) : null,
+        g.busy && g.data ? h(BusyLine, { t }) : null,
+        h('p', { className: 'net-muted' }, t('web.graphHint')),
+        notice ? h('div', { className: 'net-alert', role: 'alert' }, notice) : null,
         notes.length ? h('div', { className: 'net-degrade', role: 'status' }, notes.map((n, i) => h('div', { key: i }, String(n)))) : null,
         data.limits && data.limits.truncated ? h('div', { className: 'net-degrade', role: 'status' }, t('graph.truncated', { nodes: data.limits.omitted_nodes || 0, edges: data.limits.omitted_edges || 0 })) : null,
         h(
@@ -4654,17 +3243,22 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'net-filterrow' },
-            rootOpts.length > 1 || rootOpts.length === 1
+            rootOpts.length > 1
               ? h(
                   'label',
                   { className: 'net-rowline' },
                   h('span', { className: 'net-muted' }, t('graph.root')),
                   h(
                     'select',
-                    { className: 'net-select', value: rootOpts.some((o) => o.value === rootSel) ? rootSel : rootOpts[0] ? rootOpts[0].value : '', 'aria-label': t('graph.root'), onChange: (e) => setRootSel(e.currentTarget.value) },
+                    { className: 'net-select', value: rootOpts.some((o) => o.value === rootSel) ? rootSel : rootOpts[0] ? rootOpts[0].value : '', 'aria-label': t('graph.root'), onChange: (e) => changeRoot(e.currentTarget.value) },
                     rootOpts.map((o) => h('option', { key: o.value, value: o.value }, o.label)),
                   ),
                 )
+              : rootOpts.length === 1
+                ? h('span', { className: 'net-tag net-tag-muted' }, rootOpts[0].label)
+                : null,
+            rootSel
+              ? h('button', { type: 'button', className: 'net-btn net-btn-quiet', onClick: backCurrent }, t('web.backCurrent'))
               : null,
             h(
               'label',
@@ -4681,33 +3275,1017 @@ window.__ModuleLoader__.load({
             h('span', { className: 'net-tag net-tag-muted' }, t('graph.nodes', { n: nodes.length })),
             h('span', { className: 'net-tag net-tag-muted' }, t('graph.edgesCount', { n: edges.length })),
           ),
-          h(
-            'div',
-            { className: 'net-filterrow' },
-            h('span', { className: 'net-muted' }, t('graph.path')),
-            h(
-              'select',
-              { className: 'net-select', value: pathFrom, 'aria-label': t('graph.from'), onChange: (e) => setPathFrom(e.currentTarget.value) },
-              h('option', { value: '' }, `${t('graph.from')}…`),
-              nodes.map((n) => h('option', { key: n.ref, value: n.ref }, n.title || shortId(n.ref))),
-            ),
-            h('span', { className: 'net-muted' }, '→'),
-            h(
-              'select',
-              { className: 'net-select', value: pathTo, 'aria-label': t('graph.to'), onChange: (e) => setPathTo(e.currentTarget.value) },
-              h('option', { value: '' }, `${t('graph.to')}…`),
-              nodes.map((n) => h('option', { key: n.ref, value: n.ref }, n.title || shortId(n.ref))),
-            ),
-            h('button', { type: 'button', className: 'net-btn', onClick: applyPath }, t('graph.findPath')),
-            pathQuery.from || pathQuery.to ? h('button', { type: 'button', className: 'net-btn net-btn-quiet', onClick: clearPath }, t('common.clear')) : null,
-          ),
-          pathEl,
+          h('div', { className: 'net-muted' }, t('graph.note')),
         ),
+        h('p', { className: 'net-muted net-narrow-only' }, t('web.narrowHint')),
         graphCols,
         graphList,
-        selectedN ? nodeDetail : null,
-        edgeListEl,
-        addForm,
+        h(
+          'div',
+          { className: 'net-actions' },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'net-btn',
+              'aria-expanded': advOpen ? 'true' : 'false',
+              'aria-controls': 'net-web-advanced',
+              onClick: () => setAdvOpen((x) => !x),
+            },
+            `${advOpen ? t('web.advancedClose') : t('web.advanced')}`,
+          ),
+        ),
+        advOpen
+          ? h(
+              'div',
+              { id: 'net-web-advanced' },
+              h(
+                'div',
+                { className: 'net-card' },
+                h('h3', { className: 'net-h3' }, t('graph.path')),
+                h(
+                  'div',
+                  { className: 'net-filterrow' },
+                  h(
+                    'select',
+                    { className: 'net-select', value: pathFrom, 'aria-label': t('graph.from'), onChange: (e) => setPathFrom(e.currentTarget.value) },
+                    h('option', { value: '' }, `${t('graph.from')}…`),
+                    nodes.map((n) => h('option', { key: n.ref, value: n.ref }, n.title || shortId(n.ref))),
+                  ),
+                  h('span', { className: 'net-muted' }, '→'),
+                  h(
+                    'select',
+                    { className: 'net-select', value: pathTo, 'aria-label': t('graph.to'), onChange: (e) => setPathTo(e.currentTarget.value) },
+                    h('option', { value: '' }, `${t('graph.to')}…`),
+                    nodes.map((n) => h('option', { key: n.ref, value: n.ref }, n.title || shortId(n.ref))),
+                  ),
+                  h('button', { type: 'button', className: 'net-btn', onClick: applyPath }, t('graph.findPath')),
+                  pathQuery.from || pathQuery.to ? h('button', { type: 'button', className: 'net-btn net-btn-quiet', onClick: clearPath }, t('common.clear')) : null,
+                ),
+                pathEl,
+              ),
+              h('div', { className: 'net-card' }, edgeListEl),
+              addForm,
+            )
+          : null,
+      )
+    }
+
+    // ── 设置：记忆 / 知识库 / 项目；只渲染当前子区，按需加载 ──────────
+    function SettingsPage({ api, state, t, onGoto, onNotice, onOpenEntry, resolution, stale, projects, binding, current, onSelectProject, onClearProject }) {
+      const [section, setSection] = React.useState('memory')
+      const sections = [
+        { id: 'memory', labelKey: 'settings.tab.memory' },
+        { id: 'library', labelKey: 'settings.tab.library' },
+        { id: 'project', labelKey: 'settings.tab.project' },
+      ]
+      let body = null
+      if (section === 'memory') {
+        body = h(MemoryPage, { api, state, t })
+      } else if (section === 'library') {
+        body = h(
+          'div',
+          null,
+          h('p', { className: 'net-muted' }, t('settings.libraryLead')),
+          h(LibraryManager, { api, t, onNotice }),
+        )
+      } else {
+        const pid = current ? current.project_id : ''
+        const currentCard = current
+          ? h(
+              'div',
+              { className: 'net-card' },
+              h(
+                'div',
+                { className: 'net-rowline' },
+                h('h3', { className: 'net-h3' }, t('settings.currentProject')),
+                h('span', { className: 'net-tag net-tag-project' }, t('project.picker.current')),
+              ),
+              h('div', { className: 'net-text2' }, current.name || shortId(pid)),
+              h('div', { className: 'net-mono net-muted' }, pid),
+              current.root ? h('div', { className: 'net-mono net-muted' }, String(current.root)) : null,
+              h(
+                'div',
+                { className: 'net-actions' },
+                h('button', { type: 'button', className: 'net-btn net-btn-primary', onClick: () => onOpenEntry('project:' + pid) }, t('settings.openProject')),
+                h('button', { type: 'button', className: 'net-btn', onClick: () => onGoto('web') }, t('page.web')),
+              ),
+            )
+          : h('div', { className: 'net-card' }, h('div', { className: 'net-muted-block' }, t('settings.noCurrent')))
+        body = h(
+          'div',
+          { className: 'net-settings-project' },
+          h('p', { className: 'net-muted' }, t('settings.projectLead')),
+          currentCard,
+          current ? h(AgentAsk, { t, project: current, onNotice }) : null,
+          h(
+            'div',
+            { className: 'net-card' },
+            h('h3', { className: 'net-h3' }, t('settings.switchProject')),
+            h(Picker, { t, projects, resolution, stale, binding, onSelectProject, onClearProject }),
+          ),
+        )
+      }
+      return h(
+        'div',
+        null,
+        h('h2', { className: 'net-h2', id: 'net-page-title-settings', tabIndex: -1 }, t('page.settings')),
+        h('p', { className: 'net-muted' }, t('settings.lead')),
+        h(
+          'div',
+          { className: 'net-subnav', role: 'group', 'aria-label': t('page.settings') },
+          sections.map((s) =>
+            h(
+              'button',
+              { key: s.id, type: 'button', className: 'net-btn', 'aria-pressed': section === s.id ? 'true' : 'false', onClick: () => setSection(s.id) },
+              t(s.labelKey),
+            ),
+          ),
+        ),
+        body,
+      )
+    }
+
+    // ── 记忆页（第 6 页）：只拨已接线的 11 项；其余只读；不做假开关 ──────────
+    // 数据：GET /okf/net/memory（session+cwd）→ {status:{memory,...}, controls, review}；
+    // POST 成功后以返回的 state 整体替换本地状态；失败保留旧状态并显示 role=alert。
+    // 边界：本页不发模型调用、不写 cobweb/；通过/忽略的 actor 由服务端固定，本页不传。
+    function memOn(v) {
+      return typeof v === 'boolean' ? v : Boolean(v && v.enabled)
+    }
+    function memTriggers(v) {
+      return v && Array.isArray(v.trigger) ? v.trigger.filter((x) => typeof x === 'string') : []
+    }
+    function memOptId(o) {
+      return typeof o === 'string' ? o : o && o.id !== undefined && o.id !== null ? String(o.id) : ''
+    }
+    function memOptOk(o) {
+      return typeof o === 'string' ? true : !(o && o.supported === false)
+    }
+    function memRange(f) {
+      const lo = f && f.min !== undefined && f.min !== null ? f.min : null
+      const hi = f && f.max !== undefined && f.max !== null ? f.max : null
+      if (lo !== null && hi !== null) return `${lo}–${hi}`
+      if (lo !== null) return `≥${lo}`
+      if (hi !== null) return `≤${hi}`
+      return ''
+    }
+    function memFieldLabel(t, key) {
+      const k = 'memory.field.' + key
+      const s = t(k)
+      return s === k ? String(key) : s
+    }
+    function memCwdOf(state) {
+      return state && state.current && state.current.root ? String(state.current.root) : ''
+    }
+    function MemoryPage({ api, state, t }) {
+      const cwd = memCwdOf(state)
+      const [s, reload] = useNet(() => api.memory(), [api, cwd])
+      const [live, setLive] = React.useState(null)
+      const [busy, setBusy] = React.useState('')
+      const busyRef = React.useRef(false)
+      const [actErr, setActErr] = React.useState(null)
+      const [actOk, setActOk] = React.useState(null)
+      const [confirm, setConfirm] = React.useState(null)
+      const [drafts, setDrafts] = React.useState({})
+      // GET 带来新数据时以 GET 为准；POST 返回的 state 只在两次 GET 之间生效。
+      React.useEffect(() => {
+        setLive(null)
+      }, [s.data])
+      const data = live || s.data || null
+      const status = data && data.status ? data.status : null
+      const mem = (status && status.memory) || (data && data.memory) || null
+      const controls = data && data.controls ? data.controls : null
+      const review = data && data.review ? data.review : null
+      const isBusy = busy !== ''
+      // 刷新（GET）或动作（POST）进行中都锁住写操作：避免 POST 返回的 state 被后到的旧 GET 覆盖。
+      const blocked = s.busy || isBusy
+      const actErrMsg = actErr && typeof actErr === 'object' ? actErr.message : actErr
+      const actErrLocal = Boolean(actErr && typeof actErr === 'object' && actErr.local)
+
+      const presets = controls && Array.isArray(controls.presets) ? controls.presets : []
+      const methods = controls && Array.isArray(controls.methods) ? controls.methods : []
+      const sessionModes = controls && Array.isArray(controls.sessionModes) ? controls.sessionModes : []
+      const notices = (mem && Array.isArray(mem.notices) ? mem.notices : []).filter((n) => n && n.kind !== 'first-slice')
+      const diff = mem && Array.isArray(mem.diff) ? mem.diff : []
+      const overrideIds = mem && mem.overrides && typeof mem.overrides === 'object'
+        ? [...Object.keys(mem.overrides.methods || {}), ...Object.keys(mem.overrides.options || {})]
+        : []
+      const settingsIssues = mem && Array.isArray(mem.settingsIssues) ? mem.settingsIssues : []
+      const projectKnown = Boolean(mem && mem.projectKnown)
+      const presetName = (id) => {
+        const p = presets.find((x) => x && x.id === id)
+        return p && p.name ? String(p.name) : String(id || '')
+      }
+      const presetLabel = !mem ? '' : mem.preset === 'custom' ? t('memory.status.custom') : presetName(mem.preset || '')
+      const modeLabel = (id) => {
+        const m = sessionModes.find((x) => x && x.id === id)
+        if (m && m.name) return String(m.name)
+        const k = 'memory.sessionMode.' + id
+        const v = t(k)
+        return v === k ? String(id || '') : v
+      }
+      const fieldLabel = (key) => memFieldLabel(t, key)
+      const rangeError = (f, raw) => {
+        const key = fieldLabel(f.key)
+        const rg = memRange(f)
+        const n = raw === '' || raw === null || raw === undefined ? NaN : Number(raw)
+        if (!Number.isFinite(n)) return t('memory.num.invalid', { key })
+        if (f.min !== undefined && f.min !== null && n < f.min) return t('memory.num.outOfRange', { key, range: rg })
+        if (f.max !== undefined && f.max !== null && n > f.max) return t('memory.num.outOfRange', { key, range: rg })
+        return ''
+      }
+      const rawOf = (id, value, key) => {
+        const d = drafts[id] || {}
+        if (d[key] !== undefined) return d[key]
+        const v = value && Object.prototype.hasOwnProperty.call(value, key) ? value[key] : undefined
+        return v === undefined || v === null ? '' : String(v)
+      }
+      const dirtyOf = (id, value, fields) => {
+        const d = drafts[id] || {}
+        for (const f of fields) {
+          if (d[f.key] === undefined) continue
+          const v = value && Object.prototype.hasOwnProperty.call(value, f.key) ? value[f.key] : undefined
+          if (String(d[f.key]) !== String(v === undefined || v === null ? '' : v)) return true
+        }
+        return false
+      }
+      const setDraft = (id, key, val) => {
+        setDrafts((d) => ({ ...d, [id]: { ...(d[id] || {}), [key]: val } }))
+      }
+      const clearDraft = (id) => {
+        setDrafts((d) => {
+          if (!d[id]) return d
+          const next = { ...d }
+          delete next[id]
+          return next
+        })
+      }
+      const doneText = (payload) => {
+        if (payload.action === 'enabled') return t('memory.done.enabled', { state: payload.enabled ? t('memory.on') : t('memory.off') })
+        if (payload.action === 'preset') return t('memory.done.preset', { name: presetName(payload.preset) })
+        if (payload.action === 'mode') return t('memory.done.mode', { name: modeLabel(payload.mode) })
+        if (payload.action === 'approve') return t('memory.done.approve')
+        if (payload.action === 'dismiss') return t('memory.done.dismiss')
+        if (payload.action === 'reset') return t('memory.done.reset')
+        if (payload.action === 'set' && payload.id) return t('memory.done.set', { id: String(payload.id) })
+        return t('memory.done.saved')
+      }
+      // 唯一写入口：忙时拒绝重复提交；成功用返回 state 更新，失败保留旧状态；不传 actor。
+      const runAction = async (key, payload) => {
+        if (busyRef.current || s.busy) return false
+        busyRef.current = true
+        setBusy(key)
+        setActErr(null)
+        setActOk(null)
+        setConfirm(null)
+        try {
+          const res = await api.memoryAct(payload)
+          if (res && res.state && (res.state.status || res.state.memory)) setLive(res.state)
+          else reload()
+          // 数字/下拉保存成功后清掉草稿；开关类不碰草稿（避免丢掉未保存的数字改动）。
+          if (payload.action === 'set' && payload.id && /:save$/.test(String(key))) clearDraft(payload.id)
+          setActOk(doneText(payload))
+          return true
+        } catch (e) {
+          setActErr(String((e && e.message) || e))
+          return false
+        } finally {
+          busyRef.current = false
+          setBusy('')
+        }
+      }
+      const refresh = () => {
+        if (busyRef.current || s.busy) return
+        setActErr(null)
+        setActOk(null)
+        setConfirm(null)
+        setDrafts({}) // 刷新 = 丢弃未保存输入，以服务端状态为准
+        reload()
+      }
+      const confirmRow = (kind, id, text, yesLabel, onYes) => {
+        if (!confirm || confirm.kind !== kind || String(confirm.id || '') !== String(id || '')) return null
+        return h(
+          'div',
+          { className: 'net-degrade net-mem-confirm', role: 'status', 'aria-live': 'polite' },
+          h('div', null, text),
+          h(
+            'div',
+            { className: 'net-actions' },
+            h('button', { type: 'button', className: 'net-btn net-btn-primary', disabled: blocked, onClick: onYes }, yesLabel),
+            h('button', { type: 'button', className: 'net-btn', disabled: blocked, onClick: () => setConfirm(null) }, t('memory.confirm.no')),
+          ),
+        )
+      }
+
+      // ── 空/错/加载态：标题始终存在（goPage 聚焦 net-page-title-memory） ──
+      if (s.status === 'error' && !data) {
+        return h(
+          'div',
+          null,
+          h('h2', { className: 'net-h2', id: 'net-page-title-memory', tabIndex: -1 }, t('memory.title')),
+          h(ErrorState, { t, message: s.error, onRetry: reload, scope: '/okf/net/memory' }),
+        )
+      }
+      if (!data) {
+        return h(
+          'div',
+          null,
+          h('h2', { className: 'net-h2', id: 'net-page-title-memory', tabIndex: -1 }, t('memory.title')),
+          h(Loading, { t }),
+        )
+      }
+      if (!mem || !controls) {
+        return h(
+          'div',
+          null,
+          h('h2', { className: 'net-h2', id: 'net-page-title-memory', tabIndex: -1 }, t('memory.title')),
+          s.status === 'error' ? h(StaleError, { t, message: s.error, onRetry: reload, scope: '/okf/net/memory' }) : null,
+          h('div', { className: 'net-degrade' }, t('memory.badShape')),
+        )
+      }
+
+      // ── 状态区 ──────────────────────────────────────────────────────
+      const statusRow = (label, value, extra) => h(
+        'div',
+        { key: 'row:' + label, className: 'net-mem-ro' },
+        h('span', { className: 'net-muted' }, label),
+        h('span', { className: 'net-mem-value' }, value),
+        extra || null,
+      )
+      const statusCard = h(
+        'section',
+        { className: 'net-card', 'aria-labelledby': 'net-mem-status-title' },
+        h('h3', { className: 'net-h3', id: 'net-mem-status-title' }, t('memory.status.title')),
+        statusRow(t('memory.status.enabled'), mem.enabled ? t('memory.on') : t('memory.off')),
+        statusRow(
+          t('memory.status.preset'),
+          presetLabel,
+          mem.preset === 'custom' ? h('span', { className: 'net-muted' }, t('memory.status.customHint')) : null,
+        ),
+        mem.requestedPreset && mem.requestedPreset !== mem.preset
+          ? h('div', { className: 'net-mem-note' }, t('memory.status.requestedPreset', { name: mem.requestedPreset === 'custom' ? t('memory.status.custom') : presetName(mem.requestedPreset) }))
+          : null,
+        statusRow(t('memory.status.sessionMode'), modeLabel(mem.sessionMode)),
+        statusRow(
+          t('memory.status.project'),
+          projectKnown ? t('memory.status.projectKnown') : t('memory.status.projectUnknown'),
+        ),
+        mem.projectKey ? statusRow(t('memory.status.projectKey'), String(mem.projectKey)) : null,
+        mem.dataDir ? statusRow(t('memory.status.dataDir'), String(mem.dataDir)) : null,
+        mem.settings ? statusRow(t('memory.status.settings'), String(mem.settings)) : null,
+        overrideIds.length ? h('div', { className: 'net-mem-note' }, t('memory.status.overrides', { n: overrideIds.length, ids: overrideIds.join(', ') })) : null,
+        diff.length ? h('div', { className: 'net-mem-note' }, t('memory.status.diff', { n: diff.length }), ' · ', diff.map((d) => d && d.id).filter(Boolean).join(', ')) : null,
+        settingsIssues.length
+          ? h('div', { className: 'net-degrade' }, t('memory.status.settingsIssues', { n: settingsIssues.length }), ' · ', settingsIssues.map((x) => String(x)).join('; '))
+          : null,
+        h('p', { className: 'net-muted' }, t('memory.reset.hint')),
+        h(
+          'div',
+          { className: 'net-actions' },
+          h('button', { type: 'button', className: 'net-btn', disabled: blocked, onClick: () => { if (!blocked) setConfirm({ kind: 'reset' }) } }, t('memory.reset')),
+        ),
+        confirmRow('reset', '', t('memory.reset.confirm'), t('memory.confirm.reset'), () => runAction('reset', { action: 'reset' })),
+      )
+
+      // ── 总闸 ────────────────────────────────────────────────────────
+      const switchBtn = h(
+        'button',
+        {
+          type: 'button',
+          className: 'net-btn',
+          'aria-pressed': mem.enabled ? 'true' : 'false',
+          'aria-label': t('memory.switch.aria', { state: mem.enabled ? t('memory.on') : t('memory.off') }),
+          disabled: blocked,
+          onClick: () => {
+            if (blocked) return
+            if (mem.enabled) setConfirm({ kind: 'off' })
+            else runAction('enabled', { action: 'enabled', enabled: true })
+          },
+        },
+        mem.enabled ? t('memory.on') : t('memory.off'),
+      )
+      const switchCard = h(
+        'section',
+        { className: 'net-card', 'aria-labelledby': 'net-mem-switch-title' },
+        h('h3', { className: 'net-h3', id: 'net-mem-switch-title' }, t('memory.switch.title')),
+        h('p', { className: 'net-muted' }, t('memory.switch.hint')),
+        h('div', { className: 'net-actions' }, switchBtn, h('span', { className: 'net-muted' }, t('memory.toggleHint'))),
+        confirmRow('off', '', t('memory.switch.offConfirm'), t('memory.confirm.off'), () => runAction('enabled', { action: 'enabled', enabled: false })),
+      )
+
+      // ── 预设：点即应用（不弹确认）；当前预设高亮且不可重复点 ─────────
+      const curPreset = presets.find((p) => p && (p.current || p.id === mem.preset)) || null
+      const presetsCard = h(
+        'section',
+        { className: 'net-card', 'aria-labelledby': 'net-mem-presets-title' },
+        h('h3', { className: 'net-h3', id: 'net-mem-presets-title' }, t('memory.presets.title')),
+        h('p', { className: 'net-muted' }, t('memory.presets.hint')),
+        mem.preset === 'custom' || (presets.length > 0 && !curPreset)
+          ? h('div', { className: 'net-degrade' }, t('memory.status.custom'), ' · ', t('memory.presets.customHint'))
+          : null,
+        diff.length ? h('div', { className: 'net-mem-note' }, t('memory.presets.diff', { n: diff.length })) : null,
+        presets.length
+          ? h(
+              'div',
+              { className: 'net-mem-presets' },
+              presets.map((p) => {
+                if (!p || !p.id) return null
+                const cur = p.id === mem.preset || Boolean(p.current)
+                const name = p.name ? String(p.name) : String(p.id)
+                return h(
+                  'button',
+                  {
+                    key: String(p.id),
+                    type: 'button',
+                    className: 'net-mem-preset',
+                    'aria-pressed': cur ? 'true' : 'false',
+                    disabled: blocked || cur,
+                    onClick: () => {
+                      if (cur || blocked) return
+                      runAction('preset:' + p.id, { action: 'preset', preset: p.id })
+                    },
+                  },
+                  h(
+                    'span',
+                    { className: 'net-mem-preset-name' },
+                    h('span', null, name),
+                    cur ? h('span', { className: 'net-tag net-tag-ok' }, t('memory.preset.current')) : null,
+                    p.default ? h('span', { className: 'net-tag net-tag-muted' }, t('memory.preset.default')) : null,
+                    p.recommended ? h('span', { className: 'net-tag net-tag-ok' }, t('memory.preset.recommended')) : null,
+                  ),
+                  p.summary ? h('div', { className: 'net-mem-note' }, String(p.summary)) : null,
+                  p.suitable ? h('div', { className: 'net-mem-note' }, t('memory.preset.suitable', { text: String(p.suitable) })) : null,
+                  p.givesUp ? h('div', { className: 'net-mem-note' }, t('memory.preset.givesUp', { text: String(p.givesUp) })) : null,
+                  p.cost ? h('div', { className: 'net-mem-note' }, t('memory.preset.cost', { text: String(p.cost) })) : null,
+                  p.note ? h('div', { className: 'net-mem-note' }, t('memory.preset.note', { text: String(p.note) })) : null,
+                )
+              }),
+            )
+          : h('div', { className: 'net-empty' }, t('memory.presets.empty')),
+      )
+
+      // ── 会话模式：只影响当前会话自动面 ─────────────────────────────
+      const modes = sessionModes.length
+        ? sessionModes
+        : ['auto', 'write-only', 'off'].map((id) => ({ id, name: modeLabel(id), current: mem.sessionMode === id }))
+      const sessionCard = h(
+        'section',
+        { className: 'net-card', 'aria-labelledby': 'net-mem-session-title' },
+        h('h3', { className: 'net-h3', id: 'net-mem-session-title' }, t('memory.session.title')),
+        h('p', { className: 'net-muted' }, t('memory.session.hint')),
+        h(
+          'div',
+          { className: 'net-mem-opts', role: 'group', 'aria-label': t('memory.session.title') },
+          modes.map((m) => {
+            if (!m || !m.id) return null
+            const cur = m.current !== undefined ? Boolean(m.current) : mem.sessionMode === m.id
+            return h(
+              'button',
+              {
+                key: String(m.id),
+                type: 'button',
+                className: 'net-btn',
+                'aria-pressed': cur ? 'true' : 'false',
+                disabled: blocked || cur,
+                onClick: () => {
+                  if (cur || blocked) return
+                  runAction('mode:' + m.id, { action: 'mode', mode: m.id })
+                },
+              },
+              m.name ? String(m.name) : modeLabel(m.id),
+              cur ? ' · ' + t('memory.preset.current') : '',
+            )
+          }),
+        ),
+      )
+
+      // ── 11 项已接线方法（按服务端 control.kind 渲染；未识别不造假控件） ──
+      const methodHead = (m) => h(
+        'div',
+        { className: 'net-mem-head' },
+        h('span', { className: 'net-tag net-tag-muted net-mono' }, String(m.id)),
+        h('span', { className: 'net-h3' }, m.name ? String(m.name) : String(m.id)),
+      )
+      const dirtyBadge = (id, value, fields) => (dirtyOf(id, value, fields) ? h('span', { className: 'net-tag net-tag-warn' }, t('memory.dirty')) : null)
+      const renderMethod = (m) => {
+        if (!m || !m.id) return null
+        const id = String(m.id)
+        const ctrl = m.control && typeof m.control === 'object' ? m.control : null
+        const value = m.value
+        const kind = ctrl ? String(ctrl.kind || '') : ''
+        const head = methodHead(m)
+        const card = (...children) => h('div', { key: id, className: 'net-mem-method' }, head, ...children)
+        const noCtrl = () => card(h('div', { className: 'net-mem-note' }, t('memory.method.controlUnsupported'), ' ', h('span', { className: 'net-mem-value' }, JSON.stringify(value === undefined ? null : value))))
+        if (!ctrl) return noCtrl()
+
+        if (kind === 'boolean') {
+          const on = memOn(value)
+          return card(h(
+            'div',
+            { className: 'net-mem-field' },
+            h('button', {
+              type: 'button',
+              className: 'net-btn',
+              'aria-pressed': on ? 'true' : 'false',
+              'aria-label': t('memory.toggleAria', { id, name: m.name || id, state: on ? t('memory.on') : t('memory.off') }),
+              disabled: blocked,
+              onClick: () => runAction(id + ':toggle', { action: 'set', id, value: !on }),
+            }, on ? t('memory.on') : t('memory.off')),
+            h('span', { className: 'net-muted' }, t('memory.toggleHint')),
+          ))
+        }
+
+        if (kind === 'triggers') {
+          const on = memOn(value)
+          const cur = memTriggers(value)
+          const trgs = Array.isArray(ctrl.triggers) ? ctrl.triggers : []
+          const supportedIds = trgs.filter(memOptOk).map(memOptId).filter(Boolean)
+          const unsupportedCur = cur.filter((x) => !supportedIds.includes(x))
+          const submitTrig = (nextOn, nextTrig) => runAction(id + ':trig', { action: 'set', id, value: { enabled: nextOn, trigger: nextTrig } })
+          return card(
+            h(
+              'div',
+              { className: 'net-mem-field' },
+              h('span', { className: 'net-muted' }, t('memory.triggers.enable')),
+              h('button', {
+                type: 'button',
+                className: 'net-btn',
+                'aria-pressed': on ? 'true' : 'false',
+                'aria-label': t('memory.toggleAria', { id, name: m.name || id, state: on ? t('memory.on') : t('memory.off') }),
+                disabled: blocked,
+                onClick: () => submitTrig(!on, cur),
+              }, on ? t('memory.on') : t('memory.off')),
+            ),
+            h(
+              'div',
+              { className: 'net-mem-opts', role: 'group', 'aria-label': t('memory.options.group', { id, name: m.name || id }) },
+              trgs.map((o) => {
+                const oid = memOptId(o)
+                if (!oid) return null
+                const sup = memOptOk(o)
+                const checked = cur.includes(oid)
+                return h('button', {
+                  key: oid,
+                  type: 'button',
+                  className: 'net-btn',
+                  'aria-pressed': checked ? 'true' : 'false',
+                  disabled: blocked || !sup,
+                  title: sup ? undefined : t('memory.unsupportedTitle'),
+                  onClick: () => {
+                    if (!sup || blocked) return
+                    const next = checked ? cur.filter((x) => x !== oid) : [...cur, oid]
+                    submitTrig(on, next)
+                  },
+                }, oid + (sup ? '' : ' · ' + t('memory.unsupported')))
+              }),
+            ),
+            h('div', { className: 'net-muted-block' }, t('memory.triggers.hint')),
+            unsupportedCur.length
+              ? h(
+                  'div',
+                  { className: 'net-actions' },
+                  h('button', {
+                    type: 'button',
+                    className: 'net-btn',
+                    disabled: blocked,
+                    onClick: () => submitTrig(on, cur.filter((x) => supportedIds.includes(x))),
+                  }, t('memory.removeUnsupported', { n: unsupportedCur.length })),
+                )
+              : null,
+          )
+        }
+
+        if (kind === 'enum') {
+          const opts = Array.isArray(ctrl.options) ? ctrl.options : []
+          const curVal = value === null || value === undefined ? '' : String(value)
+          const optIds = opts.map(memOptId).filter(Boolean)
+          return card(h(
+            'div',
+            { className: 'net-mem-opts', role: 'group', 'aria-label': t('memory.options.group', { id, name: m.name || id }) },
+            curVal && !optIds.includes(curVal)
+              ? h('button', { key: '__current', type: 'button', className: 'net-btn', 'aria-pressed': 'true', disabled: true }, curVal + ' · ' + t('memory.valueCurrent'))
+              : null,
+            opts.map((o) => {
+              const oid = memOptId(o)
+              if (!oid) return null
+              const sup = memOptOk(o)
+              const selected = oid === curVal
+              return h('button', {
+                key: oid,
+                type: 'button',
+                className: 'net-btn',
+                'aria-pressed': selected ? 'true' : 'false',
+                disabled: blocked || !sup || selected,
+                title: sup ? undefined : t('memory.unsupportedTitle'),
+                onClick: () => {
+                  if (!sup || selected || blocked) return
+                  runAction(id + ':opt', { action: 'set', id, value: oid })
+                },
+              }, oid + (sup ? '' : ' · ' + t('memory.unsupported')))
+            }),
+          ))
+        }
+
+        if (kind === 'multi') {
+          const arr = Array.isArray(value) ? value.filter((x) => typeof x === 'string') : []
+          const opts = Array.isArray(ctrl.options) ? ctrl.options : []
+          return card(
+            h(
+              'div',
+              { className: 'net-mem-opts', role: 'group', 'aria-label': t('memory.options.group', { id, name: m.name || id }) },
+              opts.map((o) => {
+                const oid = memOptId(o)
+                if (!oid) return null
+                const sup = memOptOk(o)
+                const checked = arr.includes(oid)
+                return h('button', {
+                  key: oid,
+                  type: 'button',
+                  className: 'net-btn',
+                  'aria-pressed': checked ? 'true' : 'false',
+                  disabled: blocked || !sup,
+                  title: sup ? undefined : t('memory.unsupportedTitle'),
+                  onClick: () => {
+                    if (!sup || blocked) return
+                    const next = checked ? arr.filter((x) => x !== oid) : [...arr, oid]
+                    runAction(id + ':multi', { action: 'set', id, value: next })
+                  },
+                }, oid + (sup ? '' : ' · ' + t('memory.unsupported')))
+              }),
+            ),
+            h('div', { className: 'net-muted-block' }, t('memory.multi.hint')),
+            arr.length ? null : h('div', { className: 'net-degrade' }, t('memory.multi.none')),
+          )
+        }
+
+        if (kind === 'numbers') {
+          const fields = Array.isArray(ctrl.fields) ? ctrl.fields : []
+          if (!fields.length) return noCtrl()
+          const saveNumbers = () => {
+            if (blocked) return
+            const out = {}
+            for (const f of fields) {
+              const raw = rawOf(id, value, f.key)
+              const msg = rangeError(f, raw)
+              if (msg) {
+                setActErr({ local: true, message: msg })
+                setActOk(null)
+                return
+              }
+              out[f.key] = Number(raw)
+            }
+            runAction(id + ':save', { action: 'set', id, value: out })
+          }
+          return card(
+            h(
+              'div',
+              { className: 'net-mem-field' },
+              fields.map((f) => h(
+                'label',
+                { key: f.key },
+                fieldLabel(f.key),
+                h('input', {
+                  type: 'number',
+                  className: 'net-mem-num',
+                  value: rawOf(id, value, f.key),
+                  min: f.min,
+                  max: f.max,
+                  step: f.step,
+                  disabled: blocked,
+                  onChange: (e) => setDraft(id, f.key, e.currentTarget.value),
+                }),
+                memRange(f) ? h('span', { className: 'net-muted' }, t('memory.range', { range: memRange(f) })) : null,
+              )),
+            ),
+            h(
+              'div',
+              { className: 'net-actions' },
+              h('button', { type: 'button', className: 'net-btn net-btn-primary', disabled: blocked, onClick: saveNumbers, 'aria-label': t('memory.saveFor', { id }) }, t('memory.save')),
+              dirtyBadge(id, value, fields),
+            ),
+          )
+        }
+
+        if (kind === 'object') {
+          const fields = Array.isArray(ctrl.fields) ? ctrl.fields : []
+          if (!fields.length) return noCtrl()
+          const on = memOn(value)
+          const curNums = () => {
+            const out = {}
+            for (const f of fields) {
+              const n = value && value[f.key] !== undefined && value[f.key] !== null ? Number(value[f.key]) : NaN
+              if (Number.isFinite(n)) out[f.key] = n
+            }
+            return out
+          }
+          const saveNumbers = () => {
+            if (blocked) return
+            const out = {}
+            for (const f of fields) {
+              const raw = rawOf(id, value, f.key)
+              const msg = rangeError(f, raw)
+              if (msg) {
+                setActErr({ local: true, message: msg })
+                setActOk(null)
+                return
+              }
+              out[f.key] = Number(raw)
+            }
+            runAction(id + ':save', { action: 'set', id, value: { enabled: on, ...out } })
+          }
+          return card(
+            h(
+              'div',
+              { className: 'net-mem-field' },
+              h('button', {
+                type: 'button',
+                className: 'net-btn',
+                'aria-pressed': on ? 'true' : 'false',
+                'aria-label': t('memory.toggleAria', { id, name: m.name || id, state: on ? t('memory.on') : t('memory.off') }),
+                disabled: blocked,
+                onClick: () => runAction(id + ':toggle', { action: 'set', id, value: { enabled: !on, ...curNums() } }),
+              }, on ? t('memory.on') : t('memory.off')),
+              fields.map((f) => h(
+                'label',
+                { key: f.key },
+                fieldLabel(f.key),
+                h('input', {
+                  type: 'number',
+                  className: 'net-mem-num',
+                  value: rawOf(id, value, f.key),
+                  min: f.min,
+                  max: f.max,
+                  step: f.step,
+                  disabled: blocked,
+                  onChange: (e) => setDraft(id, f.key, e.currentTarget.value),
+                }),
+                memRange(f) ? h('span', { className: 'net-muted' }, t('memory.range', { range: memRange(f) })) : null,
+              )),
+            ),
+            h(
+              'div',
+              { className: 'net-actions' },
+              h('button', { type: 'button', className: 'net-btn net-btn-primary', disabled: blocked, onClick: saveNumbers, 'aria-label': t('memory.saveFor', { id }) }, t('memory.save')),
+              dirtyBadge(id, value, fields),
+            ),
+            h('div', { className: 'net-muted-block' }, t('memory.object.hint')),
+          )
+        }
+
+        if (kind === 'selects') {
+          const fields = Array.isArray(ctrl.fields) ? ctrl.fields : []
+          const roKeys = Array.isArray(ctrl.readonly) ? ctrl.readonly : []
+          if (!fields.length && !roKeys.length) return noCtrl()
+          const curOf = (f) => {
+            const r = rawOf(id, value, f.key)
+            if (r !== '') return r
+            const opts = Array.isArray(f.options) ? f.options : []
+            // 没有当前值时默认落到第一个可用选项，不默认到禁用项。
+            const o0 = opts.find(memOptOk) || opts[0]
+            return o0 ? memOptId(o0) : ''
+          }
+          // 当前值不在服务端给出的选项里（如历史值 explicit=ask / auto=direct）：
+          // 面板只开放当前可用的值；标出并要求先改成可用值，避免必然 400 的保存。
+          const selInfo = (f) => {
+            const opts = Array.isArray(f.options) ? f.options : []
+            const optIds = opts.map(memOptId).filter(Boolean)
+            const cur = curOf(f)
+            return { opts, optIds, cur, stale: Boolean(cur) && !optIds.includes(cur) }
+          }
+          const staleSelect = fields.some((f) => selInfo(f).stale)
+          const saveSelects = () => {
+            if (blocked || staleSelect) return
+            const out = {}
+            for (const f of fields) out[f.key] = curOf(f)
+            // 只读字段保留原值（如 risky）；不修改、不省略。
+            for (const k of roKeys) {
+              if (value && Object.prototype.hasOwnProperty.call(value, k)) out[k] = value[k]
+            }
+            runAction(id + ':save', { action: 'set', id, value: out })
+          }
+          return card(
+            h(
+              'div',
+              { className: 'net-mem-field' },
+              fields.map((f) => {
+                const { opts, optIds, cur, stale } = selInfo(f)
+                return h(
+                  'label',
+                  { key: f.key },
+                  fieldLabel(f.key),
+                  h(
+                    'select',
+                    {
+                      className: 'net-select',
+                      value: cur,
+                      disabled: blocked,
+                      onChange: (e) => setDraft(id, f.key, e.currentTarget.value),
+                    },
+                    stale ? h('option', { key: '__current', value: cur, disabled: true }, cur + ' · ' + t('memory.valueCurrent') + ' · ' + t('memory.unsupported')) : null,
+                    opts.map((o) => {
+                      const oid = memOptId(o)
+                      if (!oid) return null
+                      const sup = memOptOk(o)
+                      return h('option', { key: oid, value: oid, disabled: !sup }, oid + (sup ? '' : ' · ' + t('memory.unsupported')))
+                    }),
+                  ),
+                )
+              }),
+            ),
+            staleSelect ? h('div', { className: 'net-degrade' }, t('memory.selects.needSupported')) : null,
+            roKeys.map((k) => h(
+              'div',
+              { key: 'ro:' + k, className: 'net-mem-note' },
+              t('memory.readonlyField', { label: fieldLabel(k), value: value && value[k] !== undefined && value[k] !== null ? String(value[k]) : '—' }),
+            )),
+            h('div', { className: 'net-mem-note' }, ctrl.note ? String(ctrl.note) : t('memory.wrt.riskyNote')),
+            h(
+              'div',
+              { className: 'net-actions' },
+              h('button', { type: 'button', className: 'net-btn net-btn-primary', disabled: blocked || staleSelect, onClick: saveSelects, 'aria-label': t('memory.saveFor', { id }) }, t('memory.save')),
+              dirtyBadge(id, value, fields),
+            ),
+            h('div', { className: 'net-muted-block' }, t('memory.selects.hint')),
+          )
+        }
+
+        return noCtrl()
+      }
+      const methodsCard = h(
+        'section',
+        { className: 'net-card', 'aria-labelledby': 'net-mem-methods-title' },
+        h('h3', { className: 'net-h3', id: 'net-mem-methods-title' }, t('memory.methods.title', { n: methods.length })),
+        h('div', { className: 'net-muted-block' }, t('memory.methods.wiredNoteFallback')),
+        h('p', { className: 'net-muted' }, t('memory.methods.hint')),
+        methods.length ? h('div', { className: 'net-mem-grid' }, methods.map(renderMethod)) : h('div', { className: 'net-empty' }, t('memory.methods.empty')),
+      )
+
+      // ── notices（只提示、不改值、不阻塞） ───────────────────────────
+      const noticesCard = notices.length ? h(
+        'section',
+        { className: 'net-card', 'aria-labelledby': 'net-mem-notices-title' },
+        h('h3', { className: 'net-h3', id: 'net-mem-notices-title' }, t('memory.notices.title', { n: notices.length })),
+        h('p', { className: 'net-muted' }, t('memory.notices.hint')),
+        notices.map((n, i) => {
+          const sev = n && n.severity === 'warn' ? 'warn' : 'info'
+          const kindKey = n && n.kind ? 'memory.notices.kind.' + n.kind : ''
+          const kindText = kindKey ? t(kindKey) : ''
+          return h(
+            'div',
+            { key: 'n:' + (n && n.code ? n.code : i) + ':' + i, className: sev === 'warn' ? 'net-degrade' : 'net-mem-review' },
+            h('span', { className: 'net-tag ' + (sev === 'warn' ? 'net-tag-warn' : 'net-tag-muted') }, t('memory.notices.severity.' + sev)),
+            n && n.kind ? h('span', { className: 'net-tag net-tag-muted' }, kindText && kindText !== kindKey ? kindText : String(n.kind)) : null,
+            n && n.code ? h('span', { className: 'net-mono' }, String(n.code)) : null,
+            h('span', { className: 'net-mem-ro-note' }, n && n.message ? String(n.message) : ''),
+            n && Array.isArray(n.ids) && n.ids.length ? h('span', { className: 'net-muted' }, t('memory.notices.ids', { ids: n.ids.map((x) => String(x)).join(', ') })) : null,
+          )
+        }),
+      ) : null
+
+      // ── 候选/争议：通过/忽略用卡片 ref（memory:<scope>:<id>，服务端 id 字段兼容）；
+      //    通过需一次确认、忽略立即；都不传 actor（服务端固定 human:<userName>）。 ──
+      const reviewPending = review && Array.isArray(review.pending) ? review.pending : []
+      const pendingCount = review && review.pendingCount !== undefined && review.pendingCount !== null ? Number(review.pendingCount) : reviewPending.length
+      const conflicts = review && Array.isArray(review.conflicts) ? review.conflicts : []
+      const expired = review && Array.isArray(review.expired) ? review.expired : []
+      const reviewIssues = review && Array.isArray(review.issues) ? review.issues : []
+      const reviewNotes = review && Array.isArray(review.notes) ? review.notes : []
+      const reviewCard = h(
+        'section',
+        { className: 'net-card', 'aria-labelledby': 'net-mem-review-title' },
+        h('h3', { className: 'net-h3', id: 'net-mem-review-title' }, t('memory.review.title', { n: pendingCount })),
+        h('p', { className: 'net-muted' }, t('memory.review.hint')),
+        reviewPending.length
+          ? reviewPending.map((c, i) => {
+              const card = c && typeof c === 'object' ? c : {}
+              const sendId = card.ref ? String(card.ref) : card.id !== undefined && card.id !== null ? String(card.id) : ''
+              const title = card.title ? String(card.title) : sendId || '—'
+              const st = card.status === 'disputed' ? 'disputed' : 'candidate'
+              return h(
+                'div',
+                { key: 'r:' + (sendId || i), className: 'net-mem-review' },
+                h(
+                  'div',
+                  { className: 'net-mem-head' },
+                  h('span', { className: 'net-tag net-tag-muted net-mono' }, card.id ? String(card.id) : '—'),
+                  h('span', { className: 'net-tag ' + (st === 'disputed' ? 'net-tag-danger' : 'net-tag-warn') }, t('memory.review.status.' + st)),
+                  h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.kind', { kind: card.kind ? String(card.kind) : '—' })),
+                  h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.scope', { scope: card.scope ? String(card.scope) : '—' })),
+                  h('span', { className: 'net-grow' }),
+                  h('span', { className: 'net-muted' }, t('memory.review.updated', { time: card.updated_at ? String(card.updated_at) : '—' })),
+                ),
+                h('div', { className: 'net-mem-ro-title' }, title),
+                card.snippet ? h('div', { className: 'net-mem-snippet' }, String(card.snippet)) : null,
+                card.supersedes ? h('div', { className: 'net-mem-note' }, t('memory.review.supersedes', { ref: String(card.supersedes) })) : null,
+                h(
+                  'div',
+                  { className: 'net-actions' },
+                  h('button', {
+                    type: 'button',
+                    className: 'net-btn net-btn-primary',
+                    disabled: blocked || !sendId,
+                    'aria-label': t('memory.review.approveAria', { title }),
+                    onClick: () => { if (!blocked && sendId) setConfirm({ kind: 'approve', id: sendId }) },
+                  }, t('memory.review.approve')),
+                  h('button', {
+                    type: 'button',
+                    className: 'net-btn',
+                    disabled: blocked || !sendId,
+                    'aria-label': t('memory.review.dismissAria', { title }),
+                    onClick: () => { if (!blocked && sendId) runAction('dismiss:' + sendId, { action: 'dismiss', id: sendId }) },
+                  }, t('memory.review.dismiss')),
+                ),
+                confirmRow('approve', sendId, t('memory.review.approveConfirm', { title }), t('memory.confirm.approve'), () => runAction('approve:' + sendId, { action: 'approve', id: sendId })),
+              )
+            })
+          : h('div', { className: 'net-muted-block' }, t('memory.review.empty')),
+        pendingCount > reviewPending.length
+          ? h('div', { className: 'net-muted-block' }, t('memory.review.more', { n: pendingCount - reviewPending.length }))
+          : null,
+        reviewNotes.length ? reviewNotes.map((x, i) => h('div', { key: 'rn:' + i, className: 'net-mem-note' }, String(x))) : null,
+      )
+
+      // ── 同标题冲突（只读，不自动裁决） ──────────────────────────────
+      const conflictsCard = h(
+        'section',
+        { className: 'net-card', 'aria-labelledby': 'net-mem-conflicts-title' },
+        h('h3', { className: 'net-h3', id: 'net-mem-conflicts-title' }, t('memory.conflicts.title', { n: conflicts.length })),
+        h('p', { className: 'net-muted' }, t('memory.conflicts.hint')),
+        conflicts.length
+          ? conflicts.map((c, i) => h(
+              'div',
+              { key: 'cf:' + i, className: 'net-mem-ro' },
+              h('span', { className: 'net-mem-ro-title' }, c && c.title ? String(c.title) : '—'),
+              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.scope', { scope: c && c.scope ? String(c.scope) : '—' })),
+              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.kind', { kind: c && c.kind ? String(c.kind) : '—' })),
+              c && c.note ? h('span', { className: 'net-mem-ro-note' }, String(c.note)) : null,
+              c && Array.isArray(c.ids) && c.ids.length ? h('span', { className: 'net-mem-value' }, t('memory.conflicts.ids', { ids: c.ids.map((x) => String(x)).join(', ') })) : null,
+            ))
+          : h('div', { className: 'net-muted-block' }, t('memory.conflicts.none')),
+      )
+
+      // ── 过期（只读） ────────────────────────────────────────────────
+      const expiredCard = h(
+        'section',
+        { className: 'net-card', 'aria-labelledby': 'net-mem-expired-title' },
+        h('h3', { className: 'net-h3', id: 'net-mem-expired-title' }, t('memory.expired.title', { n: expired.length })),
+        h('p', { className: 'net-muted' }, t('memory.expired.hint')),
+        expired.length
+          ? expired.map((c, i) => h(
+              'div',
+              { key: 'ex:' + i, className: 'net-mem-ro' },
+              h('span', { className: 'net-tag net-tag-muted net-mono' }, c && c.id ? String(c.id) : '—'),
+              h('span', { className: 'net-mem-ro-title' }, c && c.title ? String(c.title) : '—'),
+              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.scope', { scope: c && c.scope ? String(c.scope) : '—' })),
+              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.kind', { kind: c && c.kind ? String(c.kind) : '—' })),
+              c && c.valid_until ? h('span', { className: 'net-muted' }, t('memory.review.until', { time: String(c.valid_until) })) : null,
+            ))
+          : h('div', { className: 'net-muted-block' }, t('memory.expired.none')),
+      )
+
+      // ── review 读库问题（存储/设置问题只读提示；不阻塞） ────────────
+      const issuesCard = reviewIssues.length
+        ? h(
+            'section',
+            { className: 'net-card', 'aria-labelledby': 'net-mem-issues-title' },
+            h('h3', { className: 'net-h3', id: 'net-mem-issues-title' }, t('memory.review.issues', { n: reviewIssues.length })),
+            reviewIssues.map((it, i) => h(
+              'div',
+              { key: 'ri:' + i, className: 'net-mem-ro' },
+              h('span', { className: 'net-tag net-tag-warn' }, it && it.level ? String(it.level) : 'WARN'),
+              h('span', { className: 'net-mono' }, it && it.code ? String(it.code) : '—'),
+              h('span', { className: 'net-mem-ro-note' }, it && it.message ? String(it.message) : ''),
+              it && it.scope ? h('span', { className: 'net-muted' }, t('memory.review.scope', { scope: String(it.scope) })) : null,
+            )),
+          )
+        : null
+
+      return h(
+        'div',
+        { 'aria-busy': s.busy || isBusy ? 'true' : undefined },
+        h('h2', { className: 'net-h2', id: 'net-page-title-memory', tabIndex: -1 }, t('memory.title')),
+        h('p', { className: 'net-muted' }, t('memory.lead')),
+        h(
+          'div',
+          { className: 'net-actions' },
+          h('button', { type: 'button', className: 'net-btn', disabled: s.busy || isBusy, onClick: refresh }, t('nav.refresh')),
+        ),
+        s.status === 'error' ? h(StaleError, { t, message: s.error, onRetry: reload, scope: '/okf/net/memory' }) : null,
+        s.busy ? h(BusyLine, { t }) : null,
+        isBusy ? h('div', { className: 'net-busy', role: 'status', 'aria-busy': 'true' }, t('memory.working')) : null,
+        actErr ? h('div', { className: 'net-alert', role: 'alert' }, actErrLocal ? t('memory.localInvalid', { message: actErrMsg }) : t('memory.actionFailed', { message: actErrMsg })) : null,
+        actOk ? h('div', { className: 'net-notice', role: 'status', 'aria-live': 'polite' }, actOk) : null,
+        statusCard,
+        switchCard,
+        presetsCard,
+        sessionCard,
+        methodsCard,
+        noticesCard,
+        reviewCard,
+        conflictsCard,
+        expiredCard,
+        issuesCard,
       )
     }
 

@@ -153,3 +153,33 @@ test('serializeConcept 往返：正文不被 YAML 修复影响', () => {
   assert.equal(back.generated.by, 'dsh-cobweb/0.2.1')
   assert.match(text, /正文 "x" 与 \\ 保留。/)
 })
+
+test('URL 不能绕过 flow 上下文检查：含逗号/#/方括号/花括号/括号/空白的 URL 一律加引号且往返可读', () => {
+  const urls = [
+    'https://example.com/a,b',
+    'https://example.com/a#frag',
+    'https://example.com/a# frag',
+    'https://example.com/a b',
+    'https://example.com/a[1]',
+    'https://example.com/a{b}',
+    'https://en.wikipedia.org/wiki/Foo_(bar)',
+    'https://example.com/a(b',
+    'https://example.com/a?x=1,2#y',
+  ]
+  for (const url of urls) {
+    const meta = { type: 'Fact', title: 'URL 往返', description: 'URL 往返', tags: [url], sources: [{ id: 's1', resource: url, title: 'src' }] }
+    const text = serializeFrontmatter(meta)
+    assert.match(text, /"/, `危险 URL 必须加引号：${url}`)
+    const back = parseYaml(fm(text))
+    assert.deepEqual(back.tags, [url], `tags 往返失败：${url}`)
+    assert.equal(back.sources[0].resource, url, `resource 往返失败：${url}`)
+  }
+  // 块映射里也要加引号（不能因为含冒号又像 URL 就跳过 flow 字符检查）。
+  const block = serializeFrontmatter({ resource: 'https://example.com/a,b#c' })
+  assert.match(block, /resource: "https:\/\/example\.com\/a,b#c"/)
+  assert.equal(parseYaml(fm(block)).resource, 'https://example.com/a,b#c')
+  // 普通 URL 仍不加引号（保持可读）。
+  const plain = serializeFrontmatter({ resource: 'https://example.com/spec' })
+  assert.match(plain, /resource: https:\/\/example\.com\/spec\n/)
+  assert.equal(parseYaml(fm(plain)).resource, 'https://example.com/spec')
+})

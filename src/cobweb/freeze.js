@@ -196,17 +196,48 @@ export async function freezeCase({
   const renamed = {}
   const warnings = []
 
-  function stageCopy(relRaw, label = '锚点/来源') {
+  // realpath 基准：既防路径越界，也防中间的符号链接把读取带出源目录。
+  const realSource = (() => {
+    try {
+      return fs.realpathSync(source)
+    } catch {
+      return source
+    }
+  })()
+
+  // 逐段 lstat：路径中间或末尾是符号链接都拒绝。
+  // 不能用 statSync 再 isSymbolicLink —— stat 会跟链接，对符号链接永远返回 false。
+  function statInside(relRaw, label) {
     const rel = safeRel(relRaw, label)
     const srcAbs = path.join(source, rel)
     if (!inside(srcAbs, source)) throw fail('E_CASE_SOURCE', `${label}越出源目录：${relRaw}`)
-    let st
+    let cur = source
+    let st = null
+    const segs = rel.split('/')
+    for (let i = 0; i < segs.length; i++) {
+      cur = path.join(cur, segs[i])
+      try {
+        st = fs.lstatSync(cur)
+      } catch {
+        throw fail('E_CASE_SOURCE', `${label}目标不存在：${relRaw}`)
+      }
+      if (st.isSymbolicLink()) throw fail('E_CASE_SOURCE', `不接受符号链接：${relRaw}`)
+      if (i < segs.length - 1 && !st.isDirectory()) throw fail('E_CASE_SOURCE', `${label}路径中段不是目录：${relRaw}`)
+    }
+    let realTarget
     try {
-      st = fs.statSync(srcAbs)
+      realTarget = fs.realpathSync(srcAbs)
     } catch {
       throw fail('E_CASE_SOURCE', `${label}目标不存在：${relRaw}`)
     }
-    if (st.isSymbolicLink()) throw fail('E_CASE_SOURCE', `不接受符号链接：${relRaw}`)
+    if (!inside(realTarget, realSource) && !inside(realTarget, source)) {
+      throw fail('E_CASE_SOURCE', `${label}越出源目录：${relRaw}`)
+    }
+    return { rel, srcAbs, st }
+  }
+
+  function stageCopy(relRaw, label = '锚点/来源') {
+    const { rel, srcAbs, st } = statInside(relRaw, label)
     if (st.isDirectory()) {
       for (const r of walkFiles(source, rel)) stageCopy(r, label)
       return

@@ -46,8 +46,8 @@
         "zh": "dsh-cobweb"
       },
       "description": {
-        "en": "Project knowledge web + local OKF library for theory, cases, and project decisions; four cobweb tools, a native five-page panel, and case freeze/add.",
-        "zh": "项目知识网 + 本地 OKF 库：把理论、案例与项目决定连成一张派生网络；4 个 cobweb 工具、原生五页面板、案例冻结/登记。"
+        "en": "Project knowledge web + local OKF library + first-slice general memory for DeepSeek Harness: four cobweb tools, six memory tools, /memory, a two-page panel (web/settings), and release-grade project/case checks.",
+        "zh": "项目知识网 + 本地 OKF 库 + 通用记忆首期：4 个 cobweb 工具、6 个 memory 工具、/memory、两页面板（蛛网/设置）与项目/案例体检；把理论、案例与项目决定连成一张派生网络。"
       },
       "icon": "icons/dsh-cobweb.svg",
       "author": "Lime634",
@@ -65,8 +65,8 @@
       },
       "versions": [
         {
-          "version": "0.3.1",
-          "publishTimestamp": 1797698820,
+          "version": "0.4.0",
+          "publishTimestamp": 0,
           "source": {
             "type": "npm"
           }

@@ -706,7 +706,7 @@ test('queryInfluences：只汇总声明 influences；过滤 target/role/pack/cas
   fs.rmSync(env.tmp, { recursive: true, force: true })
 }))
 
-test('真实数据只读核对：库 12 旧案例 + 新式试点 / 3 包 3151 节点 / 信任 10+2+试点；真实项目就绪度；只读不改字节', { skip: !fs.existsSync(REAL_PACKS) }, () => {
+test('真实数据只读核对：库 12 旧案例 + 64 插件案例 + 试点 / 3 包 3151 节点 / 信任 10+2+新案例；真实项目就绪度；只读不改字节', { skip: !fs.existsSync(REAL_PACKS) }, () => {
   const pluginRoot = REPO
   const lib = REAL_LIB
   const oldFiles = []
@@ -731,15 +731,15 @@ test('真实数据只读核对：库 12 旧案例 + 新式试点 / 3 包 3151 �
   // 库侧（只读、稳定事实）：旧 12 个案例 + 可能存在的 <lib>/cases 新式试点。
   // 旧 12 是稳定基线；新式试点由 I4 数据步骤加入，不把总数硬编码成 12，避免数据一加就误判回归。
   const extraCases = r.cases.total - 12
-  assert.ok(extraCases >= 0, `案例数不应少于 12：${r.cases.total}`)
-  assert.equal(r.decisions.case.total, 6) // 旧 4 个案例的 6 条决定不变；新式试点 0 决定
-  assert.equal(r.cases.declared.decisions, 4) // 4/12 旧案例有决定（共 6 条）
-  assert.equal(r.cases.declared.question_keys, 0) // 推断只在 annotated；新式试点无 case 级键
-  assert.equal(r.cases.declared.snapshot, extraCases) // 新式试点有 snapshot；旧 12 没有
-  assert.ok(r.cases.declared.anchors >= extraCases) // 声明 anchors 按“有锚点的案例数”计；旧 12 为 0，新式试点 1
-  assert.equal(r.decisions.case.declared.question_key, 0)
-  assert.equal(r.decisions.case.declared.choice, 6)
-  assert.equal(r.decisions.case.declared.why, 6)
+  assert.equal(extraCases, 65) // 64 个新式插件案例 + 1 个试点；旧 12 是稳定基线
+  assert.equal(r.decisions.case.total, 358) // 旧 6 条 + 新式 352 条
+  assert.equal(r.cases.declared.decisions, 68) // 旧 4 个案例有决定 + 64 个新式案例有决定
+  assert.equal(r.cases.declared.question_keys, 64) // 新式 64 个案例各声明 question_key；旧案例只在 annotated
+  assert.equal(r.cases.declared.snapshot, 65) // 64 个新式案例 + 试点有 snapshot；旧 12 没有
+  assert.equal(r.cases.declared.anchors, 65) // 声明 anchors 按“有锚点的案例数”计；旧 12 为 0
+  assert.equal(r.decisions.case.declared.question_key, 352) // 旧 6 条没有声明 question_key；新式 352 条有
+  assert.equal(r.decisions.case.declared.choice, 358)
+  assert.equal(r.decisions.case.declared.why, 358)
   assert.deepEqual(r.trust, { 'human-reviewed': 10, 'machine-confirmed': 0, unverified: 2 + extraCases })
   assert.deepEqual(r.theory, { packs: 3, nodes: 3151, digest_ok: 3, with_url: 0 })
   // 项目侧（迁移前/后都应成立的最小断言；迁移会改 with_basis/决策字段，不做基线 0 的硬断言）

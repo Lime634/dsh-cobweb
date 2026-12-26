@@ -715,6 +715,18 @@ function projectRootsFor(pid, ctx) {
   return { roots, registered }
 }
 
+// 项目的知识网目录：由 ctx.webDir 传入（buildResolveCtx/调用方），缺省 'cobweb'。
+// 相对路径按项目根解析；绝对路径原样使用（与 web.js/readBasis 的约定一致）。
+function webDirOf(ctx) {
+  const w = ctx && typeof ctx.webDir === 'string' ? ctx.webDir.trim() : ''
+  return w || 'cobweb'
+}
+
+function webPathFor(root, ctx) {
+  const w = webDirOf(ctx)
+  return path.isAbsolute(w) ? path.normalize(w) : path.join(path.resolve(String(root ?? '')), w)
+}
+
 function projectTargetFor(pid, ctx) {
   const { roots, registered } = projectRootsFor(pid, ctx)
   if (!roots.length) {
@@ -734,7 +746,9 @@ function projectTargetFor(pid, ctx) {
       sawMissingRoot = true
       continue
     }
-    const basisFile = path.join(root, 'cobweb', 'basis.json')
+    const webDir = webDirOf(ctx)
+    const web = webPathFor(root, ctx)
+    const basisFile = path.join(web, 'basis.json')
     let basis
     try {
       basis = JSON.parse(fs.readFileSync(basisFile, 'utf8'))
@@ -750,6 +764,7 @@ function projectTargetFor(pid, ctx) {
       kind: 'project',
       project_id: pid,
       root,
+      webDir,
       basis,
       name: String(basis.name ?? ''),
       registered: true,
@@ -915,18 +930,20 @@ function resolveProjectTarget(parsed, ctx) {
     stale: false,
   }
   const p = projectTargetFor(pid, ctx)
-  if (!p.resolved) return { ...base, reason: p.reason, registered: p.registered }
+  const webDir = webDirOf(ctx)
+  if (!p.resolved) return { ...base, webDir, reason: p.reason, registered: p.registered }
   base.title = p.name
   base.root = p.root
+  base.webDir = webDir
   base.basis = p.basis
-  const stateDigest = projectStateDigest(p.root)
+  const stateDigest = projectStateDigest(p.root, { webDir })
   base.version = stateDigest ? `cobweb:${stateDigest}` : null
   if (!parsed.rel) {
     base.target_found = true
     base.resolved = true
     return base
   }
-  const web = path.join(p.root, 'cobweb')
+  const web = webPathFor(p.root, ctx)
   if (!isCobwebRel(parsed.rel)) return { ...base, reason: 'missing_concept' }
   const safe = safeResolveUnder(web, parsed.rel)
   if (!safe.ok) return { ...base, reason: 'missing_concept' }

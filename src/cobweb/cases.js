@@ -572,7 +572,10 @@ export function listLegacyCases(libraryDir, { reserved = [] } = {}) {
 export function discoverCases({ libraryDir = '', registry, annotations, scanMisplaced = true } = {}) {
   const lib = String(libraryDir ?? '').trim()
   const libAbs = lib ? path.resolve(lib) : ''
-  const libExists = Boolean(libAbs) && fs.existsSync(path.join(libAbs, 'packs'))
+  // 纯案例库（只有 cases/<id>/case.md，没有 packs/）也要能发现案例：
+  // 发现案例只看库目录；旧的 packs 扫描（旧案例/错放检查）仍只在 packs/ 存在时进行。
+  const libDirExists = Boolean(libAbs) && fs.existsSync(libAbs)
+  const packsExists = libDirExists && fs.existsSync(path.join(libAbs, 'packs'))
   const issues = []
   const unreadable = []
   const cases = []
@@ -581,7 +584,7 @@ export function discoverCases({ libraryDir = '', registry, annotations, scanMisp
 
   // 库不存在：只读不建；仍可读 registry 外部案例。
   let note = null
-  if (!libExists) note = lib ? '库目录不存在或没有 packs/（只读，不创建）' : '库目录为空'
+  if (!libDirExists) note = lib ? '库目录不存在或没有 packs/（只读，不创建）' : '库目录为空'
 
   // registry（cases.json）：未传时读状态目录；null 表示明确没有。
   let reg = null
@@ -608,9 +611,9 @@ export function discoverCases({ libraryDir = '', registry, annotations, scanMisp
   }
   const regCases = Array.isArray(reg?.cases) ? reg.cases.filter(isPlainObject) : []
 
-  // ① 旧式
-  const inLibIds = libExists ? inLibCaseDirIds(libAbs) : new Set()
-  if (libExists) {
+  // ① 旧式（只在 packs/ 存在时扫描）
+  const inLibIds = libDirExists ? inLibCaseDirIds(libAbs) : new Set()
+  if (packsExists) {
     const legacy = listLegacyCases(libAbs, { reserved: [...inLibIds] })
     for (const it of legacy.issues) {
       // listLegacyCases 只返回 conflicts/read errors；读不出的进入 unreadable。
@@ -628,8 +631,8 @@ export function discoverCases({ libraryDir = '', registry, annotations, scanMisp
     }
   }
 
-  // ② 库内新式 `<lib>/cases/<id>/case.md`（目录名必须 = case_id）
-  if (libExists) {
+  // ② 库内新式 `<lib>/cases/<id>/case.md`（目录名必须 = case_id）；不依赖 packs/
+  if (libDirExists) {
     let dirs = []
     try {
       dirs = fs
@@ -783,8 +786,8 @@ export function discoverCases({ libraryDir = '', registry, annotations, scanMisp
     cases.push(rec)
   }
 
-  // 错放检查：Case 只应在 cases/，Blueprint 只应在 blueprints/；放错 → W_CASE_MISPLACED（仍计入 digest、不作理论/案例节点）。
-  if (libExists && scanMisplaced) {
+  // 错放检查（只扫 packs/）：Case 只应在 cases/，Blueprint 只应在 blueprints/；放错 → W_CASE_MISPLACED（仍计入 digest、不作理论/案例节点）。
+  if (packsExists && scanMisplaced) {
     const packsDir = path.join(libAbs, 'packs')
     let packs = []
     try {

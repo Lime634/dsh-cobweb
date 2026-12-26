@@ -1,11 +1,11 @@
 ---
 type: Interface
 title: cobweb/ 格式与工具契约
-description: 项目知识网的目录、frontmatter、锚点/Decision/影响字段、basis.json、节点 ID、检查项与旧数据兼容。
+description: 项目知识网的目录、frontmatter、锚点/Decision/影响字段、Decision 可修订与版本钉边界、basis.json、节点 ID、检查项与旧数据兼容。
 status: draft
-generated: { by: dsh-cobweb/0.3.0, at: "2026-12-19T14:26:39.759Z" }
+generated: { by: dsh-cobweb/0.3.1, at: "2026-12-22T20:28:01.851Z" }
 tags: [ interface, cobweb, okf ]
-paths: [ skills/cobweb.md, src/cobweb/web.js, src/cobweb/basis.js, src/cobweb/ids.js, src/cobweb/anchors.js, src/cobweb/tools.js, src/cobweb/cases.js, test/cobweb-web.test.js, test/network-basis.test.js, test/network-ids.test.js ]
+paths: [ skills/cobweb.md, src/cobweb/web.js, src/cobweb/basis.js, src/cobweb/ids.js, src/cobweb/anchors.js, src/cobweb/tools.js, src/cobweb/cases.js, test/cobweb-web.test.js, test/network-basis.test.js, test/network-ids.test.js, test/core-hardening.test.js ]
 ---
 
 # 位置与形状
@@ -23,7 +23,7 @@ paths: [ skills/cobweb.md, src/cobweb/web.js, src/cobweb/basis.js, src/cobweb/id
 |---|---|
 | `type` | 必填；7 类：`Overview`/`Architecture`/`Element`/`Interface`/`Procedure`/`Constraint`/`Decision`；`Case`/`Blueprint` 不能放 `cobweb/` |
 | `title` / `description` | 必填非空；索引与每轮地图用 |
-| `status` | `draft`/`stable`/`deprecated`；新建默认 `draft`；`stable` 缺 `human:` verified 时被工具更新回到 `draft`；`deprecated` 须有 `superseded_by` |
+| `status` | `draft`/`stable`/`deprecated`；新建默认 `draft`；`stable` 必须与 `tierOf` 一致（`human:` verified 且 `verified.at >= generated.at`），否则被工具更新回到 `draft`；`deprecated` 须有 `superseded_by` |
 | `generated` | 每次写入刷新为 `{ by: "dsh-cobweb/<版本>", at: RFC3339 }`；不是决定时间 |
 | `verified` | 只记别人给的确认；工具不写，拒绝自证 |
 | `sources` | OKF source 列表；原样保留 |
@@ -49,14 +49,16 @@ paths: [ skills/cobweb.md, src/cobweb/web.js, src/cobweb/basis.js, src/cobweb/id
 | `decided_at` | 可选 | 缺只计就绪度 | RFC3339；不知道留空，不拿 `generated.at`/文件名日期冒充 |
 | `influences` | 可选 | 结构错 FAIL | `[{node, role, effect, evidence, counterfactual?, version?, title?}]`；五 role（见下）；`decisive` 须 `counterfactual`+`evidence` |
 | `alternatives` | 可选 | 结构错 FAIL | `[{option 必填, rejected_because?, when_better?, evidence?}]`；`when_better` 无 evidence 只 `W_ALT_NO_EVIDENCE`；不排名 |
-| `outcome` | 可选 | 结构错 FAIL | `{observed 必填, numbers?, evidence?, at?}`；没有 =「未回看」 |
-| `review` | 可选 | 结构错 FAIL | `{verdict: 成立\|不成立\|未知 必填, when_other_better?, note?, at?}`；`verdict≠未知` 且无 `outcome` → `W_REVIEW_NO_OUTCOME` |
+| `outcome` | 可选 | 结构错 FAIL | `{observed 必填, numbers?, evidence?, at?}`；没记录留空（可选记录，不是流程要求） |
+| `review` | 可选 | 结构错 FAIL | `{verdict: 成立\|不成立\|未知 必填, when_other_better?, note?, at?}`；没记录留空（可选记录，不是流程要求） |
 | `anchors` | 可选 | 同锚点 | 项目根基准；`implements` 可用 |
-| `status` / `superseded_by` | 可选 | 沿用 | `deprecated` 必须有 `superseded_by`（`/decisions/<新>.md`）；`superseded_by` 只在 deprecated 时接受 |
+| `status` / `superseded_by` | 可选 | 沿用 | `deprecated` 必须有 `superseded_by`（`/decisions/<新>.md`）；`superseded_by` 只在 deprecated 时接受；`deprecated` 可改回（未显式传 `superseded_by` 时自动清掉），`superseded_by` 可改；Decision 可改类型，改类型时旧的决定专属字段未显式传入会自动去掉 |
 
 **五 role**：`decisive`（没有它就会选另一个；必须 `evidence`+`counterfactual` 双证据）、`constraint`（限定可行域/必须满足）、`option`（提供被采用或认真考虑的候选）、`framing`（提供看问题的框架/方向，未排除其他选项）、`post_hoc`（决定后引用作解释/旁证，不声称因果）。所有 role 的 `effect`/`evidence` 必填、单行；`node` 只收 node ID；`refs` 不自动转 `influences`；当前 `decisive` 0 条（没有可诚实写反事实的旧依据）。
 
-**行内/单行约束**：所有结构化字段（含数组元素、嵌套 map 字符串）不得含 `\r`/`\n`/`\0`（`E_YAML_UNSAFE`）；`body` 是唯一可多行字段。YAML 只支持现有子集（块/行内映射与序列、引号、注释；无块标量 `|`/`>`）；未知字段保留。
+**行内/单行约束**：所有结构化字段（含数组元素、嵌套 map 字符串）不得含 `\r`/`\n`/`\0`（`E_YAML_UNSAFE`）；`body` 是唯一可多行字段。YAML 只支持现有子集（块/行内映射与序列、引号、注释；无块标量 `|`/`>`）；未知字段保留。**2026-12-23**：URL 在 flow 上下文按需加引号（含 `,`/`#`/`[`/`]`/`{`/`}`/`(`/`)`/空白等）；写前严格 YAML 往返（`E_YAML_ROUNDTRIP`，不能无损读回的值不写）。
+
+**Decision 由 agent 自己拥有（2026-12-23）**：`question_key`/`options`/`choice`/`why`/`decided_at`/`influences`/`alternatives`/`outcome`/`review` 等字段可原地修订；Decision 可删除、可改类型；`deprecated` 可改回；`superseded_by` 可改/清空。字段改写记入 `log.md`（`+outcome`/`~body` 等）；`outcome`/`review` 只是可选的事后记录，不设复盘/验收流程。**项目记忆只记 agent 自己的判断与产物；用户消息只作任务上下文，不是项目来源**——不要把用户要求/原话写成 `Constraint`/`Decision`/`why`/`influences`/`refs`。`influences[].version` 可省：`theory`/`case`/外部 `project` 自动钉住；**当前项目自身 `project:` 影响不自动钉、留空**；已写 `version` 不改，显式写了须等于当前版本（`E_INFLUENCE_VERSION`）。
 
 **兼容与历史**：旧 4 决策的正文与标题不改（含“3 个工具”）；只增量补字段。旧 `decisions/cobweb-recall-and-tools.md` 仍是 `recall.map_and_tools`（相邻问题）；3→4 的新决定是 `decisions/2026-12-19-tool-set.md`（`recall.tool_set`）。旧 `decisions/okf-extension.md` 正文描述的是 0.2 时的最小扩展（7 类 + `paths`/`refs`/`tags`）；0.3 新增的字段/锚点/basis/案例见本页与 `case-and-theory.md`。旧决策的 `## 相关` 链接文字保留历史标题。
 

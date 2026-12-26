@@ -249,10 +249,14 @@ export function loadCaseCached(base, refOrId, { includeInferred = true } = {}) {
   if (cache.has(key)) return cache.get(key)
   let res
   try {
+    // 复用已发现的案例索引：loadCase 在缺 discovered 时会自行重扫整库；
+    // 在“逐案汇总”（state/project/theory 的 case 遍历）里会变成 O(n²) 次发现。
+    const discovered = casesOf(base).discovered
     res = loadCase(refOrId, {
       libraryDir: base.lib,
       registry: base.casesRegistry,
       annotations: base.annotations ?? undefined,
+      discovered,
       includeInferred,
       validateAnchors: true,
     })

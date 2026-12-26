@@ -152,7 +152,7 @@ v0.2 把项目本身做成了知识网，但三张网没有连起来（独立方
 | `basis` 位置 | NETWORK 曾提写进根索引 | 只写 `cobweb/basis.json`（不写根 `index.md`，避免双写漂移） |
 | 案例 ID | NETWORK 提 `source@commit`/快照摘要 | 新式 `case_id` 由冻结时确定（10 hex）；旧案例 `c-+sha256("legacy:<pack>/<rel>")[:10]`；项目 `p-uuid`；无 git/commit |
 | `artifact:` 节点 | NETWORK 有 artifact 节点/提升 | 取消独立 ID：用锚点 `<node>#aN` 可寻址；`artifact:` 报 `E_NODE_ID` |
-| 角色权限表 | NETWORK 提多 agent 角色权限 | 改为工具边界 + 锁 + append-only 决策 + 日志，不设角色表 |
+| 角色权限表 | NETWORK 提多 agent 角色权限 | 改为工具边界 + 锁 + 事务/回滚 + 字段级日志，不设角色表（Decision 当时按不可变设计；2026-12-23 后已改为 agent 可修订/删除，见后记） |
 | 案例侧检查 | P2 完整 `caseCheck` | I2 落地为**精简版** `checkCases`：发现层 + 加载 + `validateCase` + `W_DECISION_INCOMPLETE` + `W_INDEX_TRUST_STALE`；`W_CASE_FILE_DRIFT`/`W_FROZEN_DRIFT` 只在 project scope 的 `checkBasis` 报 |
 | 旧工具/旧路由 | 迁移表说旧名保留一版后删 | `cobweb` 侧别名保留一版；`/okf/dash` 保留一版（deprecated）；`/okf/lib` 与旧 `reportCore`/`runOnce` 等遗留实现仍在仓库未清理 |
 | 数据迁移 | 计划迁移 4 决策 + 新增 1 决策 + 概念同步 | 已完成（22:30 只读核对）：27 概念 / 5 决策；4 旧决策补 `question_key`/`choice`/`why`/`options`（3）/`influences`（4）/`anchors`（5），`decisive`/`alternatives`/`outcome`/`review` 保持 0；`decided_at` 仅新决定 1 条；`basis.json` theory 1/cases 0；`checkWeb(project)` 0 WARN；旧 12 案例未改 |
@@ -198,8 +198,33 @@ v0.2 把项目本身做成了知识网，但三张网没有连起来（独立方
 ### 下一轮（建议，不构成承诺）
 
 1. I4b 迁移已完成（22:30 核对：27 概念 / 5 决策 / project 0 WARN），`DETAIL.md` §1.10/§1.12/§11 已按迁移后实测写入；若后续再改数据，复测 `cobweb_check`/`/cobweb project status`/`data_readiness` 并更新。
-2. 补成本对照（token/工具调用/墙钟；本次未采集），统一两臂快照/文档/副本完整性后复跑；做 2–3 人 W1–W8 GUI 走查；按本次盲评证据收紧展示：砍「理论翻转/决定性」叙事与反事实突出展示、砍无 outcome 的「更好」/自动并排；保留 `influences`/`refs`/理论检索/「未记录」、信任层、同 `question_key` 显式过滤、推断/声明分栏；`W_DECISION_CHANGED` 在面板/check 里显著化，不宣传工具能防编造。
+2. 补成本对照（token/工具调用/墙钟；本次未采集），统一两臂快照/文档/副本完整性后复跑；做 2–3 人 W1–W8 GUI 走查；按本次盲评证据收紧展示：砍「理论翻转/决定性」叙事与反事实突出展示、砍无 outcome 的「更好」/自动并排；保留 `influences`/`refs`/理论检索/「未记录」、信任层、同 `question_key` 显式过滤、推断/声明分栏；~~`W_DECISION_CHANGED` 在面板/check 里显著化~~（2026-12-23 短暂改为阻断定义字段原地改，随后按去用户化撤销：Decision 可修订/删除/改类型，见文末后记），不宣传工具能防编造。
 3. 按证据决定：`cobweb_link` 是否加、关系页是否加 `role`/`question_key` 控件、是否补全局图；没有证据前不扩。
-4. 清理旧面（`src/tools/*`、`tools/blueprint/*` 未接线脚本、`reportCore`/`runOnce`、`/okf/dash`、别名与旧文案）；`case freeze/add` 已补（`src/cobweb/freeze.js`），可再补 `case new` 起草与批量导入。
+4. 清理旧面（`src/tools/*`、`tools/blueprint/*` 未接线脚本、`reportCore`/`runOnce`、`/okf/dash`、别名与旧文案）；`case freeze/add` 已补（`src/cobweb/freeze.js`），可再补 `case new` 起草与批量导入。**（2026-12-23 后记：`reportCore`/`reportHttp`/`createAutoRunner`/`writeOffice` 已删；`runOnce`/`src/tools/*`/`tools/blueprint/*`、`/okf/dash`、别名仍在；`case verify` 已补，`case new` 与批量导入仍未做。）**
 5. 处理已知文案不一致（面板 `freeze` 空态、`/cobweb lib pointer`、`cordis.patch.yml` 旧注释）。
 6. 若将来能提供公开链接/git，再评估 `public` 字段与 `basis.git` 的写入；ID 仍不依赖它们。
+
+### 后记：2026-12-23 加固 + 去用户化（0.4.0 收录）
+
+这一轮当时未改版本号；0.4.0 发布时与 2026-12-26 的记忆/两页 UI/P0 工作一起收录。不改 4 工具/网络层/不设计验收等既有决定；做了两件事：修实现缺陷/收紧边界，以及一次**去用户化减法**——项目记忆只记 agent 自己的判断与产物，用户消息只作任务上下文、不是项目来源。具体事实以 `DETAIL.md` 与 `CHANGELOG.md` 的 `[0.4.0]` 为准。本文件前面若干“当时记录”因此过时，保留原文作历史，以下为取代关系：
+
+- **Decision 由 agent 自己拥有（同日最终定稿）**：当天曾把 Decision 定义字段改成不可原地改、并短暂加过项目复盘命令/模块；随后撤销。理由：项目记忆只记 agent 自己的判断与产物，agent 应能修订/删除自己的决定并保留字段级日志；`outcome`/`review` 只是可选的事后记录，不是复盘/验收流程。当前 Decision 可原地修订、删除或改类型（`deprecated` 可改回、`superseded_by` 可选/可改）；新建决定 + 旧文件 `deprecated`/`superseded_by` 仍可用，但不是唯一做法。`docs/plans/eval/runs/network-20261219/` 的 T11 观测与 v0.3 的“原地改只给 WARN/不可变”都保留为历史，不再描述当前行为。
+- **来源边界（去用户化）**：项目自身的 `constraints/long-cycle-ownership.md`（纯用户授权来源）已删除；`decisions/2026-12-20-long-cycle-self-host.md` 改为 agent 自己基于项目证据/竞争与资源分析的战略判断；`project-first-memory`、`no-acceptance`、`cobweb-recall-and-tools`、`constraints/no-acceptance`、`strategic-evidence-2026-12-20` 中“用户设计说明/用户要求/用户授权”等来源改为 agent 自己的工程判断/项目证据/前三代教训；正式“复盘触发与判据”段落改为非正式后续判断。**项目记忆只记 agent 自己的判断与产物；用户消息只作任务上下文，不是项目来源**——不把用户要求/原话/授权写进 `Constraint`/`Decision`/`why`/`influences`/`refs`；不新增用户来源校验/字段，case verify/人确认/信任层不变。
+- **`influences` 版本自动钉的边界**：`theory`/`case`/外部 `project` 仍按解析到的当前版本钉住；**当前项目自身的 `project:` 影响不自动钉、留空**——写这条 Decision 本身会改变 `projectStateDigest`，钉进去会立刻自指成 stale。
+- **`stable` 与 `tierOf` 同一把尺**：只有 `human:` verified 且 `verified.at >= generated.at` 才能撑住 `stable`；旧 `verified` 不再让 agent 改写后的 `stable` 继续 stable。这是对“不给自己发确认”的落实，不是新信任层。
+- **`/okf/net` 改 raw handler**：`POST /okf/net/overlay` 真正可达（此前 resource 只答 GET/HEAD，POST 被宿主提前 405）；`/okf/lib` 的 `ask`/`concept`/`eval` 也要求 `x-scribe: 1`（会写账本/全库扫描）。
+- **锁与 YAML**：锁键按 `realpath` 归一（符号链接别名共用一把锁）、过期接管走 takeover 门 + tombstone + nonce；写前严格 YAML 往返（`E_YAML_ROUNDTRIP`）与 URL 引号修复。
+- **其余**：`case verify`（人确认库内新式案例）、纯案例库、`freeze` 符号链接修复、`cobwebDir` 全链路、ingest 24 段截断/失败续跑、`cobweb_find` 的 `path`/`at` 与卡片 `status`、每轮相关/置顶切片（最多 3 条置顶 + query 合计 ≤5，用户消息只作检索 query）、面板旧数据错误可见/busy/键盘焦点、`index.js` 死 report 代码移除、项目 askPrompt 改为“agent 自己的判断、可修订、用户消息不是项目来源”、项目 Decision 卡片去掉“未复盘”警告标签（case 保留）。项目复盘命令与模块已移除。
+
+### 后记：2026-12-26 0.4.0（记忆首期、记忆面板、两页 UI、P0 清理）
+
+2026-12-26 的工作分四条线，均已收录进 0.4.0：
+
+- **通用记忆首期**：`src/memory/`（`store`/`service`/`catalog`/`inject`/`relations`/`tools`/`command`/`panel`/`implemented`）落地；默认 `manual`，5 预设、11 个 WIRED 控件、6 个 `memory_*`、`/memory`、`/okf/net/memory` 面板接口与「设置 → 记忆」；91 项注册表 40 implemented / 34 partial / 17 design，30 项未接线 partial 与 17 项 design 不生效，12 项本期不做；无自动捕获/注入（除非用户选预设）、无审批瀑布、无语义/图/因果、无外部/团队/同步/云/自更新。见 [14](plans/14-memory-first-slice.md)/[15](plans/15-memory-panel.md)/[17](plans/17-memory-skill-and-panel-guide.md)。
+- **两页 UI 与条目页**：六页整合为蛛网/设置两页，详情移到只读 `/okf/entry`；按需加载、搜索 20→100 分页；旧 `ProjectPage`/`CaseDetail`/`CasesPage`/`TheoryPage`/`SearchPage` 组件在 P0-A 删除。见 [16](plans/16-two-page-web-ui.md)。
+- **P0 清理**：P0-A 删旧页；P0-B 曾临时保留面板内部完成度/覆盖会计；P0-C 按“成品面板不展示内部会计”清掉台账卡、pending 清单、方法状态/来源/首期用语，状态留在 `/memory status --json` 与项目记录；不可用项改“暂不可用”。见 [17 §6](plans/17-memory-skill-and-panel-guide.md)。
+- **CTL-09 与发布**：`skills/memory.md` 与 `cobweb` skill 更新，`CTL-09` 由 partial 升 implemented（X 接口）；0.4.0 发布并同步 GitHub、个人索引、文档与知识网；**npm 0.4.0 因本机 token 无发布权限（`npm publish` E404、`whoami` E401）未上传**，npm latest 仍 0.3.1，待有发布权限的维护者补发（发布决定与结果见 `cobweb/decisions/2026-12-26-release-0-4-0.md`，索引 0.4.0 走 git 源）。
+
+**仍然成立**：工具只校形状、不校真假（占位反事实/证据、无观测的 `outcome` 仍能通过）；H1–H4 仍是待测假设，不能据 `cobweb_check`/测试全绿或 2026-12-19 的单次 AI 走查宣称效果；不设计验收/排名。本轮没有新建 Decision：以上是已确认边界的实现收紧、缺陷修复与一次去用户化减法，不构成新的架构取舍；若将来需要把这些取舍作为可回看决定记录，再以新的 `question_key` 新建。
+
+**当前自身知识网**：**47 概念 / 19 决策**（2026-12-19 迁移后 27/5；2026-12-20 至 30/6；2026-12-23 去用户化后 29/6；2026-12-26 记忆/两页/P0/CTL-09/发布决定后 47/19），`checkWeb(scope: project)` `ok:true`、0 issues / 0 warnings；旧 12 案例与 `packs/` 未改；测试 92 文件 / 808 通过（工作区）。

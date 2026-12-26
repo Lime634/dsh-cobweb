@@ -65,9 +65,16 @@ function sentencesOf(text) {
   return out
 }
 
+// 返回数组同时带 `total`（总段数，非枚举，不破坏既有 length/遍历/深比较语义）。
+// 切段本身不截断；是否处理完 / 是否被 maxSections 截断由 ingest 记录。
+function withTotal(list) {
+  Object.defineProperty(list, 'total', { value: list.length, enumerable: false, configurable: true })
+  return list
+}
+
 export function splitSections(text, { maxChars = MAX_CHARS, minChars = MIN_CHARS } = {}) {
   const src = String(text ?? '').replace(/\r\n/g, '\n').trim()
-  if (!src) return []
+  if (!src) return withTotal([])
 
   const blocks = []
   let title = ''
@@ -103,7 +110,7 @@ export function splitSections(text, { maxChars = MAX_CHARS, minChars = MIN_CHARS
       }
     }
     if (cur) merged.push(cur)
-    if (merged.length > 1) return merged.map((t, i) => ({ title: '', text: t, ordinal: i + 1 }))
+    if (merged.length > 1) return withTotal(merged.map((t, i) => ({ title: '', text: t, ordinal: i + 1 })))
   }
 
   // 合并过短的段；切分超长的段
@@ -189,7 +196,7 @@ export function splitSections(text, { maxChars = MAX_CHARS, minChars = MIN_CHARS
     }
     if (cur) final.push({ title: b.title, text: cur })
   }
-  return final.map((b, i) => ({ ...b, ordinal: i + 1 }))
+  return withTotal(final.map((b, i) => ({ ...b, ordinal: i + 1 })))
 }
 
 // 网页 → 文本。只做"够读"的粗略处理：去掉脚本样式，标签换行，解开常见实体。
@@ -226,6 +233,59 @@ function writeIngestState(root, state) {
   const p = path.join(localRoot(root), INGEST_STATE)
   fs.mkdirSync(path.dirname(p), { recursive: true })
   writeAtomic(p, JSON.stringify(state, null, 2))
+}
+
+const DEFAULT_MAX_SECTIONS = 24
+
+// 本次最多处理多少段；0/非法值回退到默认上限，Infinity 表示不限制。
+function sectionLimit(maxSections) {
+  const n = Number(maxSections)
+  if (n === Infinity) return Infinity
+  if (Number.isFinite(n) && n >= 1) return Math.floor(n)
+  return DEFAULT_MAX_SECTIONS
+}
+
+function validOrdinal(n, total) {
+  return Number.isInteger(n) && n >= 1 && n <= total
+}
+
+// 旧状态没有 processed：不猜哪些段处理过（旧状态也不记录失败），从第 1 段重跑并按新格式覆盖。
+function resumeContext(known, total) {
+  if (!known || !Array.isArray(known.processed)) return { processed: new Set(), failed: new Set() }
+  return {
+    processed: new Set(known.processed.filter((n) => validOrdinal(n, total))),
+    failed: new Set((Array.isArray(known.failed_sections) ? known.failed_sections : []).filter((n) => validOrdinal(n, total))),
+  }
+}
+
+// 只有“完整且无失败”的记录才允许同 hash 跳过；截断/失败/旧格式记录都要续跑。
+function stateComplete(known) {
+  if (!known || known.complete !== true) return false
+  if (known.truncated === true) return false
+  return !(Array.isArray(known.failed_sections) && known.failed_sections.length > 0)
+}
+
+function skippedIngest({ hash, resource, known, reason }) {
+  const total = Number.isInteger(known?.total_sections) && known.total_sections >= 0 ? known.total_sections : (Number.isInteger(known?.sections) ? known.sections : 0)
+  const processed = Array.isArray(known?.processed) ? known.processed.slice() : []
+  const done = Number.isInteger(known?.sections_done) ? known.sections_done : processed.length
+  return {
+    ok: true,
+    skipped: true,
+    hash,
+    resource,
+    sections: 0,
+    sections_total: total,
+    sections_done: done,
+    processed,
+    failed_sections: [],
+    truncated: false,
+    complete: true,
+    claims: 0,
+    written: [],
+    reason,
+    warnings: [],
+  }
 }
 
 export const EVIDENCE_STATE = 'evidence.json'
@@ -370,8 +430,11 @@ export async function ingestDocument({
   const hash = contentHash(src.text)
   const state = readIngestState(root)
   const known = state.sources[hash]
-  if (known && known.resource === src.resource) {
-    return { ok: true, skipped: true, hash, resource: src.resource, sections: 0, claims: 0, written: [], reason: '这份文档已经抽过，内容没变' }
+  // 续跑/跳过只看“来源”（同一份文档）；resource 可能是 --export 后的包内路径，不能拿来比来源。
+  const sameSource = Boolean(known && (known.source_resource ?? known.resource) === src.resource)
+  // 只有“完整且无失败”的记录才跳过；截断/失败/旧格式记录都续跑。
+  if (sameSource && stateComplete(known)) {
+    return skippedIngest({ hash, resource: src.resource, known, reason: '这份文档已经抽过，内容没变' })
   }
 
   initBundle({ root })
@@ -387,23 +450,31 @@ export async function ingestDocument({
     resource = `/${assetRel}`
   }
 
-  const sections = splitSections(src.text).slice(0, maxSections)
-  if (!sections.length) throw new Error('切不出段落')
+  // 切段本身不截断：total 是全文段数；按 maxSections 分批，没处理完的显式记录，下次续跑。
+  const allSections = splitSections(src.text)
+  const totalSections = allSections.total ?? allSections.length
+  if (!allSections.length) throw new Error('切不出段落')
+  const prior = sameSource ? resumeContext(known, totalSections) : { processed: new Set(), failed: new Set() }
+  const pending = allSections.filter((sec) => !prior.processed.has(sec.ordinal))
+  const sections = pending.slice(0, sectionLimit(maxSections))
 
   const docTitle = String(title ?? src.title ?? '文档').slice(0, 80)
   const kept = []
   const failures = []
 
   for (const sec of sections) {
+    // 本段是否最终成功：只有最后一次尝试干净通过才算；重试后干净的段，其临时失败记录会被清掉。
+    const failStart = failures.length
     const base = buildDocPrompt({
       docTitle,
       resource,
       chunk: sec.text,
       ordinal: sec.ordinal,
-      total: sections.length,
+      total: totalSections,
     })
     let prompt = base
     let got = null
+    let sectionOk = false
     for (let attempt = 0; attempt <= maxRepairs; attempt++) {
       let raw
       try {
@@ -434,10 +505,15 @@ export async function ingestDocument({
           prompt = buildDocRepairPrompt(base, failuresOf)
           continue
         }
-        // 最后一次：留下过得去的，丢掉不合格的（和会话路径同一套粒度）
+        // 最后一次：留下过得去的，丢掉不合格的（和会话路径同一套粒度）；本段仍记为失败，可续跑。
       }
       got = checked.accepted
+      sectionOk = checked.rejected.length === 0
       break
+    }
+    if (sectionOk) {
+      // 临时失败尝试不阻塞完成；只有最终没过的段才进 failed_sections。
+      failures.length = failStart
     }
     if (got?.length) {
       const byValue = partitionByValue(got)
@@ -445,12 +521,42 @@ export async function ingestDocument({
     }
   }
 
-  return finishIngest({ root, claims: dedupeClaims(kept), resource, docTitle, hash, state, now, sections, failures })
+  return finishIngest({
+    root,
+    claims: dedupeClaims(kept),
+    resource,
+    docTitle,
+    hash,
+    state,
+    now,
+    sections,
+    failures,
+    totalSections,
+    sourceResource: src.resource,
+    priorProcessed: [...prior.processed],
+    priorFailed: [...prior.failed],
+  })
 }
 
 // 落盘收尾：整包判重 → decideOps → applyOps → 记 ingest 状态。
 // 文档路径和抽取式路径共用这一段，免得两边的判重/编号规则慢慢长歪。
-function finishIngest({ root, claims, resource, docTitle, hash, state, now, sections, failures, runPrefix = 'ingest', stateKey = hash }) {
+function finishIngest({
+  root,
+  claims,
+  resource,
+  docTitle,
+  hash,
+  state,
+  now,
+  sections,
+  failures,
+  totalSections,
+  sourceResource,
+  priorProcessed = [],
+  priorFailed = [],
+  runPrefix = 'ingest',
+  stateKey = hash,
+}) {
   const before = loadBundle(root)
   const index = [...before.concepts].map(([id, { meta, body }]) => ({
     id,
@@ -478,15 +584,69 @@ function finishIngest({ root, claims, resource, docTitle, hash, state, now, sect
   const runId = `${runPrefix}-${hash}`
   const applied = applyOps({ root, ops, runId, now })
 
+  // 进度汇总：processed=累计成功段；failed_sections=仍未解决的失败段；未尝试完的段记为 truncated。
+  // 只有全部段成功且无失败才算 complete；同 hash 的下一次 ingest 才允许跳过。
+  const total = Number.isInteger(totalSections) && totalSections >= 0 ? totalSections : sections.length
+  const attempted = sections.map((s) => s.ordinal)
+  const failedNow = new Set()
+  for (const f of failures ?? []) {
+    const n = Number(f?.section)
+    if (validOrdinal(n, total)) failedNow.add(n)
+  }
+  const processedSet = new Set((Array.isArray(priorProcessed) ? priorProcessed : []).filter((n) => validOrdinal(n, total)))
+  for (const n of attempted) if (!failedNow.has(n)) processedSet.add(n)
+  // 之前失败、本次未重试或重试仍失败的保留；重试成功的从失败集合移除。
+  const failedAll = new Set()
+  for (const n of Array.isArray(priorFailed) ? priorFailed : []) {
+    if (validOrdinal(n, total) && !processedSet.has(n)) failedAll.add(n)
+  }
+  for (const n of failedNow) if (!processedSet.has(n)) failedAll.add(n)
+  const processed = [...processedSet].sort((a, b) => a - b)
+  const failed_sections = [...failedAll].sort((a, b) => a - b)
+  // 从未尝试过（既没成功也没失败）的段：只剩这些才是被 maxSections 截断。
+  const attemptedAll = new Set([...processed, ...failed_sections])
+  let neverAttempted = 0
+  for (let i = 1; i <= total; i++) if (!attemptedAll.has(i)) neverAttempted++
+  const truncated = neverAttempted > 0
+  const complete = processed.length === total && failed_sections.length === 0
+  const warnings = []
+  if (truncated) {
+    warnings.push(
+      `本次按 maxSections 只处理了 ${sections.length} 段（共 ${total} 段）；剩余 ${total - processed.length} 段未处理完，再次 ingest 同一文档会从第一个未处理段续跑`,
+    )
+  } else if (failed_sections.length) {
+    warnings.push(`有 ${failed_sections.length} 段失败（${failed_sections.join(', ')}），未标记完成；再次 ingest 同一文档会续跑失败/未处理段`)
+  }
+
   state.sources[stateKey] = {
     resource,
+    // 来源与引用分开记：--export 时 resource 是包内路径，续跑/跳过仍要认原始来源。
+    source_resource: sourceResource ?? resource,
     title: docTitle,
     at,
     sections: sections.length,
     written: applied.written,
     mode: runPrefix,
+    total_sections: total,
+    processed,
+    failed_sections,
+    truncated,
+    complete,
+    sections_done: processed.length,
   }
-  writeIngestState(root, state)
+  try {
+    writeIngestState(root, state)
+  } catch (e) {
+    // 状态没写进去就不能把文档标完成：抛错并带上明确标记（旧状态保持不变、不会显示 complete）。
+    const err = e instanceof Error ? e : new Error(String(e))
+    err.complete = false
+    err.ok = false
+    err.state_write_failed = true
+    err.sections_done = processed.length
+    err.failed_sections = failed_sections
+    err.written = applied.written ?? []
+    throw err
+  }
 
   // 引文另外存一份：落盘的概念才有账，跳过的不记（免得账本里堆着包里没有的文件）
   const writtenSet = new Set(applied.written ?? [])
@@ -506,10 +666,17 @@ function finishIngest({ root, claims, resource, docTitle, hash, state, now, sect
     resource,
     title: docTitle,
     sections: sections.length,
+    sections_total: total,
+    sections_done: processed.length,
+    processed,
+    failed_sections,
+    truncated,
+    complete,
     claims: claims.length,
     written: applied.written ?? [],
     duplicates: claims.length - fresh.length,
     failures,
+    warnings,
   }
 }
 
@@ -537,23 +704,34 @@ export async function ingestSpan({
   const stateKey = `${hash}:span`
   const state = readIngestState(root)
   const known = state.sources[stateKey]
-  if (known && known.resource === src.resource) {
-    return { ok: true, skipped: true, hash, resource: src.resource, sections: 0, claims: 0, written: [], reason: '这份文档已经按抽取式抽过，内容没变' }
+  // 续跑/跳过只看“来源”（同一份文档）；resource 可能是 --export 后的包内路径，不能拿来比来源。
+  const sameSource = Boolean(known && (known.source_resource ?? known.resource) === src.resource)
+  // 只有“完整且无失败”的记录才跳过；截断/失败/旧格式记录都续跑。
+  if (sameSource && stateComplete(known)) {
+    return skippedIngest({ hash, resource: src.resource, known, reason: '这份文档已经按抽取式抽过，内容没变' })
   }
 
   initBundle({ root })
-  const sections = splitSections(src.text).slice(0, maxSections)
-  if (!sections.length) throw new Error('切不出段落')
+  // 切段本身不截断：total 是全文段数；按 maxSections 分批，没处理完的显式记录，下次续跑。
+  const allSections = splitSections(src.text)
+  const totalSections = allSections.total ?? allSections.length
+  if (!allSections.length) throw new Error('切不出段落')
+  const prior = sameSource ? resumeContext(known, totalSections) : { processed: new Set(), failed: new Set() }
+  const pending = allSections.filter((sec) => !prior.processed.has(sec.ordinal))
+  const sections = pending.slice(0, sectionLimit(maxSections))
   const docTitle = String(title ?? src.title ?? '文档').slice(0, 80)
 
   const kept = []
   const failures = []
   for (const sec of sections) {
+    const failStart = failures.length
     const sentences = splitSentences(sec.text, { limit: maxSentences }).filter((s) => !isMetaSentence(s.text))
+    // 全是文献综述/作者自述的段：没有可抽句，也没有失败，算处理成功。
     if (!sentences.length) continue
     const base = buildSpanPrompt({ docTitle, sentences })
     let prompt = base
     let got = null
+    let sectionOk = false
     for (let attempt = 0; attempt <= maxRepairs; attempt++) {
       let raw
       try {
@@ -577,16 +755,23 @@ export async function ingestSpan({
         continue
       }
       got = claims
+      sectionOk = true
       break
     }
-    if (!got?.length) continue
-    // 引文是构造出来的，但 statement 仍要过自足/覆盖那套：它可能靠上下文、也可能超出这一句。
-    const checked = checkClaims(got, sec.text)
-    if (checked.rejected.length) {
-      const f = checked.rejected.flatMap((r) => r.failures)
-      failures.push({ section: sec.ordinal, code: f[0]?.code ?? 'E_REJECTED', message: f[0]?.message ?? '未通过校验' })
+    if (got?.length) {
+      // 引文是构造出来的，但 statement 仍要过自足/覆盖那套：它可能靠上下文、也可能超出这一句。
+      const checked = checkClaims(got, sec.text)
+      if (checked.rejected.length) {
+        const f = checked.rejected.flatMap((r) => r.failures)
+        failures.push({ section: sec.ordinal, code: f[0]?.code ?? 'E_REJECTED', message: f[0]?.message ?? '未通过校验' })
+        sectionOk = false
+      }
+      kept.push(...checked.accepted)
     }
-    kept.push(...checked.accepted)
+    if (sectionOk) {
+      // 临时失败尝试不阻塞完成；只有最终没过的段才进 failed_sections。
+      failures.length = failStart
+    }
   }
 
   return finishIngest({
@@ -599,6 +784,10 @@ export async function ingestSpan({
     now,
     sections,
     failures,
+    totalSections,
+    sourceResource: src.resource,
+    priorProcessed: [...prior.processed],
+    priorFailed: [...prior.failed],
     runPrefix: 'ingest-span',
     stateKey,
   })

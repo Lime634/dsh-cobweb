@@ -7,9 +7,11 @@
 > **当前实现以 [`DETAIL.md`](./DETAIL.md) 与 `docs/plans/` 为准；本文正文保留 v0.2 提案原貌（历史），不随实现逐条改写。**
 > 落地状态、与提案的差异、未做项见下方「落地状态（0.3.0）」；正文中与实现冲突处（如“5 个模型工具”）已就地标为历史/已改。
 
+> **2026-12-23 当前状态注记（别把本文/0.3.0 快照当现状）**：Decision 由 agent 自己拥有、可修订/删除/改类型——本文与 0.3.0 快照里的不可变/复盘设计均已撤销；没有项目复盘命令；项目记忆只记 agent 自己的判断与产物，用户消息只作任务上下文、不是项目来源；项目自身 `cobweb/` 当前为 29 概念 / 6 决策 / 6 约束（`checkWeb(project)` 0 WARN）。当前实现、命令、字段与计数以 `DETAIL.md` 与 `CHANGELOG.md` `[Unreleased]` 为准。
+
 这份文档回答两件事：在 agent 协作中，理论、案例、工具、项目架构怎么协同；面板至少要让人看懂什么。
 
-## 落地状态（0.3.0，2026-12-19）
+## 落地状态（0.3.0，2026-12-19；历史快照）
 
 **已落地（有代码/测试；细节见 `DETAIL.md`）**：
 
@@ -33,7 +35,7 @@
 | `basis` 写进 `cobweb/basis.json` 和根索引 | **只写 `cobweb/basis.json`**（非概念；不写根 `index.md`，避免双写漂移）；自动并入只增/补空/不删/不自动改旧 pin；漂移只 WARN |
 | 派生索引（`<库>/.state/graph/` 或 SQLite/FTS5） | **不建持久索引**：图/检索按请求从文件派生，digest/加载用进程内 memo；词面检索复用 `src/search.js` |
 | 边/图含 `same_question`/`derived_from`、层聚合、路径、时间线回放 | `same_question` 不存储，只在打开引用/导航边时计算；`derived_from` 不画；关系页是当前根的 ego 派生视图（80 节点/160 边截断），**无全局力导向**；支持路径、边开关、锚点/案例展开、overlay 加删边；`role`/`question_key` 服务端支持、**关系页 UI 未放控件**（检索页有） |
-| 多 agent 写入协议（角色权限表 + 锁 + 乐观冲突 + append-only） | 不设角色权限表；改为工具边界 + 项目/状态锁 + `if_match`/`E_CONFLICT` + 事务/回滚 + Decision append-only（`superseded_by`）；`E_LOCKED` 重试 |
+| 多 agent 写入协议（角色权限表 + 锁 + 乐观冲突 + append-only） | 不设角色权限表；改为工具边界 + 项目/状态锁 + `if_match`/`E_CONFLICT` + 事务/回滚 + 字段级日志；`E_LOCKED` 重试。**2026-12-23 起 Decision 改为可由 agent 修订/删除/改类型**（原 append-only 设计已撤） |
 | 面板五页、项目默认、三色、原生 React、中英、令牌、移除 iframe | 已落地；库管理折进理论页；`/okf/dash` 路由保留一版（deprecated）；走查未做 |
 | 先证明网络有用再决定面板做哪些视图（§8.4）；没过线就砍“影响/更好”展示 | I3 面板先于网络组评测落地；基线答题已跑、**网络组未跑**、H1–H4 未判定；未按止损线砍项，也未宣称有效；关系页按 M2 基础实现 |
 | 案例冻结走显式命令 `/cobweb case freeze`/`add` | 已实现（`src/cobweb/freeze.js`）：`freeze` 复制/改写快照到 `<lib>/cases/<id>/`；`add` 只登记 `cases.json`；`new`（从零起草）未做，草稿由作者写；`--linked` 限制见 DETAIL |

@@ -827,8 +827,8 @@ export function checkBasis(root, ctx = {}) {
     }
   }
 
-  // 3) 案例 pin 漂移（库在时才算；缺库只 WARN 由引用解析负责）
-  if (libAbs && fs.existsSync(path.join(libAbs, 'packs'))) {
+  // 3) 案例 pin 漂移（库在时才算；缺库只 WARN 由引用解析负责）。纯案例库没有 packs/，只要 cases/ 在也算。
+  if (libAbs && (fs.existsSync(path.join(libAbs, 'packs')) || fs.existsSync(path.join(libAbs, 'cases')))) {
     let discovered = []
     try {
       discovered = discoverCases({ libraryDir: libAbs, registry: ctx.registry, annotations: ctx.annotations, scanMisplaced: false }).cases

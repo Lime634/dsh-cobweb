@@ -31,6 +31,7 @@ import {
   isLegacyRef,
   isCobwebRel,
   isTheoryRel,
+  isUrlRef,
   legacyHex,
 } from '../src/cobweb/ids.js'
 
@@ -183,6 +184,52 @@ test('parseAnchorRef / parseRef：锚点 1-based、#dN 只挂 case、#aN 不挂 
   for (const bad of ['artifact:panel:x', 'decision:d1', 'agent-workflow@commit/x.md', 'just-a-name', 'a/b/c', '/abs/x.md', 'agent-workflow/procedures/x.txt', 'agent-workflow/../x.md']) {
     const r = parseRef(bad)
     assert.equal(r.ok, false, `应拒绝：${bad}`)
+    assert.equal(r.code, 'E_NODE_ID')
+  }
+})
+
+test('isUrlRef：只接受 http/https/doi/arxiv/urn，拒绝 file/ftp/dsh 等；parseRef 保持 URL 行为', () => {
+  for (const ok of [
+    'https://example.com/x',
+    'http://example.com/x',
+    'HTTPS://Example.com/x',
+    'https://example.com/a#frag',
+    'doi:10.1234/foo',
+    'arxiv:2401.18059',
+    'urn:isbn:0451450523',
+  ]) {
+    assert.equal(isUrlRef(ok), true, `应接受公开 URL：${ok}`)
+  }
+  for (const bad of [
+    'file:///etc/passwd',
+    'ftp://example.com/x',
+    'dsh://session/abc',
+    'javascript:alert(1)',
+    'data:text/plain,hi',
+    'mailto:a@b.c',
+    'https://example.com/a b',
+    'doi:',
+    'arxiv:',
+    'urn:',
+    '',
+    '   ',
+    'example.com/x',
+    'demo/procedures/foo.md',
+    null,
+    42,
+  ]) {
+    assert.equal(isUrlRef(bad), false, `应拒绝：${String(bad)}`)
+  }
+
+  // parseRef：白名单 URL 仍按 URL 处理（#fragment 不拆成节点锚点）；其它 scheme → E_NODE_ID。
+  const u = parseRef('https://example.com/a#frag')
+  assert.equal(u.type, 'url')
+  assert.equal(u.url, 'https://example.com/a#frag')
+  assert.equal(parseRef('urn:isbn:0451450523').type, 'url')
+  assert.equal(parseRef('HTTP://example.com/x').type, 'url')
+  for (const bad of ['file:///etc/passwd', 'ftp://example.com/x', 'dsh://session/abc', 'javascript:alert(1)', 'mailto:a@b.c']) {
+    const r = parseRef(bad)
+    assert.equal(r.ok, false, `parseRef 应拒绝非白名单 scheme：${bad}`)
     assert.equal(r.code, 'E_NODE_ID')
   }
 })

@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { apply, inject, readConfig } from '../index.js'
-import { setupEnv, cleanupEnv } from './cobweb-env.mjs'
+import { setupEnv, cleanupEnv, useTempState } from './cobweb-env.mjs'
 
 // 这一层不测蒸馏质量，只测"接线接上了没有"：注册一次、子命令分发、错误不外抛。
 function fakeCtx({ text = '{"claims":[]}', withTools = false } = {}) {
@@ -44,7 +44,7 @@ test('声明依赖的命令与模型服务', () => {
   assert.deepEqual(inject, ['commands', 'llm', 'systemPrompt', 'tools'])
 })
 
-test('注册 6 个工具：4 个 cobweb_* + 一版别名 scribe_ask/scribe_show；旧 scribe_* 工具退役', () => {
+test('注册 12 个工具：4 个 cobweb_* + 2 个别名 + 首期 6 个 memory_*；旧 scribe_* 工具退役', () => {
   const { ctx, tools } = fakeCtx({ withTools: true })
   apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
   assert.deepEqual(tools.map((t) => t.name).sort(), [
@@ -52,6 +52,12 @@ test('注册 6 个工具：4 个 cobweb_* + 一版别名 scribe_ask/scribe_show�
     'cobweb_find',
     'cobweb_show',
     'cobweb_write',
+    'memory_forget',
+    'memory_read',
+    'memory_review',
+    'memory_search',
+    'memory_status',
+    'memory_write',
     'scribe_ask',
     'scribe_show',
   ])
@@ -60,24 +66,31 @@ test('注册 6 个工具：4 个 cobweb_* + 一版别名 scribe_ask/scribe_show�
     assert.equal(t.parameters.additionalProperties, false)
     assert.equal(typeof t.execute, 'function')
     assert.equal(typeof t.output.render, 'function')
-    // 外层统一追加可选 library 参数（多库切换）
-    assert.equal(t.parameters.properties.library?.type, 'string')
+    // 只有 cobweb/scribe 工具追加 library 参数（多库切换）；memory_* 是状态目录里的通用记忆，不按库切。
+    if (t.name.startsWith('cobweb_') || t.name.startsWith('scribe_')) {
+      assert.equal(t.parameters.properties.library?.type, 'string')
+    } else {
+      assert.equal(t.parameters.properties.library, undefined)
+    }
   }
+  // memory_admin / memory_causal 首期未实现：不注册假工具。
+  assert.equal(tools.some((t) => t.name === 'memory_admin' || t.name === 'memory_causal'), false)
   // 旧工具（list/lint/case/build/fill 与验收 6 个）不再注册。
   for (const retired of ['scribe_list', 'scribe_lint', 'scribe_case', 'scribe_build', 'scribe_fill', 'scribe_verify', 'scribe_check', 'scribe_confirm', 'scribe_plan', 'scribe_project', 'scribe_report']) {
     assert.equal(tools.some((t) => t.name === retired), false, `${retired} 不应再注册`)
   }
 })
 
-test('注册三个命令：cobweb 主名 + scribe 旧名别名 + blueprint', () => {
+test('注册四个命令：cobweb 主名 + scribe 旧名别名 + memory + blueprint', () => {
   const { ctx, registered } = fakeCtx()
   apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
   assert.deepEqual(
     registered.map((r) => r.name),
-    ['cobweb', 'scribe', 'blueprint'],
+    ['cobweb', 'scribe', 'memory', 'blueprint'],
   )
   const h = (n) => registered.find((r) => r.name === n)?.handler
   assert.equal(h('cobweb'), h('scribe'))
+  assert.equal(typeof h('memory'), 'function')
 })
 
 test('blueprint 命令：只留 lint（只读）；build/fill/case 报错并指向 /cobweb case', async () => {
@@ -183,6 +196,7 @@ const flush = async (n = 20) => {
 }
 
 test('自动触发默认关闭：不订阅会话事件（agent/created 只留给子 agent 提示）', () => {
+  useTempState() // 不读真实运行时 settings（用户可能已切到 balanced；那会挂 CAP-02 监听）
   const { ctx, count } = ctxWithAgents()
   apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
   // turn/end 只在 session/event 里出现：这一条为零，才说明自动触发真的没挂上
@@ -192,12 +206,14 @@ test('自动触发默认关闭：不订阅会话事件（agent/created 只留给
 })
 
 test('关掉子 agent 提示后，agent/created 也不再订阅', () => {
+  useTempState()
   const { ctx, count } = ctxWithAgents()
   apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')), subagentHints: false })
   assert.equal(count('agent/created'), 0)
 })
 
 test('自动蒸馏已移除：即使配置 auto: true 也不订阅 session/event', () => {
+  useTempState()
   const { ctx, count, emit } = ctxWithAgents()
   apply(ctx, { auto: true, bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
   assert.equal(count('agent/created'), 1, '只剩子 agent 定向提示那个监听')
@@ -206,6 +222,7 @@ test('自动蒸馏已移除：即使配置 auto: true 也不订阅 session/event
 })
 
 test('关掉自动触发就不订阅 session/event', () => {
+  useTempState()
   const { ctx, count } = ctxWithAgents()
   apply(ctx, { auto: false, bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
   assert.equal(count('session/event'), 0)
@@ -272,8 +289,9 @@ test('scribe 命令 hint 提示 4 工具与 project/case/link/note/pin；旧退�
   apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')) })
   const scribe = registered.find((r) => r.name === 'scribe')
   const hint = String(scribe.input?.hint ?? '')
-  assert.match(hint, /project init\|status\|list\|use/)
-  assert.match(hint, /case list\|check/)
+  assert.match(hint, /project init\|status\|list\|use \|/)
+  assert.equal(hint.includes('review'), false, 'hint 不该再列出已移除的 project review 子命令')
+  assert.match(hint, /case list\|check\|freeze\|add\|verify/)
   assert.match(hint, /link <from> <to>/)
   assert.match(hint, /note <ref>/)
   assert.match(hint, /pin\|unpin/)
@@ -366,6 +384,62 @@ test('cobweb 工具：用 exec.agent 的 cwd 写/查/开项目知识网（4 工�
     const map = mapSection.text({ agent: { session: { header: { cwd: env.root } } } })
     assert.match(map, /演示项目/)
     assert.doesNotMatch(map, /启动入口。/)
+  } finally {
+    cleanupEnv(env)
+  }
+})
+
+test('每轮项目地图把最后一条当前用户消息当 query 传给 buildRecallText；无消息/子 agent 不传', async () => {
+  const env = setupEnv()
+  try {
+    const { ctx, tools, sections } = fakeCtx({ withTools: true })
+    apply(ctx, { bundleDir: fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-glue-')), libraryDir: env.lib, cobwebTokens: 600 })
+    const byName = new Map(tools.map((t) => [t.name, t]))
+    const exec = { agent: { session: { id: 'glue-q', header: { cwd: env.root } } } }
+    const w1 = await byName.get('cobweb_write').execute(
+      { path: 'procedures/cache.md', type: 'Procedure', title: '缓存一致性方案', description: '缓存怎么保持一致。', body: '缓存失效后再读。' },
+      exec,
+    )
+    assert.equal(w1.ok, true, JSON.stringify(w1.issues ?? []))
+    const w2 = await byName.get('cobweb_write').execute(
+      { path: 'procedures/rollback.md', type: 'Procedure', title: '发布回滚流程', description: '发布失败时怎么回滚。', body: '回滚前先冻结发布。' },
+      exec,
+    )
+    assert.equal(w2.ok, true, JSON.stringify(w2.issues ?? []))
+
+    const mapSection = sections.find((s) => s.name === 'cobweb:map')
+    assert.ok(mapSection, '应注册 cobweb:map 提示词段')
+    const sessionOf = (events, { depth = 0 } = {}) => ({
+      header: { cwd: env.root, delegationDepth: depth },
+      snapshotEvents: () => events,
+    })
+    const userEvent = (seq, text) => ({ type: 'user/message', seq, data: { content: [{ type: 'text', text }] } })
+
+    // 最后一条用户消息命中“发布回滚流程”；更早一条命中“缓存一致性方案”，不应抢走 query
+    const withQuery = mapSection.text({
+      agent: { session: sessionOf([userEvent(1, '缓存一致性怎么处理？'), userEvent(2, '发布回滚先做什么')]) },
+    })
+    assert.match(withQuery, /相关（当前消息词面命中，先看这些）：/)
+    assert.match(withQuery, /- 发布回滚流程\[Procedure\]（标题命中）/)
+    assert.doesNotMatch(withQuery, /- 缓存一致性方案\[Procedure\]（标题命中）/, '应使用最后一条用户消息，而不是更早的')
+
+    // 没有用户消息 → 不出现相关片（与旧行为一致）
+    const noMsg = mapSection.text({ agent: { session: sessionOf([]) } })
+    assert.match(noMsg, /发布回滚流程/)
+    assert.doesNotMatch(noMsg, /相关（当前消息词面命中/)
+
+    // 子 agent：会话里即使有 user 消息也不传 query
+    const sub = mapSection.text({ agent: { session: sessionOf([userEvent(1, '发布回滚先做什么')], { depth: 1 }) } })
+    assert.doesNotMatch(sub, /相关（当前消息词面命中/)
+
+    // 系统注入的 user 角色（source.kind 非 user）不算“当前用户消息”
+    const systemUser = {
+      type: 'user/message',
+      seq: 3,
+      data: { source: { kind: 'time-context' }, content: [{ type: 'text', text: '发布回滚先做什么' }] },
+    }
+    const sysOnly = mapSection.text({ agent: { session: sessionOf([systemUser]) } })
+    assert.doesNotMatch(sysOnly, /相关（当前消息词面命中/)
   } finally {
     cleanupEnv(env)
   }

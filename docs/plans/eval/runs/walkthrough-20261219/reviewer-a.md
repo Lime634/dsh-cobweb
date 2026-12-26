@@ -91,9 +91,9 @@
 - **操作路径 C（检索）**：检索 `侧栏 先定视图 卡片` → `结果 27：项目 8 · 案例 9 · 理论 10`；首组 `panel.audit_validity（4）推断问题键`，第一条正是 `侧栏先定视图（概览 / 项目 / 检索 / 源），再谈卡片样式；一个视图只回答一个任务。`（`case:c-bafa2871e6#a2`，`匹配 锚点`）；新案例 `c-96d41f5cc9`（匹配正文）落在 `未归问题键` 组；**没有 `panel.view_structure` 组**。
   - 核对 API：`/okf/net/search` 的 groups 为 `panel.audit_validity`(4: `c-bafa2871e6#a2`, `c-bafa2871e6`, `#a3`, `#a1`)、`dashboard.genre`(2)、`platform.deployment_unit`(2)、`recall.tool_set`(1)、`null`(11)，无 `panel.view_structure`。原因：sidecar 的锚点 a1/a2/a3 没有 question_key 归属，检索命中锚点时回落到案例级首个推断键 `panel.audit_validity`；而 `panel.view_structure` 的逐字证据在 `annotations.json` 的 `question_keys[].evidence`（L33 等），不参与该锚点分组。
 - **核对文件**：
-  - `~/okf-lib/cases/annotations.json`：`ui-design/cases/案例-侧栏仪表盘首轮审计全绿.md` 有 3 个 `inferred` question_keys（`panel.audit_validity` / `panel.view_structure` / `panel.current_state`）、anchors a1=L32、a2=L33、a3=L34、**无 `decisions`**；新案例 `c-96d41f5cc9` **不在 annotations 中**。
+  - `/home/lime/okf-lib/cases/annotations.json`：`ui-design/cases/案例-侧栏仪表盘首轮审计全绿.md` 有 3 个 `inferred` question_keys（`panel.audit_validity` / `panel.view_structure` / `panel.current_state`）、anchors a1=L32、a2=L33、a3=L34、**无 `decisions`**；新案例 `c-96d41f5cc9` **不在 annotations 中**。
   - `packs/ui-design/cases/案例-侧栏仪表盘首轮审计全绿.md`：L32-L34 是“可迁移的做法”三条；L33 即 `侧栏先定视图…`；L26-L28 是失分点。与界面引用一致。
-  - `~/okf-lib/cases/c-96d41f5cc9/case.md`：`decisions: []` L16；正文含 `## 可迁移的做法` 与 L33 同句；无 verified；`status: draft` L5。
+  - `/home/lime/okf-lib/cases/c-96d41f5cc9/case.md`：`decisions: []` L16；正文含 `## 可迁移的做法` 与 L33 同句；无 verified；`status: draft` L5。
 - **是否把不同问题（如迁移）当同问题**：没有。迁移类 `migration.*` 只出现在 `相邻问题/同族`（同族 `legacy-modernization` 的 case id，纯文本）或其它案例页，未与 `panel.view_structure` 并排；`相邻问题/同族` 的说明 `只展示条件，不并排比较` 正确。
 - **“没有同问题先例”是否明说**：**新案例明说**（且列出相邻问题）；**旧案例没有明说**，反而把自身列在“同问题其他做法 1 条”。两者合起来看，严格意义（另一个案例/项目）确实没有同 key 先例；但界面没有解释“旧案例推断键 / 新案例无声明键”的差别，也没有可点的相邻引用。**这是 W4 的主要困惑，也是 W6 同名问题的同一根因。**
 - **是否靠猜**：不靠猜；代价/条件需要读 `失败/代价` 与证据引文，且“条件”只在引文里，`when_better` 未记录。
@@ -129,7 +129,7 @@
   - **Maria**：`未核实`、`版本 casefile:51a8f78b…`、`legacy`、`来源：https://arxiv.org/abs/2602.00751 · paper · public`、`144 次显式复核，81% 批准、19% 修正、0% 拒绝`。
     - 核对：两文件 L5 `status: stable`、L6 `generated 2026-12-10T13:10:00`、L7 `verified human:owner 2026-12-10T12:56:2x`（**早于 generated**）→ `tierOf=unverified`；API `trust={tier:'unverified', stale:true, by:'human:owner', at:…}`，`warnings` 含 `W_CASE_VERIFY_STALE`。**面板显示 `未核实` 准确**，但界面不显示“有 human 确认但早于生成时间”的原因；`TrustTag` 只有 `title="信任"`（`client.js:1392`），`trust.stale`/case `warnings` 未渲染。对“是否会被误读为人确认”：不会从标签误读为“人确认”，但**可能被误读为“从来没确认过”**；只有 `cobweb_check` 的 WARN 说明原因。
   - **新式同名案例**：`未核实`、`版本 snapshot:9a7defa4…`、`snapshot`、`来源：dsh-scribe 首轮 UI 重制的实装与复看 · internal · attested`；`快照元数据` 展开：`快照 {"kind":"folder","source":"local:ui-design/panel-remake-first-round","frozen_at":"2026-12-19T13:53:21.000Z","verifiability":"copied","fingerprint":"sha256:6d1f0fc9a7defa427ba384fbf5d3d4e247f93761ba42ecdda180ca0d148a54c2"}`、`版本 snapshot:sha256:6d1f0fc9…`、`ref case:c-96d41f5cc9`、`counts decisions 0 · anchors 3 · failures 3 · checks 3`；失败/代价：`cost：侧栏与仪表盘要再重制一轮`、`用户要滚很久才能到达检索与源管理`、`观感风险留给用户自己发现`；`检查`：`44/80 节点 0 失败`、`四状态 4/4`、`23/30 修复`。
-    - 核对 `~/okf-lib/cases/c-96d41f5cc9/case.md`：L5 `status: draft`、L6 `generated dsh-cobweb/0.3.0`、L10 `snapshot`（fingerprint 同）、L16 `decisions: []`、无 `verified` → `unverified`；`snapshot` 字段与 UI 一致。旧案例 L5 `status: stable`、L7 `verified [ai:verifier, human:lime]` → `human-reviewed`，与 UI `人确认` 一致。
+    - 核对 `/home/lime/okf-lib/cases/c-96d41f5cc9/case.md`：L5 `status: draft`、L6 `generated dsh-cobweb/0.3.0`、L10 `snapshot`（fingerprint 同）、L16 `decisions: []`、无 `verified` → `unverified`；`snapshot` 字段与 UI 一致。旧案例 L5 `status: stable`、L7 `verified [ai:verifier, human:lime]` → `human-reviewed`，与 UI `人确认` 一致。
   - **同名两条**：`案例：侧栏与仪表盘首轮重制，审计全绿但人评"差强人意"` 两条标题逐字相同：新 `未核实 / 问题键 0 / 无结构化决定`，旧 `人确认 / 问题键 3 / 无结构化决定`；列表里只靠 `未核实/人确认` 与 `问题键 0/3` 区分。旧案例来源仍写 `dsh-scribe 首轮 UI 重制…`（历史数据），新案例 `snapshot` 才是冻结副本；界面未说明“新是旧案例的冻结试点”，只在新案例正文（**面板不显示正文全文**；正文中的 `完整案例记录见 case:c-bafa2871e6` 也不可见）。用户若先点未核实的新案例，会看到“没有同问题先例”，需要自己回到列表找同名 `人确认` 那条。
 - **未核实是否被误读为人确认**：不会靠标签误读；但同名 + 新案例在前 + 无法从相邻引用跳到旧案例，容易**点错/漏掉旧案例**。
 - **“未回看/未记录”是否明说**：是。`同 key 且有 outcome 才并排…`、`未回看`、`无结构化决定`、`本案例没有结构化决定；不自动摘要。`、`作者明示影响 未记录`、`显示推断/个人对齐（0）`、`cited_by 只查本机注册项目；同问题跨项目上限 12/键；未发现≠没有`。
@@ -166,9 +166,9 @@
 - **操作路径**：项目页 → 右上 `让 agent 评估并更新`（紧邻 `0 错 · 0 警`）→ 点击；出现绿色提示条 + `清空`；截图 `/tmp/gui-review-a-18-w8-prompt.png`。
 - **界面原文**：`复制失败，请手动选择文本复制` + `清空`。**页面没有任何提示词文本**（唯一 `<textarea>` 是关系页隐藏的 overlay 表单，`value=""`）；`AgentAsk`（`client.js:1912-1934`）只做 `copyText(prompt)` + `onNotice(ok ? project.askCopied : nav.copyFailed)`；`copyText` 失败时没有“显示文本供手动复制”的分支；`project.askCopied = 已复制提示词：粘贴到输入框发送（不自动发送、不调用模型）`（`client.js:134`）。
 - **环境核对**：无头 Chromium 里 `navigator.clipboard.writeText` 报 `Write permission denied`（即使 `Page.bringToFront` + `Browser.grantPermissions`），`readText` 报 `Read permission denied`；所以不是“我读不到剪贴板”而是写也被拒。真实浏览器在 `http://127.0.0.1`（安全上下文）下大概率可写，但**本次未验证**；**“复制失败时没有可选文本”是确定性缺口**——提示语要求手动选择，却没有任何可选择的文本出现。
-- **提示词内容（还原）**：`client.js:135` 的 `project.askPrompt`；运行时插值 `pid=p-cc98da23-9e94-4350-be5f-aa9b0740eea3`、`root=<plugin>`、`keys` 为 5 条决策的 question_key（顺序：`recall.map_and_tools, process.no_acceptance, format.okf_extension, memory.memory_unit, recall.tool_set`；来自项目 API 的 decisions 顺序）。全文：
+- **提示词内容（还原）**：`client.js:135` 的 `project.askPrompt`；运行时插值 `pid=p-cc98da23-9e94-4350-be5f-aa9b0740eea3`、`root=/home/lime/文档/deepseek-harness/default-workspace/dsh-cobweb/plugin`、`keys` 为 5 条决策的 question_key（顺序：`recall.map_and_tools, process.no_acceptance, format.okf_extension, memory.memory_unit, recall.tool_set`；来自项目 API 的 decisions 顺序）。全文：
   ```
-  请评估并更新项目知识网（project_id: p-cc98da23-9e94-4350-be5f-aa9b0740eea3，根：<plugin>）：
+  请评估并更新项目知识网（project_id: p-cc98da23-9e94-4350-be5f-aa9b0740eea3，根：/home/lime/文档/deepseek-harness/default-workspace/dsh-cobweb/plugin）：
   1) 先跑 cobweb_check 看缺什么（缺少 influences/alternatives/outcome/anchors/decided_at 的决策）。
   2) 用 cobweb_find 查同问题（question_key：recall.map_and_tools, process.no_acceptance, format.okf_extension, memory.memory_unit, recall.tool_set）的案例/理论；只在有据时补 influences/alternatives/outcome/anchors。
   3) refs 不升级为 influences；不编造结果/时间；不写 decisive 除非有反事实+证据。
@@ -242,19 +242,19 @@
 
 ## 5. 证据索引
 
-### 文件/行（工作区相对路径 `dsh-cobweb/plugin/…`，库为 `~/okf-lib/…`）
+### 文件/行（工作区相对路径 `dsh-cobweb/plugin/…`，库为 `/home/lime/okf-lib/…`）
 - `cobweb/decisions/cobweb-recall-and-tools.md`：L3 标题“+ 3 个工具”；L9 refs；L10 question_key；L11 options；L12 choice；L13 why；L14 influences（constraint/framing + evidence）；L15 anchors；L18 正文“配 3 个工具”；L24 “论文先验，不是本项目实测”。
 - `cobweb/decisions/2026-12-19-tool-set.md`：L3 标题“从 3 个变成 4 个”；L9-L10 options/choice；L11 why；L13 无影响/无理论依据；L14 `decided_at`；L17-L18 旧记录是历史；L22 `cobweb_link` 不做。
 - `cobweb/constraints/provenance-and-trust.md`：L13-L19 有源/机器只写 draft/不自证/保留历史/先读回/先验只是档案；L21 `tierOf` + 旧 12 案例 10 human/2 unverified + 新试点 unverified + activity 只记查阅；L23 工具只校形状。
 - `src/cobweb/anchors.js:268-289`（代码文本片段只记 line、不设 rangeText）；`src/net/model.js:1584-1628`（`sliceOf` 回退整文件、from/to 用命中行；`maxChars=2000`）。
 - `client.js`：`1000-1006` shortSha（`slice(23,31)`）；`135` askPrompt；`134/66` 复制成功/失败文案；`1463` 片段标签 + `common.more`；`1912-1934` AgentAsk（只复制不展示）；`2797-2828` 同问题/相邻渲染（相邻 refs 为纯文本）；`2995` `case.detail.noCites`（字典无该键，仅 `theory.detail.noCites` L346/812）；`385/4081` `search.lexicalNote`（当前源码有，live 未见）；`1392` TrustTag 仅 `title="信任"`；`1917` prompt 插值。
 - `src/cobweb/recall.js:52` `export function buildRecallText`；`index.js:1988` `name: 'cobweb:map'`。
-- `~/okf-lib/cases/annotations.json`：`ui-design/cases/案例-侧栏仪表盘首轮审计全绿.md`（3 个 inferred keys；a1 L32 / a2 L33 / a3 L34；无 decisions）；`c-96d41f5cc9` 不在其中。
-- `~/okf-lib/packs/ui-design/cases/案例-侧栏仪表盘首轮审计全绿.md`：L5 `status: stable`、L7 `verified [ai:verifier, human:lime]`、L26-L28 失分点、L32-L34 可迁移做法。
-- `~/okf-lib/cases/c-96d41f5cc9/case.md`：L5 `status: draft`、L6 `generated`、L10 `snapshot`（fingerprint `6d1f0fc9…`）、L16 `decisions: []`、L24 快照说明/无确认记录；`~/okf-lib/cases/c-96d41f5cc9/index.md`。
-- `~/okf-lib/packs/agent-workflow/cases/案例-GitHub-Copilot-Runtime-Rust-重写.md`：L4 描述数字；L5-L7 status/generated/verified；L11-L15 scale/envelope/failures/checks；L26-L29 数字。
+- `/home/lime/okf-lib/cases/annotations.json`：`ui-design/cases/案例-侧栏仪表盘首轮审计全绿.md`（3 个 inferred keys；a1 L32 / a2 L33 / a3 L34；无 decisions）；`c-96d41f5cc9` 不在其中。
+- `/home/lime/okf-lib/packs/ui-design/cases/案例-侧栏仪表盘首轮审计全绿.md`：L5 `status: stable`、L7 `verified [ai:verifier, human:lime]`、L26-L28 失分点、L32-L34 可迁移做法。
+- `/home/lime/okf-lib/cases/c-96d41f5cc9/case.md`：L5 `status: draft`、L6 `generated`、L10 `snapshot`（fingerprint `6d1f0fc9…`）、L16 `decisions: []`、L24 快照说明/无确认记录；`/home/lime/okf-lib/cases/c-96d41f5cc9/index.md`。
+- `/home/lime/okf-lib/packs/agent-workflow/cases/案例-GitHub-Copilot-Runtime-Rust-重写.md`：L4 描述数字；L5-L7 status/generated/verified；L11-L15 scale/envelope/failures/checks；L26-L29 数字。
 - `…/案例-VB6-ERP-迁移.md` / `…/案例-Maria-临床工作流-Agent-平台.md`：L5 `stable`、L6 `generated 13:10`、L7 `verified human:owner 12:56` → `unverified`（`W_CASE_VERIFY_STALE`）。
-- `~/okf-lib/packs/agent-workflow/constraints/手工提示记忆机制不可靠.md`：`draft`、无 verified、arXiv `2606.10507`；`constraints/index.md:136` 标未核实。
+- `/home/lime/okf-lib/packs/agent-workflow/constraints/手工提示记忆机制不可靠.md`：`draft`、无 verified、arXiv `2606.10507`；`constraints/index.md:136` 标未核实。
 - 运行数据：`~/.local/state/dsh-cobweb/{projects.json,bindings.json,activity.jsonl}`；`activity.jsonl` 走查期间 104→128 行（我的检索/打开）；`overlay/` 不存在。
 - 独立探针/记录：`docs/plans/eval/runs/network-20261219/mutations.md` §A/B/C（T11/T12）；`docs/plans/eval/runs/judge-20261219/report.md`（T11/T12 判读、H3）；`docs/plans/eval/runs/walkthrough-20261219/lead-walkthrough.md`（lead 脚本走查；我在 W1–W6 现场记录后读过）。
 

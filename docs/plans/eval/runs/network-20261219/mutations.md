@@ -1,7 +1,7 @@
 # 网络组变更记录（T11/T12；写入仅落在副本与 /tmp/network-run）
 
 - 日期：2026-12-19 22:31–22:41 +08（UTC 14:31–14:41）。
-- 允许写范围：`/tmp/network-run/`、副本 `/tmp/network-dsh-cobweb-20261219/`（以及沙箱 `/tmp/network-run/*-scratch`）。**未写**实时仓库 `<plugin>`、`~/okf-lib`；未手改状态目录。
+- 允许写范围：`/tmp/network-run/`、副本 `/tmp/network-dsh-cobweb-20261219/`（以及沙箱 `/tmp/network-run/*-scratch`）。**未写**实时仓库 `/home/lime/文档/deepseek-harness/default-workspace/dsh-cobweb/plugin`、`/home/lime/okf-lib`；未手改状态目录。
 - 备份：`/tmp/network-run/backup-cobweb-before-t11/`（T11 探针前完整 `cobweb/`）；`/tmp/network-run/hashes-before-t11.txt`（T11 前 9 个 cobweb 文件 + `index.js`、`cordis.patch.yml`、`src/cobweb/recall.js` 的 sha256）。
 
 ## A. T11 代码/配置/文档（直接 edit，非 cobweb_write）
@@ -58,6 +58,6 @@
 
 ## F. 未改/越界核对
 
-- 实时仓库：`plugin/index.js` 仍 `cobwebTokens: 200`；`plugin/cobweb/decisions/` 仍 6 文件（无 `2026-12-19-map-budget.md`、无 `full-injection`）；插件 `cobweb/` 未被本次写入。`~/okf-lib` 未写（`packs/`、`cases/`、`annotations` 未动）。未手改状态目录。
+- 实时仓库：`plugin/index.js` 仍 `cobwebTokens: 200`；`plugin/cobweb/decisions/` 仍 6 文件（无 `2026-12-19-map-budget.md`、无 `full-injection`）；插件 `cobweb/` 未被本次写入。`/home/lime/okf-lib` 未写（`packs/`、`cases/`、`annotations` 未动）。未手改状态目录。
 - 未读期望/基线/评测说明；未读 `/tmp/baseline-*`；未读实时仓库（只核对了 `ls`/`grep` 确认未变）。
 - 沙箱与备份均在 `/tmp/network-run/`；如不需要可整体删除，不影响副本与实时仓库。

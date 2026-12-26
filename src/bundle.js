@@ -30,11 +30,18 @@ function needsQuote(v) {
   if (v.includes('"') || v.includes('\\')) return true
   // §4.1：看起来像数字/布尔的必须加引号，否则 okf_version: 0.3 会被读成浮点数
   if (/^(?:[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|\.inf|\.nan|true|false|null|~)$/i.test(v)) return true
-  // 含冒号的值一律加引号，除非它是真正的 URL（human:owner 不加引号在 flow 里容易歧义）
-  if (v.includes(':')) return !/^[a-z][a-z0-9+.-]*:\/\//i.test(v)
-  if (/[#\[\]{},]/.test(v)) return true
+  // flow 上下文（[ ]、{ }、逗号）里的分隔符/注释/括号/花括号必须先于 URL 判断：
+  // URL 也不能绕过——`https://x/a,b` 在 `[ ... ]` 里会被逗号切项，
+  // `#` 会被当注释，`[`/`]`/`{`/`}`/`(`/`)` 会污染括号深度。
+  if (/[#\[\]{}(),]/.test(v)) return true
+  // 开始的 YAML 指示符在块/flow 里都有歧义。
   if (/^[-?:,\[\]{}#&*!|>'"%@`]/.test(v)) return true
+  // 前后空白读回会被 trim 掉；URL 里出现空白（哪怕在中间）也一律加引号。
   if (v.trim() !== v) return true
+  const isUrl = /^[a-z][a-z0-9+.-]*:\/\//i.test(v)
+  if (isUrl && /\s/.test(v)) return true
+  // 含冒号的值一律加引号，除非它是真正的 URL（human:owner 不加引号在 flow 里容易歧义）
+  if (v.includes(':')) return !isUrl
   return false
 }
 

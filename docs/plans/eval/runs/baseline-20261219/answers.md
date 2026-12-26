@@ -1,7 +1,7 @@
 # 基线答题：T01–T12（网络改造前副本，直接读文件）
 
 - **日期**：2026-12-19（Asia/Shanghai）
-- **环境**：网络改造前插件副本 `/tmp/baseline-dsh-cobweb-20261219`（`cobweb/` 25 条概念、4 条 Decision；旧 `client.js`、旧文档）；本地知识库 `~/okf-lib/packs/`（只读）；问题 `/tmp/eval-questions.md`。
+- **环境**：网络改造前插件副本 `/tmp/baseline-dsh-cobweb-20261219`（`cobweb/` 25 条概念、4 条 Decision；旧 `client.js`、旧文档）；本地知识库 `/home/lime/okf-lib/packs/`（只读）；问题 `/tmp/eval-questions.md`。
 - **方法**：直接读文件 + `grep`/`read`；用 `node` 只读运行副本里的 `buildRecallText` 与 `approxTokens` 做量级估算；没有使用 `cobweb_*` / `scribe_*` 工具，没有执行 `/cobweb`，没有联网，没有读当前插件版本、`docs/plans/`、任何评分或期望文件。
 - **写入边界**：只写了 `/tmp/baseline-run/` 下的文件；没有改副本、仓库或知识库。
 - **没有做/查不到的事**：未运行测试套件（只统计了文件与用例数）；项目知识网里没有 `influences` / `anchors` / `alternatives` / `outcome` / `role` 字段，没有 sidecar，没有 UI 审计产物（`audit/`、`a11y` 脚本、四状态探针）；这些按“当前数据没有/未记录”回答。

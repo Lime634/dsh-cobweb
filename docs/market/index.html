@@ -33,38 +33,40 @@
     <img src="icons/dsh-cobweb.svg" alt="">
     <div>
       <h1>dsh-cobweb</h1>
-      <p class="sub">DeepSeek Harness 的项目知识网 + 本地 OKF 知识库；把理论、案例、项目决定连成一张派生网络。</p>
+      <p class="sub">DeepSeek Harness 的项目知识网 + 本地 OKF 知识库 + 通用记忆首期；把理论、案例、项目决定连成一张派生网络。</p>
     </div>
   </header>
 
   <div class="links">
     <a href="https://github.com/Lime634/dsh-cobweb">GitHub</a>
-    <a href="https://www.npmjs.com/package/dsh-cobweb">npm</a>
-    <a href="https://github.com/Lime634/dsh-cobweb/releases/tag/v0.3.1">Release v0.3.1</a>
+    <a href="https://www.npmjs.com/package/dsh-cobweb">npm（当前 0.3.1）</a>
+    <a href="https://github.com/Lime634/dsh-cobweb/releases/tag/v0.4.0">Release v0.4.0</a>
     <a href="https://dsh.so/">DSH.SO 插件市场</a> <span class="note">（已提交，待审核）</span>
     <a href="index.json">插件索引 index.json</a>
   </div>
 
   <h2>安装</h2>
-  <p>在 DSH 里打开 <strong>插件 → 安装</strong>，填 npm 包名：</p>
-  <pre><code>dsh-cobweb@0.3.1</code></pre>
-  <p>或钉在提交 / 下载 Release 附件：</p>
-  <pre><code>github:Lime634/dsh-cobweb#v0.3.1
-file:/绝对路径/lime634-dsh-cobweb-0.3.1.tgz</code></pre>
-  <p>也可以在 <strong>插件 → 发现</strong> 添加本索引源，再在索引里安装：</p>
+  <p><strong>0.4.0 已发布到 GitHub 与个人索引；npm 目前 latest 仍是 0.3.1</strong>（本机发布 token 无权限，<code>npm publish</code> 返回 E404；维护者补发后即可用 <code>dsh-cobweb@0.4.0</code>）。</p>
+  <p>推荐：在 <strong>插件 → 发现</strong> 添加本索引源，再从索引安装 0.4.0（git 源，钉住 <code>v0.4.0</code> 提交）：</p>
   <pre><code>https://lime634.github.io/dsh-cobweb/market/index.json</code></pre>
+  <p>或直接钉 GitHub tag / 下载 Release 附件：</p>
+  <pre><code>github:Lime634/dsh-cobweb#v0.4.0
+file:/绝对路径/dsh-cobweb-0.4.0.tgz</code></pre>
+  <p>npm 当前可装 0.3.1；0.4.0 上传后改为 <code>dsh-cobweb@0.4.0</code>：</p>
+  <pre><code>dsh-cobweb@0.3.1</code></pre>
 
   <h2>它做什么</h2>
   <ul>
-    <li><strong>项目知识网</strong>：<code>&lt;项目根&gt;/cobweb/</code> 记录项目是什么、契约、做法、约束与决定；4 个 <code>cobweb_*</code> 工具读写。</li>
-    <li><strong>决策网络</strong>：理论（OKF 包 + digest）、只读案例（旧 12 + 新式 OKF 案例包 + 推断侧车）、项目 <code>basis</code>/Decision/锚点/<code>influences</code> 由同一个检索与五页面板连起来。</li>
-    <li><strong>原生五页面板</strong>：项目（橙/可写）、案例（绿/只读）、理论（蓝/只读）、检索、关系；右侧栏与全宽视图同一组件。</li>
+    <li><strong>项目知识网</strong>：<code>&lt;项目根&gt;/cobweb/</code> 记录项目是什么、契约、做法、约束与决定；4 个 <code>cobweb_*</code> 工具读写，<code>cobweb_check</code> 做结构/一致性体检。</li>
+    <li><strong>决策网络</strong>：理论（OKF 包 + digest）、只读案例（旧 12 + 新式 OKF 案例包 + 推断侧车）、项目 <code>basis</code>/Decision/锚点/<code>influences</code> 由同一个检索与面板连起来。</li>
+    <li><strong>两页面板</strong>：<strong>蛛网</strong>（按需 ego 图/搜索）与<strong>设置</strong>（记忆/知识库/项目）；条目详情走只读服务端 HTML <code>/okf/entry</code>。旧五页已按 P0 删除。</li>
+    <li><strong>通用记忆（0.4.0 首期）</strong>：<code>memory_search/read/write/forget/status/review</code> 6 工具 + <code>/memory</code> + 设置 → 记忆；默认 <code>manual</code>，5 预设，11 个可单独拨的 WIRED 控件；91 项台账（40 implemented / 34 partial / 17 design）留在 <code>/memory status --json</code>，成品面板不展示内部会计与首期提示。不是全量记忆系统：无自动捕获/注入（除非选预设）、无审批瀑布、无语义/图/因果/外部/同步/云/自更新，12 项本期不做。</li>
     <li><strong>案例冻结</strong>：<code>/cobweb case freeze|add</code>；<code>/cobweb</code> 为主命令，<code>/scribe</code> 保留一版别名。</li>
-    <li><strong>不设计验收</strong>：没有门、报告、签字、评分；工具只校形状不校真假，不自动排序“更好”。</li>
+    <li><strong>不设计验收</strong>：没有门、报告、签字、评分；工具只校形状不校真假，不自动排序“更好”。测试/检查全绿不是效果证明。</li>
   </ul>
 
   <h2>旧包</h2>
-  <p>旧 scoped 包 <code>@lime634/dsh-cobweb@0.3.0</code> 与旧名 <code>@lime634/dsh-scribe</code>（0.2.1 / 0.0.0-stage）均已弃用（npm 标记 deprecated），请迁移到裸名 <code>dsh-cobweb@0.3.1</code>。</p>
+  <p>旧 scoped 包 <code>@lime634/dsh-cobweb@0.3.0</code> 与旧名 <code>@lime634/dsh-scribe</code>（0.2.1 / 0.0.0-stage）均已弃用（npm 标记 deprecated），请迁移到裸名 <code>dsh-cobweb</code>（npm 当前 0.3.1；0.4.0 经 GitHub 与个人索引安装）。</p>
 
   <footer>
     <p>完整说明见 <a href="https://github.com/Lime634/dsh-cobweb#readme">README</a> 与 <a href="https://github.com/Lime634/dsh-cobweb/blob/main/CHANGELOG.md">CHANGELOG</a>。本页是静态索引说明；插件索引格式见 <a href="index.json">index.json</a>。</p>

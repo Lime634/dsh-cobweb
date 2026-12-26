@@ -36,7 +36,7 @@ export { DEFAULT_WEB_DIR, resolveWebDir, webPathOf, findProjectRoot, relativeWeb
 
 export { hasProjectMarker, buildBootstrapText, buildRecallText } from './recall.js'
 
-export { createCobwebTools, COBWEB_TOOL_NAMES, COBWEB_ALIAS_NAMES } from './tools.js'
+export { createCobwebTools, COBWEB_TOOL_NAMES, COBWEB_ALIAS_NAMES, COBWEB_FIND_KEYS } from './tools.js'
 
 // I1 数据/状态层（P1–P4 共用；P5 直接调用）
 export { parseRef, parseNodeId, parseAnchorRef, buildTheoryId, isQuestionKey, isCaseId, isProjectId } from './ids.js'

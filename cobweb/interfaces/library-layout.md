@@ -1,11 +1,11 @@
 ---
 type: Interface
 title: 本地知识库布局与信任层
-description: 库目录（packs/cases/annotations）、OKF 包含义、状态/信任/先验字段、lint 三档与导入闸门；13 案例与信任现状。
+description: 库目录（packs/cases/annotations）、OKF 包含义、状态/信任/先验字段、lint 三档与导入闸门；13 案例与信任现状 + 人工确认/纯案例库。
 status: draft
-generated: { by: dsh-cobweb/0.3.0, at: "2026-12-19T14:26:40.151Z" }
+generated: { by: dsh-cobweb/0.3.1, at: "2026-12-22T19:48:53.993Z" }
 tags: [ interface, library, okf ]
-paths: [ src/library.js, src/libraries.js, src/lint.js, src/bundle.js, src/portable.js, src/prior.js, src/blueprints.js, src/cobweb/cases.js, src/cobweb/state.js, evals/retrieval-cases.json ]
+paths: [ src/library.js, src/libraries.js, src/lint.js, src/bundle.js, src/portable.js, src/prior.js, src/blueprints.js, src/cobweb/cases.js, src/cobweb/state.js, evals/retrieval-cases.json, src/cobweb/case-verify.js, test/cases-ingest-hardening.test.js ]
 ---
 
 # 目录（位置即状态）
@@ -21,7 +21,7 @@ paths: [ src/library.js, src/libraries.js, src/lint.js, src/bundle.js, src/porta
 └── .state/                 manifest.json、trash/、locks/、influence.jsonl、budget.json
 ```
 
-- `cases/` 只读：`annotations.json` 只给旧式案例（`inferred:true`，不改旧文件/`tierOf`）；`<case_id>/` 是新式案例包（`case.md` 带 `snapshot` 与 `case_id`，`assets/src/**` 冻结快照）；`packs/*/cases/*.md` 旧 12 个不改。详见 `case-and-theory.md`。
+- `cases/` 只读（对 agent；人用 `/cobweb case freeze|add|verify` 写入/登记/确认）：`annotations.json` 只给旧式案例（`inferred:true`，不改旧文件/`tierOf`）；`<case_id>/` 是新式案例包（`case.md` 带 `snapshot` 与 `case_id`，`assets/src/**` 冻结快照）；`packs/*/cases/*.md` 旧 12 个不改。纯案例库（只有 `cases/`、没有 `packs/`）也能发现/冻结/确认。详见 `case-and-theory.md`。
 - 用户级状态（registry/bindings/overlay/activity）**不在库里**：`$DSH_COBWEB_STATE_DIR` → `$XDG_STATE_HOME/dsh-cobweb` → `~/.local/state/dsh-cobweb`（`src/cobweb/state.js`）；`projects.json`/`bindings.json`/`cases.json`/`overlay/`/`activity.jsonl` 可删可重建，不进项目/包/交付物。
 - 蓝图层与检索缓存另放 `packs/.scribe/<包>/slot-index.json`、`packs/.scribe/vectors/`、`packs/.scribe/models/`；这些都不随包交付。
 
@@ -35,7 +35,7 @@ paths: [ src/library.js, src/libraries.js, src/lint.js, src/bundle.js, src/porta
 
 # 信任层
 
-- `generated.by` 写生产工具/人（当前入库与项目写都写 `dsh-cobweb/<版本>`，现为 `0.3.0`）；`generated.at` 是 RFC3339。
+- `generated.by` 写生产工具/人（当前入库与项目写都写 `dsh-cobweb/<版本>`，现为 `0.3.1`；既有 0.3.0 概念不重写）；`generated.at` 是 RFC3339。案例人工确认 `/cobweb case verify` 追加 `verified: { by: "human:<id>", at }` 并 `draft→stable`，不刷新 `generated`。
 - `verified` 只记别人给的确认（人：`human:<id>`；对账：`ai:<id>` + 证据）；`generated.by === verified.by` 会被 lint 判自证。机器生成且无人确认时 `status` 只能是 `draft` / `deprecated`。
 - 展示/索引里的三档：`human-reviewed`（人确认）/ `machine-confirmed`（机器确认）/ `unverified`（未核实）；`stable` 没有 `human:` verified 撑着的概念不应由机器写成。**信任只由 `tierOf` 计算，不读索引文字**：旧 12 案例 10 human（GitHub、Java、ui-design 8 个）/ 2 unverified（VB6、Maria）；试点 `c-96d41f5cc9` 为 `draft` → unverified（合计 human 10 / unverified 3 / machine 0）。`agent-workflow` 索引写“未核实 4”已过期，报 `W_INDEX_TRUST_STALE`（5 处/3 文件）。
 - `prior`：`paper`/`likely` 表示模型先验（论文档案，参考价值），`unlikely` 表示现场/实测类，空为未知；`/cobweb ask` 与看板会标出。旧决定引用库条目时注明“论文先验（摘要级）”，不冒充本项目实测。

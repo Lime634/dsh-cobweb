@@ -782,7 +782,8 @@ export function loadProject(rootOrPid, opts = {}) {
   const packDigestOf = libAbs ? createPackDigestCache(libAbs) : () => null
   let disc = null
   let annRead = { ok: true, present: false, annotations: null, issues: [] }
-  if (libAbs && fs.existsSync(path.join(libAbs, 'packs'))) {
+  // 纯案例库没有 packs/：只要 packs/ 或 cases/ 任一存在就发现案例（理论摘要缓存仍只看 packs/）。
+  if (libAbs && (fs.existsSync(path.join(libAbs, 'packs')) || fs.existsSync(path.join(libAbs, 'cases')))) {
     annRead = readAnnotations(libAbs)
     const annRaw = annRead.ok ? annRead.annotations : null
     if (!annRead.ok) notes.push(`annotations.json 读不出：${annRead.issues[0]?.message ?? ''}`)
@@ -921,9 +922,6 @@ export function loadProject(rootOrPid, opts = {}) {
       }
       if (meta.review != null && !(isPlainObject(meta.review) && ['成立', '不成立', '未知'].includes(String(meta.review.verdict ?? '').trim()))) {
         issues.push({ level: 'FAIL', code: 'E_DECISION_SHAPE', path: iPath, message: 'review.verdict 必须是 成立/不成立/未知' })
-      }
-      if (meta.review != null && isPlainObject(meta.review) && String(meta.review.verdict ?? '').trim() !== '未知' && meta.outcome == null) {
-        issues.push({ level: 'WARN', code: 'W_REVIEW_NO_OUTCOME', path: iPath, message: 'review.verdict≠未知 但没有 outcome（不自动补）' })
       }
       if (Array.isArray(meta.alternatives)) {
         meta.alternatives.forEach((alt, ai) => {

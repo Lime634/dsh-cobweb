@@ -47,7 +47,20 @@ const WRITE_FIELDS = [
   'status',
   'superseded_by',
 ]
-const FIND_KEYS = ['query', 'scope', 'top', 'family', 'question_key', 'kind', 'include_inferred', 'root', 'library']
+// 与 find 工具 schema 一致的白名单（path/at 是项目路径/锚点过滤；index.js 另注入 library）。
+export const COBWEB_FIND_KEYS = [
+  'query',
+  'scope',
+  'top',
+  'family',
+  'question_key',
+  'kind',
+  'path',
+  'at',
+  'include_inferred',
+  'root',
+  'library',
+]
 const SHOW_KEYS = ['ref', 'section', 'max_chars', 'include_inferred', 'root', 'library']
 const WRITE_KEYS = ['path', ...WRITE_FIELDS, 'if_match', 'remove', 'root', 'library']
 const CHECK_KEYS = ['root', 'scope', 'library']
@@ -90,8 +103,12 @@ function checkArgs(name, args, allowed) {
   const a = args == null ? {} : args
   if (!isPlainObject(a)) throw toolError('E_ARGS', `${name} 的参数必须是对象`)
   for (const k of Object.keys(a)) {
-    if (k === 'verified' || k === 'generated' || k === 'at') {
+    if (k === 'verified' || k === 'generated') {
       throw toolError('E_ARGS', `不接受参数 ${k}：generated 由工具署名、verified 只能由人写、决定时间用 decided_at（顶层 at 已取消）`)
+    }
+    // 顶层 at 仍是写/查工具禁止的决定时间参数；只有 cobweb_find 把它当 anchors.at 过滤。
+    if (k === 'at' && !allowed.includes('at')) {
+      throw toolError('E_ARGS', `不接受参数 at：generated 由工具署名、verified 只能由人写、决定时间用 decided_at（顶层 at 已取消；只有 cobweb_find 用 at 过滤锚点）`)
     }
     if (!allowed.includes(k)) {
       throw toolError('E_ARGS', `未知参数 ${k}（${name} 只接受：${allowed.join(' / ')}）`)
@@ -196,11 +213,11 @@ export function createCobwebTools({ getLib, pluginVersion, webDir: webDirOpt = '
   const findTool = {
     name: 'cobweb_find',
     description:
-      '在项目自己的 cobweb 知识网和本地知识库（案例/理论）里按词面检索，返回命中卡片（标题、路径、ref、信任层、版本、命中方式），不返回整篇正文。项目里已有的直接用项目概念；需要“别人怎么做过”的案例或“知识包里怎么说”的理论时再查库；案例按决定/锚点分条。不用于读正文（拿到 ref 后用 cobweb_show 按切片读）、不判断内容对错、不调用模型。输入：query 写本次主题词（关键词比整句命中高；query 若是合法 ref 会先精确解析）；scope 选 all/project/case/theory（别名 library=case+theory、both=all）；可用 family / question_key / kind 收窄；top 每桶上限默认 10（工具夹 1–30）；空 query 仅在 scope≠all 或任一过滤时列清单。只读；返回要点：hits.project/case/theory 卡片、totals、truncated、inferred、notes。',
+      '在项目自己的 cobweb 知识网和本地知识库（案例/理论）里按词面检索，返回命中卡片（标题、路径、ref、status、信任层、版本、命中方式），不返回整篇正文。项目里已有的直接用项目概念；需要“别人怎么做过”的案例或“知识包里怎么说”的理论时再查库；案例按决定/锚点分条。不用于读正文（拿到 ref 后用 cobweb_show 按切片读）、不判断内容对错、不调用模型。输入：query 写本次主题词（关键词比整句命中高；query 是合法节点/锚点/read 引用时先精确解析；像 "C# async"、"React: hooks"、"node:fs" 这类不是合法引用的查询回退词面检索并在 notes 说明）；scope 选 all/project/case/theory（别名 library=case+theory、both=all）；可用 family / question_key / kind 收窄；path / at 只按项目路径与锚点过滤（path 匹配概念的 paths 与 anchors.at 的路径部分；at 匹配 anchors.at 的完整值或路径前缀；只影响 project 桶，卡片带匹配的 paths/anchors，不返正文）；top 每桶上限默认 10（工具夹 1–30）；空 query 仅在 scope≠all 或任一过滤（含 path/at）时列清单。deprecated 不隐藏、卡片带 status（记录缺则 null）。只读；返回要点：hits.project/case/theory 卡片、totals、truncated、inferred、notes。',
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: '主题词（关键词比整句命中高）；合法节点/锚点/read 路径先精确解析；空则需收窄' },
+        query: { type: 'string', description: '主题词（关键词比整句命中高）；合法节点/锚点/read 引用先精确解析；解析失败回退词面检索并在 notes 说明；空则需收窄' },
         scope: {
           type: 'string',
           enum: ['all', 'project', 'case', 'theory', 'library', 'both'],
@@ -210,6 +227,14 @@ export function createCobwebTools({ getLib, pluginVersion, webDir: webDirOpt = '
         family: { type: 'string', description: '按案例 family 精确过滤（只留 case 桶）' },
         question_key: { type: 'string', description: '按 question_key 精确过滤（项目 Decision / 案例决定 / 案例级键；如 panel.current_state）' },
         kind: { type: 'string', description: '按锚点 kind 过滤（method/function/algorithm/tool/snippet/prompt/format/spec/other）' },
+        path: {
+          type: 'string',
+          description: '按项目路径过滤（仅 project 桶）：匹配概念的 paths 与 anchors.at 的路径部分；项目根相对、去前导 ./、按目录边界前缀匹配（如 src/cobweb）；可与空 query 合用列清单',
+        },
+        at: {
+          type: 'string',
+          description: '按锚点 at 过滤（仅 project 桶）：完整 at（如 src/a.js#f）或路径前缀（如 src/a.js、src/cobweb）；卡片带匹配 anchors（含 kind/note，不返正文）',
+        },
         include_inferred: { type: 'boolean', description: 'true 时才读 overlay 推断（只进顶层 inferred，不进 hits/证据）' },
         root: { type: 'string', description: '项目根目录；不传就从当前会话目录向上找' },
       },
@@ -218,7 +243,7 @@ export function createCobwebTools({ getLib, pluginVersion, webDir: webDirOpt = '
     output: OUT,
     async execute(args, exec) {
       try {
-        const a = checkArgs('cobweb_find', args, FIND_KEYS)
+        const a = checkArgs('cobweb_find', args, COBWEB_FIND_KEYS)
         const explicitRoot = typeof a.root === 'string' && a.root.trim() ? path.resolve(cwdOf(exec), a.root.trim()) : null
         const root = rootFor(a, exec)
         const lib = libOf()
@@ -234,6 +259,8 @@ export function createCobwebTools({ getLib, pluginVersion, webDir: webDirOpt = '
           family: a.family,
           question_key: a.question_key,
           kind: a.kind,
+          path: a.path,
+          at: a.at,
           include_inferred: a.include_inferred === true,
         })
         const notes = result.notes ?? (result.notes = [])
@@ -308,7 +335,7 @@ export function createCobwebTools({ getLib, pluginVersion, webDir: webDirOpt = '
   const writeTool = {
     name: 'cobweb_write',
     description:
-      '新建、更新或移除项目 cobweb 知识网里的一条概念（OKF Markdown + frontmatter）：校验类型/必填字段/paths/refs/anchors/Decision/影响/依据，重建索引与日志，自动并入 basis，返回写后结构检查。只写项目；案例与理论只读；不用于写验收报告/签字/给内容背书（工具只把 generated 署成 dsh-cobweb/<版本>，不写 verified）。输入：path 是 cobweb 内路径（如 overview.md、elements/x.md、decisions/<写入日>-<slug>.md）；其余字段来自本次要记录的项目事实，更新时省略的字段保留原值、[] 清空、null 不接受。决定当时写：Decision 必填 question_key/choice/why；influences 写声明影响（role + effect + evidence，decisive 另需 counterfactual）；没记录的 options/alternatives/outcome/review/decided_at 留空。写前乐观锁：并发热点传 if_match（当前 generated.at 或 sha256:<hex>），不符抛 E_CONFLICT 且不写，不自动重试——重读后重写；E_LOCKED 时重试；校验 FAIL 零落盘、WARN 随结果返回。Decision append-only：不能 remove/改 type，用新文件 + 旧文件 status:deprecated + superseded_by。返回要点：ok、path、created、status、generated、if_match、basis_created/basis_updated、issues/warnings/notes。',
+      '新建、更新或移除项目 cobweb 知识网里的一条概念（OKF Markdown + frontmatter）：校验类型/必填字段/paths/refs/anchors/Decision/影响/依据，重建索引与日志，自动并入 basis，返回写后结构检查。只写项目；案例与理论只读；不用于写验收报告/签字/给内容背书（工具只把 generated 署成 dsh-cobweb/<版本>，不写 verified）。输入：path 是 cobweb 内路径（如 overview.md、elements/x.md、decisions/<写入日>-<slug>.md）；其余字段来自本次要记录的项目事实，更新时省略的字段保留原值、[] 清空、null 不接受。决定当时写：Decision 必填 question_key/choice/why；influences 写声明影响（role + effect + evidence，decisive 另需 counterfactual）；没记录的 options/alternatives/outcome/review/decided_at 留空。写前乐观锁：并发热点传 if_match（当前 generated.at 或 sha256:<hex>），不符抛 E_CONFLICT 且不写，不自动重试——重读后重写；E_LOCKED 时重试；校验 FAIL 零落盘、WARN 随结果返回。Decision 可由 agent 原地修订、删除或改类型：question_key/options/choice/why/decided_at/influences/alternatives/outcome/review 等字段可随时改写（日志记字段级变化）；status 可从 deprecated 改回（改回时默认清掉仅 deprecated 才接受的 superseded_by），superseded_by 可改；Decision 改成其他类型时，旧的决定专属字段未显式传入会自动去掉，显式传入的非 Decision 决定字段仍按 E_FIELD_NOT_APPLICABLE 拒绝。也可以新建决定文件并用旧文件 status:deprecated + superseded_by 指向新文件，但不再是唯一做法。Decision 写前仍校验普通字段形状与 influences 目标/版本；influences 的 version 可省（自动钉：theory / case / 外部 project；当前项目自身的 project: 影响不钉、留空，避免写自身决定后摘要自引用变 stale），写了须等于当前版本。返回要点：ok、path、created、status、generated、if_match、basis_created/basis_updated、issues/warnings/notes。',
     parameters: {
       type: 'object',
       properties: {
@@ -338,19 +365,19 @@ export function createCobwebTools({ getLib, pluginVersion, webDir: webDirOpt = '
         influences: {
           type: 'array',
           items: { type: 'object', additionalProperties: true },
-          description: '仅 Decision：声明影响 [{node, role: decisive|constraint|option|framing|post_hoc, effect, evidence, counterfactual?, version?, title?}]；decisive 必须 counterfactual+evidence；version 可省（自动钉），写了须等于当前版本',
+          description: '仅 Decision：声明影响 [{node, role: decisive|constraint|option|framing|post_hoc, effect, evidence, counterfactual?, version?, title?}]；decisive 必须 counterfactual+evidence；version 可省（自动钉：theory / case / 外部 project；当前项目自身的 project: 影响不钉、留空，避免写自身决定后摘要自引用变 stale），写了须等于当前版本',
         },
         alternatives: {
           type: 'array',
           items: { type: 'object', additionalProperties: true },
           description: '仅 Decision：备选 [{option, rejected_because?, when_better?, evidence?}]；when_better 无 evidence 只 WARN',
         },
-        outcome: { type: 'object', additionalProperties: true, description: '仅 Decision：实际结果 {observed, numbers?, evidence?, at?}；没回看就留空' },
-        review: { type: 'object', additionalProperties: true, description: '仅 Decision：复盘 {verdict: 成立|不成立|未知, when_other_better?, note?, at?}；verdict≠未知 且无 outcome 只 WARN' },
-        status: { type: 'string', enum: ['draft', 'stable', 'deprecated'], description: 'draft（默认）/stable/deprecated；stable 无 human verified 仍落 draft；deprecated 必须有 superseded_by' },
-        superseded_by: { type: 'string', description: '仅 status=deprecated：指向取代它的概念（cobweb 内路径或相对链接）；须已存在' },
+        outcome: { type: 'object', additionalProperties: true, description: '仅 Decision：实际结果 {observed, numbers?, evidence?, at?}；没回看就留空；可后续更新' },
+        review: { type: 'object', additionalProperties: true, description: '仅 Decision：复盘 {verdict: 成立|不成立|未知, when_other_better?, note?, at?}；只校验形状，不要求必须写；可后续更新' },
+        status: { type: 'string', enum: ['draft', 'stable', 'deprecated'], description: 'draft（默认）/stable/deprecated；stable 无 human verified 仍落 draft；deprecated 必须有 superseded_by；可后续更新（deprecated 可改回，改回时默认清掉 superseded_by）' },
+        superseded_by: { type: 'string', description: '仅 status=deprecated：指向取代它的概念（cobweb 内路径或相对链接）；须已存在；可改/清空；非 deprecated 时带值会 E_FIELD_NOT_APPLICABLE' },
         if_match: { type: 'string', description: '乐观锁：现有文件的 generated.at 精确串或 sha256:<64hex>；不符 E_CONFLICT 不写；新文件带它一律冲突' },
-        remove: { type: 'boolean', description: 'true 时删除这条概念（不可恢复）；Decision 拒绝（E_DECISION_REMOVE）；此时只接受 path/root/if_match/library' },
+        remove: { type: 'boolean', description: 'true 时删除这条概念（不可恢复；Decision 也可删）；此时只接受 path/root/if_match/library' },
         root: { type: 'string', description: '项目根目录；不传就从当前会话目录向上找' },
       },
       required: ['path'],

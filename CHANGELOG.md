@@ -2,6 +2,108 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+## [0.4.0] — 2026-12-26
+
+**0.4.0 是功能版本：新增通用记忆首期（11 个 WIRED 可拨、5 预设、6 个 `memory_*`、`/memory`、可选注入与轮末捕获）、记忆面板（设置 → 记忆，专用 `/okf/net/memory`）、两页 UI（蛛网/设置）与只读 `/okf/entry` 条目页、bundled `memory` skill，并完成 P0 清理（删除未接线旧页；成品面板移除内部完成度/覆盖会计与首期提示，台账留在 `/memory status --json` 与项目记录）；同时收录 2026-12-23 的加固/去用户化整改。** 记忆运行时仍是首期切片（只有 11 个可单独拨的方法；30 项未接线 partial、17 项 design，其中 12 项本期不做；无审批瀑布、模型总结捕获、语义/图/因果、外部/团队/同步/云/自更新）；不设验收/排名，不自动摘要案例，不把推断写进共享数据；工具只校形状，不校真假。**项目记忆只记 agent 自己的判断与产物；用户消息只作任务上下文，不是项目来源。Decision 由 agent 自己拥有，可原地修订、删除或改类型；`outcome`/`review` 只是可选的事后记录，不设复盘流程。** 发布渠道与验证见文末「0.4.0 发布渠道与验证」。
+
+### P0 清理、诚实重标注与记忆 skill（2026-12-26，0.4.0）
+
+**P0-A 删旧页；P0-B 暂留面板内部完成度/覆盖会计；P0-C 从成品面板清掉内部完成度/账本/首期提示；CTL-09 补 bundled `memory` skill 与面板指南。** 依据 [P0 决定](cobweb/decisions/2026-12-26-p0-cleanup-honest-labels.md)、[CTL-09 决定](cobweb/decisions/2026-12-26-memory-skill-ctl09.md)、[17](docs/plans/17-memory-skill-and-panel-guide.md)。不设验收。
+
+- **P0-A 两页壳落地**：删除旧 `ProjectPage`/`CaseDetail`/`CasesPage`/`TheoryPage`/`SearchPage` 及 helper；`client.js` 约 4.6k 行；保留蛛网/设置两页、设置页记忆/知识库/项目三子区与只读 `/okf/entry`；`test/client-wiring.test.js` 重写为两页/按需/入口链接/设置子区 22 项；`test/glue-web.test.js` 路由清单含 `/okf/entry`；当时全量 90 文件/800 项。
+- **P0-B 诚实重标注**：面板只读区标出 24 项已实现·恒开/命令用、恒开不变量/接口、未接线 partial 与 design；`CTL-04/05/10` 保持 partial；`memory.panel`/文案/测试同步；`cobweb_check` project 0 issues/0 warnings。**这些内部计数属于 P0 过渡状态，用户已定 P0-C 清理，不当作成品内容。** 见 [P0 决定](cobweb/decisions/2026-12-26-p0-cleanup-honest-labels.md)。
+- **CTL-09**：`skills/memory.md`（75 行/约 4.4k 字符；何时读写、6 工具、direct/candidate、人确认、设置 → 记忆面板指南、限制、不写 `cobweb/`）；`skills/cobweb.md` 更新记忆分工与面板入口；`index.js` 注册两个 bundled skill（rank 600）；`CTL-09` 由 partial 升 implemented（X 接口，`IMPLEMENTED_INTERFACE_METHODS` 加 `CTL-09`）；计数 **40 implemented / 34 partial / 17 design**（80 M/O 仍 31/32/17；91 = 11 可拨 + 24 恒开/命令用 + 9 恒开不变量/接口（7 I + 2 X）+ 30 未接线 partial + 17 design）；WIRED 11 项、工具/命令/面板/预设/默认均不变；面向人的用法与面板指南在 README/README.zh-CN 与 [17](docs/plans/17-memory-skill-and-panel-guide.md)。新增 `test/memory-skill.test.js`（4 项）；全量 **92 文件 / 808 项通过**（0 fail、0 skip）。
+- **P0-C 产品面板清理**：成品面板不再显示内部完成度/覆盖会计/首期提示——删除只读台账卡（`24+9+30+17` 会计与清单）、pending 清单卡、方法卡的实现状态/来源/pending/缺口标签、状态卡 pending/notices 计数、预设卡 pending 行；`/okf/net/memory` GET 不再下发 `implemented/partialMethods/designMethods/wiredMethods/wiredNote/knw`，`notices` 过滤首期偏差，`controls` 仅 `{methods, presets, sessionModes}`，方法只留 `{id,name,value,enabled,source,pending,control}`；`/memory status --json` 仍保留完整台账。保留总闸、5 预设、11 控件、会话模式、候选通过/忽略与冲突/过期只读卡；不可选项改“暂不可用”，WRT risky 改产品提示，预设说明去掉内部 § 引用。`test/memory-panel.test.js` / `test/client-wiring.test.js` / `test/memory-catalog.test.js` 同步；全量仍 **92 文件 / 808 项通过**。详见 [17 §6](docs/plans/17-memory-skill-and-panel-guide.md)。
+- **记录与文档**：`cobweb/` 同步两页/P0/CTL-09/P0-C 口径（P0-C 后 **46 概念 / 18 决策**；含本发布决定后 **47 概念 / 19 决策**，`cobweb_check` project `ok:true`、0 issues/0 warnings）；README/README.zh-CN 计数、skill 与面板说明更新；12/13/14/15 加 CTL-09 后记；17 加 P0-C 记录。
+- **在线状态**：2026-12-26 23:19:05 重启使 CTL-09 的 `memory` skill 与 40/34/17 口径在线生效（`/tmp/dsh-web-ctl09-restart.log`：`CTL09_CHECK PASS`）；23:31:01 再次重启（PID 2002646）使 P0-C 在线：`/tmp/dsh-web-p0c-restart.log` 为 `P0C_CHECK PASS`（GET 无完成度字段、controls 仅 methods/presets/sessionModes、11 控件、notices 无 first-slice、review 保留），23:36 复核 `/okf/net/memory` 200 且形状一致；无头 Chromium 打开 3080 设置 → 记忆实看：11 项控件、候选/争议/冲突/过期保留、无首期/已实现/部分实现/未接线/完成度字样。发布 0.4.0 后本机 3080 仍运行 P0-C 代码（版本号只改落盘/打包元数据，未重启）；npm/GitHub 发布与 release 仓库验证见文末。
+
+### 两页面板与条目 HTML 页（2026-12-26，0.4.0；后经 P0-A/P0-B/CTL-09 更新，见上节）
+
+**面板从六页整合为两页（蛛网/设置），条目详情移出面板到只读 `/okf/entry`。** 依据 [16 两页 UI](docs/plans/16-two-page-web-ui.md)；范围 1/4/5（搜索分页、默认折叠大列表、先索引后详情），**不做 2 缓存、3 虚拟滚动**。不设验收/签字。
+
+- **两页壳**：`client.js` 的 `NetApp` 改为 `web`（蛛网，默认）与 `settings`（设置）两页；保留 roving tablist、访问过才挂载、`hidden` 切换、标题焦点；旧 `ProjectPage`/`CaseDetail`/`CasesPage`/`TheoryPage`/`SearchPage` 当时仍存但未接线，随后按 P0 决定在 P0-A 删除；`MemoryPage` 由设置页复用。
+- **蛛网**：默认只加载当前项目 ego 图（`/okf/net/graph`，根=当前项目、depth 2、limit 80、只开 evidence 边），可选深度 1–3 与边开关；节点 `+`/`−` 展开决定/锚点；高级工具（路径、边清单/复制/删边、overlay 补边）保留；不预载 project/case/theory 整表。窄面板（`.net-app` 内容宽 < 600px）显示关系列表 + 提示；≥600px 显示分层列 + SVG；默认右栏 600px 内容宽即显示图。搜索按需：`top=20` 起，加载更多 `min(100, top+20)`，空查询只在选定范围时浏览，无 offset/cursor；点节点/结果在新标签打开 `/okf/entry`（搜索结果可「以此为中心」把根归一后居中）。
+- **设置**：`记忆`（默认，原第 6 页能力：总闸/5 预设/11 WIRED 控件/本会话模式/候选通过/忽略/只读 notices）→ `知识库`（`/okf/lib` 管理动作）→ `项目`（当前项目卡、打开项目页、AgentAsk、Picker）；只挂载当前子区。
+- **`/okf/entry`**（`src/net/entry.js` + `index.js` 独立 `resource`，不在 `/okf/net` 下）：`GET/HEAD` 只读 SSR HTML，支持 `project:<pid>`（总览/概念/决定/锚点）、`case:<id>`（`#dN`/`#aN`）、`theory:<pack>`（`@digest/<rel>`）；安全 Markdown（原始 HTML 转义、`javascript:` 不出 href）、结构化字段、关系列表、可复制 ref；内部链接保留 `ref`+`project`+`library`（+`theme`）；已解析相对链接改写为条目页，未解析降级为纯文本；严格 CSP（`default-src 'none'` 等）、nosniff、no-referrer、no-store、无外部资源；400/404 友好 HTML；POST 405 + `allow: GET, HEAD`；HEAD 空体；**不需要 `x-scribe`、不记 activity、不写文件**；不调用 `buildSearch`/`buildGraph`/`buildProject`，复用 `buildCase`/`buildTheory`/`buildAnchor`/`loadProjectCached`（仅项目总览取 readiness）。
+- **测试**：新增 `test/entry-page.test.js`（16 项：三类条目、决定/锚点、旧式案例 sidecar 证据对象 → 无 `[object Object]`、相对链接解析/降级、XSS、400/404/405/HEAD、CSP/安全头、只读不写/无 activity、无绝对路径/堆栈泄露）；`test/client-wiring.test.js` 重写为两页/按需/入口链接/设置子区 22 项；`test/glue.test.js` 24 项（自动触发测试改用 `useTempState`）；`test/glue-web.test.js` 33 项（路由清单加 `/okf/entry`）；全量 **90 文件 / 800 项通过**（2026-12-26 本机，0 fail、0 skip）。
+- **实测（3080，2026-12-26）**：服务已加载 `/okf/entry`；仅 `client.js` 改动时重载页面取新 bundle（`rev=4f9df241648c`）。从设置页新标签打开项目条目页 → 200、137,674 字节、标题正确、`[object Object]` 0；页内链接带 `ref`+`project`。无头 Chromium 1400×900：默认 600px 内容宽显示图列、无横向溢出（624/624）；800×900（内容 314px）显示列表+提示、无溢出（338/338）；设置三子区可切、记忆加载真实状态、Picker `· 43 概念`、AgentAsk 左对齐。此前 17:48/17:50 重启后探针：HEAD 空体、POST 405+`allow: GET, HEAD`、缺/坏 ref 400、未知条目 404、activity 计数不变。**不是独立走查/验收/H4。**
+- **文档/知识网**：新增 [16](docs/plans/16-two-page-web-ui.md)；README/README.zh-CN/`docs/DETAIL.md` 加两页与 `/okf/entry` 说明与边界；`cobweb/` 更新 overview/architecture/元素/接口/约束/决定（新增「两页 UI 与条目 HTML 页」决定，旧「记忆面板按键」决定标 superseded；当时 43 概念/15 决策；P0/CTL-09 后为 45 概念/17 决策；0.4.0 发布后为 47 概念/19 决策，见上节；`cobweb_check` project `ok:true`）。
+- **未做/边界**：缓存（2）、虚拟滚动（3）；搜索无 offset/cursor、上限 100；图 80 节点/160 边；`/okf/entry` 只读、不替代 `cobweb_*`/`/cobweb`/面板；旧六页组件在 P0-A 后已删；`/okf/net/project|case|theory` 保留为公开只读端点但蛛网页不调用；没有独立 AI/人工走查与逐屏键盘/读屏/中英/主题核查。
+
+### 记忆开关首期（2026-12-26，0.4.0）
+
+**首期切片，不是 91 项全量。** 依据 [12 覆盖](docs/plans/12-memory-coverage-v1.md) → [13 开关](docs/plans/13-memory-switches-v1.md) → [14 首期实现记录](docs/plans/14-memory-first-slice.md)；状态口径在 `src/memory/implemented.js`（本节记录时为 39 implemented / 33 partial / 19 design；80 个可配置 M/O 中 31/32/17；随后记忆面板子集把 `CTL-04/05/10` 改为 partial，当时为 39/35/17；CTL-09 后为 40/34/17，见上节与下节）。
+
+- 新增 `src/memory/`：`catalog`（91 项/12 域/5 预设/工具组）、`implemented`、`config`（基线→预设→config→运行时→会话 mode；未实现/不支持值进 `pending`）、`relations`（纯函数 `deriveNotices`）、`context`、`store`（`$STATE/memory` 的 single-md/multi-md；锁/原子写/回滚/审计/备份/trash）、`service`（写门/候选/人确认/检索/注入/捕获/迁移/导入导出）、`tools`、`command`、`util`。
+- 新增 6 个模型工具：`memory_search` / `memory_read` / `memory_write` / `memory_forget` / `memory_status` / `memory_review`；`memory_admin`/`memory_causal` 未实现、不注册；工具不能写 `verified`/批准候选/硬删。`cobweb_*` 与原五页面板不变（当时为五页；记忆页随后新增；面板后来整合为两页，见上节）。
+- 新增 `/memory` 命令：`status/on/off/preset/set/tools/mode/reset`、`list/search/read/add/update/forget/unforget/handoff`、`proposals/review [approve|dismiss|inspect]`、`audit/health/budgets/reindex/migrate/export/import/adapters/backup/backups/restore/trash/purge/home/help`。人确认只以 `human:<userName>`；模型无批准入口。
+- 新增 `memory:recall` 系统提示词段（order 885）：默认 manual 不注入；开后只注入 `active` 且未过期条目（地图+命中、`INJ-06` 800/6 候选预算、会话去重、同 query 缓存、`compaction/end` 后重注入）；候选/争议/被取代/过期/归档永不自动注入；子 agent/会话 off/write-only/总闸关跳过；失败 fail-open；写 `injections.jsonl`。
+- 新增按需 `session/event` 监听与轮末捕获：manual 不挂；`CAP-02` 开且 trigger 含 `turn-end` 时，`turn/end` `completed` → 确定性摘录→`candidate`/`auto`/`turn-end`（不是模型总结；不直接生效、不写 `cobweb/`）；脱敏；`compaction/end` 清注入已见标记。
+- 新增配置 `memory.*`（默认 `manual`、`memory_review` 开、`memory_admin`/`memory_causal` 关）；运行时设置 `$STATE/memory/settings.json`；`/memory on|off|preset|set|tools|mode|reset` 热同步工具注册与监听；非法配置启动拒绝。**只有 11 个 WIRED 方法可由 `/memory set` 单独改并改变运行**（CAP-01/02、STO-01/02、INJ-01/04/05/06/08、LIF-01、WRT-01）；其余行为恒开/命令可用但开关未接线，`set`/配置覆盖拒绝，预设改到不同值时进 `pending:unwired`。
+- 复核后新增 **非阻塞 notices**（`src/memory/relations.js`；13 个 code，覆盖 11 个 WIRED 组合）：依赖失效（`INJ-04` 开而 `INJ-01` 关）、`INJ-01` 开而 `INJ-08` 关（工具撤下但注入/命令仍生效）、CAP-02 同步首期无 LIF-07 队列、未实现触发点、INJ-05 摘要值只给地图/片段、写策略关闭、作用域全关/回退等；在 `/memory status`、`preset`、`set`、`status --json` 的 `memory.notices` 与 `memory_status` 展示；**不改解析值、不阻塞保存、不进 `pending`**；`pending` 仍只表示未实现/未接线/值不支持。13 §9 全表与硬拒绝/自动禁用未做。
+- 新增测试：`test/memory-catalog.test.js`、`test/memory-store.test.js`、`test/memory-service.test.js`、`test/memory-tools-command.test.js`、`test/memory-inject-capture.test.js`、`test/memory-wiring.test.js`、`test/memory-relations.test.js`（7 个 memory 测试文件）；更新 `test/glue.test.js`（12 工具/4 命令/默认 manual 不订阅 session/event）。全量 88 文件、767 项通过（2026-12-26 本机；当时快照；面板子集后为 89 文件、783 项）。
+- 文档/知识网：新增 `docs/plans/14-memory-first-slice.md`；更新 12/13/08/10/11 状态注记、README/README.zh-CN、`skills/cobweb.md`、`cobweb/`（新增记忆子系统 Element、运行时 Interface、边界 Constraint、WIRED 约束、首期 Decision、notices Decision；更新 Overview/Architecture/功能套件约束；41 概念/13 决定）。
+- **未做/边界**：记忆面板/HTTP 与 `memory_admin`/`memory_causal`、审批瀑布、语义/图/因果、外部/团队/同步/云/自更新、模型总结捕获/后台/反思/技能演化；`balanced` 是部分实现，`okf`/`full` 的某些值 `pending`；OKF 原开关未并入 `/memory`；13 §9 完整依赖/冲突表未逐条落；0.4.0 收录、未做记忆写入/真实使用回看。重启后的 3080 会话已成功做 `memory_status`/`memory_search`/`memory_review` 只读调用（15:48 构建）；notices 补丁在该次重启后写入、待下次重启加载。不设验收/签字。（记忆面板/HTTP 的**面板专用子集**随后在下节补上；仍不是通用 API/全量设置页。）
+
+### 记忆面板按键（2026-12-26，0.4.0）
+
+**首期子集，不是 91/80 项全量设置页。** 依据 [15 记忆面板首期](docs/plans/15-memory-panel.md)；在既有面板加第 6 页「记忆」（现为设置页「记忆」子区）与面板专用 `/okf/net/memory`，把 `/memory` 已有的设置/确认能力做成可点按键，未接线/未实现项只读（P0-C 后成品面板不再展示这些只读清单）。
+
+- **第 6 页「记忆」**（现为设置页「记忆」子区）：`client.js` 新增 `MemoryPage`、zh/en 字典（`memory.*`，与服务端中文数据并存的已知限制）、`.net-mem-*` 样式（只用 `--sb-*`，窄栏 420px 无横向溢出）；总闸开/关（关前确认，说明不删数据）、5 个预设、**11 个 WIRED 方法**控件（boolean/triggers/enum/multi/numbers/object/selects；`supported:false` 选项禁用并注明「首期未实现」）、本会话 `auto/write-only/off`、候选通过（行内确认）/忽略；notices/pending/冲突/过期只读；未接线 partial（当时 31；CTL-09 后 30）与首期未实现 design（17，分 5 后续候选 + 12 本期不做）只读折叠展示，无按钮；24 项已实现·恒开/命令用（无需开关）与恒开不变量/接口（当时 8；CTL-09 后 9，7 I + 2 X）只读展示，不计入可拨；不做假按键。
+- **面板专用 HTTP**：`src/memory/panel.js` + `src/net/api.js` 注册 `GET/POST /okf/net/memory`；`x-scribe: 1`、JSON、16KB、`?session=&cwd=` 在 query、`cwd` 校验（绝对/存在/目录/无 NUL/≤4096）、`?library=` 忽略；POST 仅 `enabled/preset/set/mode/approve/dismiss/reset` 白名单与表内字段，拒绝 `actor/verified/status` 等未知键；actor 服务端固定 `human:<userName>`；成功返回完整最新 state，失败保留旧状态；错误映射含 `E_NOT_READY` → 503；`WRT-01.risky` 只读原值保留，`INJ-06` 需两数字、`LIF-01` 需恰好 `{enabled,halfLifeDays,floor}`（面板侧补校）；历史/配置的越界 WRT 当前值（如 `explicit=ask`）须先选首期支持值再保存，不静默改值。实现状态改为 **39 implemented / 35 partial / 17 design**（`CTL-04/05/10` 改 partial；80 M/O 仍 31/32/17；CTL-09 后 40/34/17，见上节）；只有 11 个 WIRED 可单独拨。
+- **测试**：新增 `test/memory-panel.test.js`（14 项：GET 形状、11 控件对齐、query/cwd、7 个 action、WRT/INJ-06/LIF-01、INJ-06 假 diff 回归、approve/dismiss 卡片 `ref` 路径、协议/鉴权、错误映射、503、绑定与 `index.js` 真实 HTTP 装配）；更新 `test/client-wiring.test.js`（六页、字典、API 路径、记忆页静态/VM 断言、roving `End` 落记忆页、保存按钮 `aria-label`、只读区 91 项会计）；全量 **89 文件 / 783 项通过**（2026-12-26 本机，0 fail）。
+- **走查与复核**：干净启动 3081 上浏览器实看六页、真实状态、可逆总闸/预设/`CAP-01`/会话模式/WRT-01 保存/重置并恢复 config 默认；本地范围拦截、刷新丢弃草稿、420px 窄栏、键盘 roving 通过；真实条目未写、候选通过/忽略仅临时 dataDir 测试（真实 pending 全为 design）。独立复核（`task-38`）**无 blocker**；S2（INJ-06 保存未改动假 diff）已修，N1（32 implemented 未接线会计/文案）、N2（三个保存按钮同名）、N5（重复 WRT-06 键）已修；S1（面板值域比 service/config 窄）与 S3（仓库无 MemoryPage 组件执行测试，由 3081 浏览器走查与临时 VM E2E 覆盖）列为已知边界。评审/修复记录并入 [15](docs/plans/15-memory-panel.md)；交付时 3080 为旧进程，新 `client.js` 可被新会话加载，但 `/okf/net/memory` 需重启 `dsh-web`；交付后已安排一次延迟重启并自检（日志 `/tmp/dsh-web-panel-restart.log`，刷新即可，cookie 跨重启有效）。
+- **文档/知识网**：新增 [15](docs/plans/15-memory-panel.md) 与本条；14 加前向注记；README/README.zh-CN、`cobweb/`（overview/architecture/元素/接口/约束/决定 + 新决定「记忆面板按键」）同步；历史 14/首期记录保留当时 33/19 快照并注明后续计数。
+- **未做/边界**：91/80 项逐项可拨的全量设置页；未接线方法真正接线前不开控件；通用 memory HTTP/RPC/管理 API 与面板之外客户端；条目编辑/硬删/备份恢复/迁移 UI；审批瀑布/notices 硬拒绝/持久化；多用户/远程鉴权；OKF 开关并入统一设置页。`WRT-01` 仅 `explicit=direct/candidate/off`、`auto=candidate/off`；`risky` 只读。`cobweb_*`、`/cobweb`、库/案例行为保留；旧页已按 P0 删除（两页：蛛网/设置）；不设验收/签字。
+
+### 新增
+
+- `/cobweb case verify <c-id> [--by human:<id>]`：对库内新式案例追加 `human:` verified、`draft → stable`、写案例 `log.md`；保留未知字段、既有 `verified` 与正文；不刷新 `generated`；旧式/外部案例只读（`E_CASE_NOT_NEW`）；不是验收。
+- `cobweb_find` 新增 `path` / `at` 过滤（仅 project 桶；匹配概念 `paths` 与锚点 `at`，前导 `./` 归一、目录边界前缀；卡片带匹配的 `paths`/`anchors`）；所有 `find` 卡片带 `status`（缺则 `null`，`deprecated` 不隐藏）；不是合法引用的查询回退词面检索并记 note（合法但不存在仍只 note、不回退；`cobweb_show` 仍严格）。
+- 每轮项目地图的相关片：只读当前项目 overlay 置顶（最多 3 条，坏 overlay 静默当无置顶）+ 当前用户消息词面命中，合计 ≤5；只给 `标题[类型]（原因）`，原因含 `置顶`/`置顶 · 标题|标签|正文命中`/`标题|标签|正文命中`；三种标题；与基础地图共享 `maxTokens`；`deprecated` 排除并注「已弃用 N 条（略）」；用户消息只作检索 query。
+- `/cobweb ingest` 截断续跑：默认单次至多 24 段；状态记录 `total_sections`/`processed`/`failed_sections`/`truncated`/`complete`/`sections_done` 与来源/引用分离；只有完整且无失败的同 hash 同来源文档才跳过；截断/失败/旧状态从第一个未处理段续跑；状态写失败不标完成；`--span` 同。
+- 纯案例库（只有 `<库>/cases/`、没有 `packs/`）可发现、加载、检查、冻结、确认；`cobwebDir` 全链路按配置解析 project 引用/影响/basis/就绪度/每轮地图。
+- 面板：刷新失败但已有旧数据时保留旧数据并显示可重试 `StaleError`（说明正在显示旧数据）；刷新中 root 与各页 `aria-busy` + 小状态文字；键盘 ←/→/Home/End 切 tab 后焦点落在新 tab（鼠标点击仍聚焦页标题）；检索失败保留旧结果；项目 Decision 卡片不再挂“未复盘”警告标签（case 侧保留）。
+- 新增测试文件：`test/core-hardening.test.js`、`test/cases-ingest-hardening.test.js`、`test/integration-hardening.test.js`、`test/retrieval-memory-hardening.test.js`。
+
+### 变更 / 修复
+
+- **Decision 由 agent 自己拥有**：可原地修订、删除或改类型（定义字段可改写；`deprecated` 可改回；`superseded_by` 可选/可改；改成非 Decision 时未显式传入的决定专属字段自动去掉）；字段级变化记入 `log.md`；`outcome`/`review` 是可选记录。新建决定 + 旧文件 `deprecated`/`superseded_by` 仍可用，但不是唯一做法。
+- **去用户化**：项目自身知识网删除 `constraints/long-cycle-ownership.md`（纯用户授权来源）；改写 `decisions/2026-12-20-long-cycle-self-host.md`、`decisions/project-first-memory.md`、`decisions/no-acceptance.md`、`decisions/cobweb-recall-and-tools.md`、`constraints/no-acceptance.md`、`constraints/strategic-evidence-2026-12-20.md`，把“用户设计说明/用户要求/用户授权”等来源改为 agent 自己的工程判断/项目证据/前三代教训；删除正式复盘流程段落（改为非正式后续判断）；不改动 case verify/人确认/信任层，不新增用户来源校验或字段。
+- `influences` 版本自动钉住落地：`theory`/`case`/外部 `project` 按解析到的当前版本钉住；当前项目自身 `project:` 影响不自动钉、留空（避免写后立刻 stale）；已写 `version` 不改。
+- `stable` 与 `tierOf` 一致：只有当前有效人确认（`human:` verified 且 `verified.at >= generated.at`）撑得住 `stable`；否则被工具更新时回到 `draft`。
+- 写路径 YAML 加固：URL 在 flow 上下文按需加引号（含 `,`/`#`/`[]`/`{}`/`()`/空白等）；序列化后、落盘前严格 parse-back 比对，不能无损读回的值（number/Date/Map/RegExp/坏键等）抛 `E_YAML_ROUNDTRIP`、零落盘。
+- 锁加固：锁键按目录 `realpath` 归一（符号链接别名共用一把锁）；过期锁接管用短命 `.takeover` 门 + 唯一 tombstone + nonce 校验；过期 takeover 门也能被安全搬走；`withBundleLock` 队列键同样 canonical；双进程竞争测试。
+- `/okf/net` 改为 prefix raw handler（`createNetHttpHandler` 适配 node req/res）：`POST /okf/net/overlay` 真正可达；HEAD 无响应体；只读端点 POST 405；请求体 16KB 上限（`E_BODY_TOO_LARGE`）；错误统一 JSON、不回堆栈。
+- `/okf/lib` 的 `ask`/`concept`/`eval` 虽为 GET 但会写账本/全库扫描，统一要求 `x-scribe: 1`（无头 403 且不落账）。
+- `/cobweb project init` 在项目写锁内（先 `mkdir` 再取与 `cobweb_write` 同一把锁），外部租约占锁时 `E_LOCKED` 且不写 basis/index；与 `cobweb_write` 并发排队、最终一致。
+- 案例：`freeze` 的 `stageCopy` 改用逐段 `lstat`，源路径中任何一段是符号链接都拒绝（`E_CASE_SOURCE`，零落盘）；`case verify` 与 `freeze` 共用 `<库>/cases` 锁。
+- `index.js` 删除死 report 代码：`reportCore`/`reportHttp`/`readNodeBody` 及只为其用的 `createAutoRunner`/`planSegments`/`writeOffice` 导入；`runOnce`/`runPipeline` 仍保留（无调用点/未接线）。
+- 面板项目 askPrompt（中英）改为“agent 自己的判断、可修订、用户消息不是项目来源”；去掉“补齐 influences/alternatives/outcome 检查清单”和“不要原地改写旧决定”的要求。
+- 文档/技能同步：`skills/cobweb.md`、`README.md`、`README.zh-CN.md`、`docs/DETAIL.md`、`docs/DESIGN.md` 后记、`docs/NETWORK.md` 状态注记、`cobweb/` 概念（经 `withBundleLock` + `writeConcept`/`removeConcept` 更新与删除；29 概念 / 6 决策；`checkWeb(scope: project)` `ok:true`、0 WARN）；`skills/cobweb.md` 与 `cobweb_write` 工具描述不再承诺旧的不可变/复盘语义。
+
+### 移除
+
+- Decision append-only/不可变方案（定义字段不可原地改、删除/改类型拒绝及对应错误码）与项目复盘命令/模块（`/cobweb project review`、`reviewCandidates`、`src/cobweb/review.js`）——同日短暂尝试后按去用户化撤销；`outcome`/`review` 保留为可选记录。
+- 项目自身 `cobweb/constraints/long-cycle-ownership.md`（纯用户授权来源）。
+
+### 测试
+
+- 工作区 `npm test`：**81 个测试文件、706 / 706 通过、0 fail、0 skip**（2026-12-23 实跑）；`node --test test/cobweb-tools.test.js` 6 / 6。发布仓库缺 `examples/`、`research/` 夹具时，依赖夹具的 3 条用例按 skip 处理。测试全绿只证明行为断言，不是内容正确或验收结论。
+
+### 0.4.0 发布渠道与验证
+
+- **版本与日期**：`package.json` `0.4.0`（2026-12-26）；`src/prompts.js`、`src/cobweb/web.js`、`src/memory/tools.js`、`src/memory/command.js` 的回退值、生成署名与两个 skill 的 `metadata.version` 均同步 `0.4.0`；旧 `0.3.1` 仅保留在历史记录/旧决定。
+- **GitHub**：tag `v0.4.0`、Release `v0.4.0`（附件 `dsh-cobweb-0.4.0.tgz`）、`main` 推送；`v0.3.1`/`v0.3.0` 保留为历史。发布提交与远端/Release/附件核对见下方「发布后核对」。
+- **个人 DSH 索引**：`https://lime634.github.io/dsh-cobweb/market/index.json`（及 `market/` 页）含 `0.4.0`（`source.type = git`，`url = https://github.com/Lime634/dsh-cobweb`，`commit = v0.4.0` 提交的 40 位 SHA）与 `0.3.1`（`source.type = npm`，回退）；GitHub Pages 从 `docs/market` 发布（`docs/.nojekyll` 保留）；核对结果见「发布后核对」。DSH.SO 仍为 0.3.1 待审核条目（0.4.0 未单独提交，以维护者审核/自动同步为准）；旧 `@lime634/dsh-cobweb@0.3.0`、`@lime634/dsh-scribe` 已 deprecated。
+- **npm：0.4.0 未发布**。本机 `npm publish` 报 `E404 Not Found - PUT https://registry.npmjs.org/dsh-cobweb`，`npm whoami` 报 `E401 Unauthorized`；`npm view dsh-cobweb version dist-tags` 仍为 `0.3.1` / latest `0.3.1`（已发布版本仅 0.0.0-stage、0.3.1）。本机 `~/.npmrc` 的发布 token 无 publish 权限或已失效；需维护者用有发布权限的 token 在发布副本执行 `npm publish`（公开包、latest）。npm 补发后应把索引 0.4.0 的 source 改为 npm、README 安装表恢复 `dsh-cobweb@0.4.0`；在此之前不得把 0.4.0 写成 npm 已发布，0.4.0 经 GitHub tag/Release 与个人索引（git 源）安装。
+- **测试与体检**：工作区 `node --test test/*.test.js`：**92 文件 / 808 项，808 pass / 0 fail / 0 skip**（约 44s）；发布仓库（缺 `examples/`、`research/` 夹具）：**805 pass / 3 skip / 0 fail**（共 808）；`npm pack --dry-run`：发布仓库 179 文件、`dsh-cobweb-0.4.0.tgz`；`cobweb_check(scope: project)`：**47 概念 / 19 决策，0 issues / 0 warnings**；`checkCases` 旧案例 13 WARN、0 FAIL；检索评测 36 题中 26 有效、10 题目标已不在库（不计入指标，仅词面排名，不是效果）。测试/检查全绿只证明行为断言与结构，不是内容正确、验收或效果证明。
+- **在线/走查**：P0-C 已于 2026-12-26 23:31 重启加载到 3080（PID 2002646；`/tmp/dsh-web-p0c-restart.log` `P0C_CHECK PASS`）；live `GET /okf/net/memory` 200 且不含完成度字段；无头 Chromium 设置 → 记忆实看 11 个 WIRED 控件、候选/争议/冲突/过期卡与“暂不可用”，无首期/已实现/部分实现/未接线/完成度文案；发布 0.4.0 只改落盘/打包元数据，未再重启 3080。**仍不是独立走查/H4。**
+- **已知边界**：记忆首期（11 可拨/40 implemented/34 partial/17 design，其中 12 项本期不做；无审批瀑布、模型总结捕获、语义/图/因果、外部/团队/同步/云/自更新；无真实记忆写入/使用回看）；不设验收/排名；DSH.SO 状态与 npm 补发不在本机可控范围内。详见 README、[17](docs/plans/17-memory-skill-and-panel-guide.md) 与 `docs/DETAIL.md` §12。
+- **发布后核对**：待发布完成后补记（commit/tag/Release/附件/Pages/索引内容）。
+
 ## [0.3.1] — 2026-12-20
 
 **包名改为裸名 `dsh-cobweb`（独占）；修正 npm 0.3.0 包内 README 的发布状态；补齐 DSH.SO 与个人索引渠道。功能与 0.3.0 相同，无代码逻辑变更。**
@@ -79,7 +181,7 @@
 
 ### 发布渠道（0.3.0 历史）
 
-- 0.3.0 以 `@lime634/dsh-cobweb@0.3.0` 发布；0.3.1 起改为裸名 `dsh-cobweb`。当前渠道见 [0.3.1](#031--2026-12-20)。
+- 0.3.0 以 `@lime634/dsh-cobweb@0.3.0` 发布；0.3.1 起改为裸名 `dsh-cobweb`。当前渠道见 [0.4.0](#040--2026-12-26)。
 
 ### 验证与已知边界
 

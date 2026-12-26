@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -96,10 +97,11 @@ function setup(packs) {
   return { lib, commands, routes, providers }
 }
 
-test('注册前缀资源路由：不再有 /okf/lib/report exact handler', () => {
+test('注册前缀路由：/okf/net 是 raw handler，其余是 resource；不再有 /okf/lib/report exact handler', () => {
   const { routes } = setup({})
   assert.deepEqual(routes.map((r) => r.path).sort(), [
     '/okf/dash',
+    '/okf/entry',
     '/okf/lib',
     '/okf/net',
     '/okf/sample',
@@ -108,6 +110,14 @@ test('注册前缀资源路由：不再有 /okf/lib/report exact handler', () =>
   ])
   assert.ok(routes.every((r) => r.kind === 'prefix'))
   assert.equal(routes.some((r) => r.path === '/okf/lib/report'), false)
+  // /okf/net 必须走 handler：DSH 的 resource 只答 GET/HEAD，POST /overlay 会到不了处理器。
+  const net = routes.find((r) => r.path === '/okf/net')
+  assert.equal(typeof net.handler, 'function', '/okf/net 应注册 raw handler')
+  assert.equal(net.resource, undefined, '/okf/net 不能只给 resource')
+  for (const r of routes.filter((x) => x.path !== '/okf/net')) {
+    assert.equal(typeof r.resource, 'function', `${r.path} 仍走 resource`)
+    assert.equal(r.handler, undefined, `${r.path} 不该注册 handler`)
+  }
 })
 
 test('库里的包按包名取图：200 + HTML + 同源隔离头', async () => {
@@ -155,7 +165,7 @@ test('仪表盘：能打开，含包名；翻库会留下影响记录', async ()
   assert.doesNotMatch(res.headers.get('content-security-policy'), /allow-same-origin/)
 
   const api = routes.find((r) => r.path === '/okf/lib')
-  const ask = await api.resource(new Request('http://127.0.0.1:3080/okf/lib/ask?q=毛利率&top=5'))
+  const ask = await api.resource(new Request('http://127.0.0.1:3080/okf/lib/ask?q=毛利率&top=5', { headers: { 'x-scribe': '1' } }))
   assert.equal(ask.status, 200)
   const log = fs.readFileSync(path.join(lib, '.state', 'influence.jsonl'), 'utf8')
   assert.match(log, /"kind":"ask"/)
@@ -268,21 +278,42 @@ test('viz 对不存在的包/空的产出给错误，不抛', async () => {
   assert.match(r2.text, /还没有概念/)
 })
 
-test('注册唯一 skill：cobweb，正文去掉 frontmatter', async () => {
+test('注册两个 skill：cobweb 与 memory，正文去掉 frontmatter', async () => {
   const { providers } = setup({})
   assert.equal(providers.length, 1)
   assert.equal(providers[0].name, 'dsh-cobweb')
   const list = await providers[0].list({})
   assert.deepEqual(
     list.map((c) => c.name),
-    ['cobweb'],
+    ['cobweb', 'memory'],
   )
   assert.equal(list[0].rank, 600)
+  assert.equal(list[1].rank, 600)
   const c = await providers[0].get(list[0], {})
   assert.doesNotMatch(c.content, /^---/)
   assert.match(c.content, /项目知识网/)
   assert.match(c.content, /七类概念/)
   assert.match(c.content, /不设计验收/)
+
+  const m = await providers[0].get(list[1], {})
+  assert.equal(m.name, 'memory')
+  assert.match(m.description, /通用记忆/)
+  assert.match(m.description, /人工确认/)
+  assert.match(m.description, /设置 → 记忆/)
+  assert.doesNotMatch(m.content, /^---/)
+  assert.match(m.content, /# 通用记忆（memory）/)
+  for (const tool of ['memory_search', 'memory_read', 'memory_write', 'memory_forget', 'memory_status', 'memory_review']) {
+    assert.match(m.content, new RegExp(tool))
+  }
+  assert.match(m.content, /先读后写/)
+  assert.match(m.content, /candidate/)
+  assert.match(m.content, /设置 → 记忆/)
+  assert.match(m.content, /只由人执行/)
+  assert.match(m.content, /不存凭据/)
+  assert.match(m.content, /确定性摘录/)
+  // 指南不把未实现/限制说成已完成，也不写验收口吻
+  assert.match(m.content, /未接线/)
+  assert.doesNotMatch(m.content, /验收|签字|通过率/)
 })
 
 test('/cobweb ingest 走通：读文件、写概念、说清楚写了几条', async () => {
@@ -307,6 +338,58 @@ test('/cobweb ingest 走通：读文件、写概念、说清楚写了几条', as
   assert.equal(r.kind, 'success', r.text)
   assert.match(r.text, /新增 1 条/)
   assert.ok(fs.existsSync(path.join(root, 'facts', '闸门下限.md')))
+  assert.doesNotMatch(r.text, /本次只处理了|未完成|失败段|warning：/, '完整跑完不应报截断/失败')
+})
+
+test('/cobweb ingest 截断：成功文本显式报“本次只处理了 N/total 段，未完成；再次运行会从下一段继续”+ warning；再跑一次续完', async () => {
+  const lib = tmpLibrary({})
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-out-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'doc-'))
+  const doc = path.join(dir, 'long.md')
+  // 26 个 >400 字的小节：默认 maxSections=24 → 首次只处理 24 段，剩 2 段未处理（truncated）
+  const longDoc = Array.from({ length: 26 }, (_, i) => `## 第 ${i + 1} 节\n\n${'这一段讲第三件事。'.repeat(60)}`).join('\n\n') + '\n'
+  fs.writeFileSync(doc, longDoc, 'utf8')
+  const { ctx, commands } = makeCtx({ text: '{"claims":[]}' })
+  apply(ctx, { bundleDir: root, libraryDir: lib, auto: false })
+
+  const r = await commands[0].handler({ agent: {}, rawInput: `ingest ${doc}` })
+  assert.equal(r.kind, 'success', r.text)
+  assert.match(r.text, /本次只处理了 24\/26 段，未完成；再次运行会从下一段继续/)
+  assert.match(r.text, /warning：/)
+  assert.match(r.text, /maxSections|未处理完|续跑/, 'ingest 自己的 warning 也要露出来')
+
+  // 同一文档再喂：只续跑剩下 2 段；完成后不再报未完成
+  const r2 = await commands[0].handler({ agent: {}, rawInput: `ingest ${doc}` })
+  assert.equal(r2.kind, 'success', r2.text)
+  assert.doesNotMatch(r2.text, /本次只处理了|未完成|warning：/)
+  assert.match(r2.text, /2 段/, '第二次只处理剩下的 2 段')
+})
+
+test('/cobweb ingest 失败段：显式报失败段与“再次运行会重试”，不只藏在 r.failures 里', async () => {
+  const lib = tmpLibrary({})
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-out-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'doc-'))
+  const doc = path.join(dir, 'two.md')
+  // 两段都 >400 字，不会被合并；第 2 段模型调用抛错 → failed_sections=[2]，truncated=false
+  fs.writeFileSync(doc, `## 一\n\n${'甲'.repeat(450)}\n\n## 二\n\n${'乙'.repeat(450)}\n`, 'utf8')
+  const { ctx, commands } = makeCtx({ text: '{"claims":[]}' })
+  let calls = 0
+  ctx.llm.stream = async function* () {
+    calls += 1
+    if (calls >= 2) throw new Error('模拟第 2 段调用失败')
+    yield { type: 'text-delta', text: '{"claims":[]}' }
+    yield { type: 'finish', reason: { kind: 'stop' } }
+  }
+  apply(ctx, { bundleDir: root, libraryDir: lib, auto: false })
+
+  const r = await commands[0].handler({ agent: {}, rawInput: `ingest ${doc}` })
+  assert.equal(r.kind, 'success', r.text)
+  assert.match(r.text, /本次只处理了 1\/2 段，未完成；再次运行会从下一段继续/)
+  assert.match(r.text, /warning：/)
+  assert.match(r.text, /失败段：2（未完成；再次运行会重试这些段）/)
+  assert.match(r.text, /再次运行会重试/)
+  // 旧的失败详情仍在（不是二选一）
+  assert.match(r.text, /有 1 段没过闸：E_CALL 模拟第 2 段调用失败/)
 })
 
 // ---- 面板的数据通道：HTTP，不走命令总线（走命令会在对话里留记录）
@@ -349,6 +432,25 @@ test('面板：写动作必须带 x-scribe 头（跨站请求设不了自定义�
   const ok = await call('/okf/lib/act?op2=disable&slug=demo', { 'x-scribe': '1' })
   assert.equal(ok.status, 200)
   assert.equal((await ok.json()).ok, true)
+})
+
+test('面板：/okf/lib 的 ask/concept/eval 虽走 GET，但写账本/全库扫描，也要求 x-scribe:1（无头 403 且不落账）', async () => {
+  const { lib, call } = libRoute({ demo: { 'index.md': '# demo\n', 'a.md': CONCEPT } })
+  const paths = ['/okf/lib/ask?q=' + encodeURIComponent('毛利率') + '&top=5&lexical=1', '/okf/lib/concept?key=demo%2Fa.md', '/okf/lib/eval']
+  for (const p of paths) {
+    const denied = await call(p)
+    assert.equal(denied.status, 403, `${p} 无头应 403`)
+    const body = await denied.json()
+    assert.equal(body.ok, false)
+    assert.match(body.text, /动作头/)
+  }
+  assert.equal(fs.existsSync(path.join(lib, '.state', 'influence.jsonl')), false, '403 不得写账本')
+  for (const p of paths) {
+    const ok = await call(p, { 'x-scribe': '1' })
+    assert.equal(ok.status, 200, `${p} 带头应 200`)
+    assert.equal((await ok.json()).ok, true, p)
+  }
+  assert.equal(fs.existsSync(path.join(lib, '.state', 'influence.jsonl')), true, '带头后 ask/concept 记账本')
 })
 
 test('面板：停用/启用通过 HTTP 也是挪目录', async () => {
@@ -569,8 +671,8 @@ test('翻库：词面对不上时返回 hint，说得清"这不是排序问题"'
   const { routes } = setup({ demo: { 'index.md': '# demo\n', 'a.md': CONCEPT, 'b.md': CONCEPT.replace('毛利率', '另一条') } })
   const lib = routes.find((r) => r.path === '/okf/lib')
   const ask = async (query) => {
-    // op 取自路径，不是 query（/okf/lib?op=ask 会被当成 state 首页）
-    const res = await lib.resource(new Request(`http://127.0.0.1:3080/okf/lib/ask?q=${encodeURIComponent(query)}&top=5`))
+    // op 取自路径，不是 query（/okf/lib?op=ask 会被当成 state 首页）；ask 写账本，要求 x-scribe:1
+    const res = await lib.resource(new Request(`http://127.0.0.1:3080/okf/lib/ask?q=${encodeURIComponent(query)}&top=5`, { headers: { 'x-scribe': '1' } }))
     return res.json()
   }
   // 命中得上的：不该提示
@@ -587,7 +689,7 @@ test('翻库：词面对不上时返回 hint，说得清"这不是排序问题"'
 test('翻库：装了语义层就用混合，且 ?lexical=1 能退回词面', async () => {
   const { routes } = setup({ demo: { 'index.md': '# demo\n', 'a.md': CONCEPT, 'b.md': CONCEPT.replace('毛利率', '另一条') } })
   const lib = routes.find((r) => r.path === '/okf/lib')
-  const ask = async (qs) => (await lib.resource(new Request(`http://127.0.0.1:3080/okf/lib/ask?${qs}`))).json()
+  const ask = async (qs) => (await lib.resource(new Request(`http://127.0.0.1:3080/okf/lib/ask?${qs}`, { headers: { 'x-scribe': '1' } }))).json()
   // 测试环境没装可选依赖：dense 必须是 null，不能因为缺席就报错
   const plain = await ask('q=' + encodeURIComponent('毛利率'))
   assert.equal(plain.dense, null)
@@ -632,27 +734,59 @@ test('多库：一个进程里按 ?library= 切库，互不影响', async () => 
 
 // ── P5：/okf/net 路由接线（处理器契约在 test/net-api.test.js；这里只守 index.js 接到与 dash 保留） ──
 
-test('/okf/net：prefix 路由接到 createNetHandler；无 x-scribe 403；有头可读 state；只读端点不接受 POST', async () => {
+// 把 route.handler 挂到真实 node:http 服务上：验证“POST 真的到处理器”，而不是靠 resource 假答。
+async function mountRaw(route) {
+  assert.equal(typeof route.handler, 'function', 'route 应提供 raw handler')
+  assert.equal(route.resource, undefined, 'raw handler 路由不应再挂 resource')
+  const server = http.createServer((req, res) => {
+    Promise.resolve(route.handler(req, res)).catch(() => {
+      try {
+        res.destroy()
+      } catch {
+        /* ignore */
+      }
+    })
+  })
+  await new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const { port } = server.address()
+  const base = `http://127.0.0.1:${port}`
+  return {
+    base,
+    request: (p, init) => fetch(base + p, init),
+    async close() {
+      const done = new Promise((resolve) => server.close(resolve))
+      server.closeAllConnections?.()
+      await done
+    },
+  }
+}
+
+test('/okf/net：raw handler 收到真实 POST；无 x-scribe 403；有头可读 state；只读端点 POST 405；HEAD 无 body', async () => {
   // 用临时状态目录：state 的绑定/项目读的是 $DSH_COBWEB_STATE_DIR，不能依赖本机真实状态
   const oldState = process.env.DSH_COBWEB_STATE_DIR
   const stDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-net-state-'))
   process.env.DSH_COBWEB_STATE_DIR = stDir
-  let routes
+  let net
   try {
-    routes = setup({}).routes
+    const { routes } = setup({})
     const route = routes.find((r) => r.path === '/okf/net')
     assert.ok(route, '应注册 /okf/net 前缀路由')
     assert.equal(route.kind, 'prefix')
+    assert.equal(typeof route.handler, 'function', '应注册 raw handler')
+    net = await mountRaw(route)
 
     // 无动作头 → 403 E_FORBIDDEN（防跨站刷 activity/读本地数据）
-    const noHeader = await route.resource(new Request('http://127.0.0.1:3080/okf/net/state'))
+    const noHeader = await net.request('/okf/net/state')
     assert.equal(noHeader.status, 403)
     const noHeaderJson = await noHeader.json()
     assert.equal(noHeaderJson.ok, false)
     assert.equal(noHeaderJson.error.code, 'E_FORBIDDEN')
 
     // 带 x-scribe:1 → 200；即使没有库/项目也能 bootstrap（state 不记 activity、不写文件）
-    const stateRes = await route.resource(new Request('http://127.0.0.1:3080/okf/net/state', { headers: { 'x-scribe': '1' } }))
+    const stateRes = await net.request('/okf/net/state', { headers: { 'x-scribe': '1' } })
     assert.equal(stateRes.status, 200)
     const state = await stateRes.json()
     assert.equal(state.schema, 'dsh-cobweb/net@1')
@@ -662,16 +796,46 @@ test('/okf/net：prefix 路由接到 createNetHandler；无 x-scribe 403；有�
     assert.ok(Array.isArray(state.projects))
     assert.ok(state.counts && typeof state.counts.cases === 'number')
 
-    // 只读端点不接受 POST（只有 /okf/net/overlay 是写入口）
-    const badPost = await route.resource(new Request('http://127.0.0.1:3080/okf/net/state', { method: 'POST', headers: { 'x-scribe': '1', 'content-type': 'application/json' }, body: '{}' }))
-    assert.equal(badPost.status, 405)
+    // HEAD 同状态码与 JSON 头，但正文必须为空
+    const headRes = await net.request('/okf/net/state', { method: 'HEAD', headers: { 'x-scribe': '1' } })
+    assert.equal(headRes.status, 200)
+    assert.match(headRes.headers.get('content-type'), /application\/json/)
+    assert.equal(await headRes.text(), '')
 
-    // overlay POST 缺 x-scribe → 403；未知路径 → 404
-    const ov403 = await route.resource(new Request('http://127.0.0.1:3080/okf/net/overlay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }))
+    // 只读端点 POST → 405（说明 POST 进到了处理器，而不是被宿主的 resource 层先 405）
+    const badPost = await net.request('/okf/net/state', {
+      method: 'POST',
+      headers: { 'x-scribe': '1', 'content-type': 'application/json' },
+      body: '{}',
+    })
+    assert.equal(badPost.status, 405)
+    assert.equal((await badPost.json()).error.code, 'E_METHOD')
+
+    // overlay POST 缺 x-scribe → 403；带 x-scribe 的 bad shape 到业务层 400（不是 405）
+    const ov403 = await net.request('/okf/net/overlay', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    })
     assert.equal(ov403.status, 403)
-    const nf = await route.resource(new Request('http://127.0.0.1:3080/okf/net/nope', { headers: { 'x-scribe': '1' } }))
+    const ov400 = await net.request('/okf/net/overlay', {
+      method: 'POST',
+      headers: { 'x-scribe': '1', 'content-type': 'application/json' },
+      body: '{}',
+    })
+    assert.equal(ov400.status, 400)
+    const ov400Body = await ov400.json()
+    assert.equal(ov400Body.ok, false)
+    assert.notEqual(ov400Body.error.code, 'E_METHOD')
+
+    const nf = await net.request('/okf/net/nope', { headers: { 'x-scribe': '1' } })
     assert.equal(nf.status, 404)
   } finally {
+    try {
+      await net?.close()
+    } catch {
+      /* ignore */
+    }
     if (oldState === undefined) delete process.env.DSH_COBWEB_STATE_DIR
     else process.env.DSH_COBWEB_STATE_DIR = oldState
     try { fs.rmSync(stDir, { recursive: true, force: true }) } catch {}
@@ -681,13 +845,18 @@ test('/okf/net：prefix 路由接到 createNetHandler；无 x-scribe 403；有�
 test('/okf/net：错误响应是 JSON（不回 HTML/堆栈）；x-scribe 头+路径前缀都归处理器', async () => {
   const { routes } = setup({})
   const route = routes.find((r) => r.path === '/okf/net')
-  const res = await route.resource(new Request('http://127.0.0.1:3080/okf/net/case?ref=case:c-0000000000', { headers: { 'x-scribe': '1' } }))
-  assert.equal(res.status, 404)
-  assert.match(res.headers.get('content-type'), /application\/json/)
-  const body = await res.json()
-  assert.equal(body.ok, false)
-  assert.equal(body.error.code, 'E_NOT_FOUND')
-  assert.equal('stack' in body.error, false)
+  const net = await mountRaw(route)
+  try {
+    const res = await net.request('/okf/net/case?ref=case:c-0000000000', { headers: { 'x-scribe': '1' } })
+    assert.equal(res.status, 404)
+    assert.match(res.headers.get('content-type'), /application\/json/)
+    const body = await res.json()
+    assert.equal(body.ok, false)
+    assert.equal(body.error.code, 'E_NOT_FOUND')
+    assert.equal('stack' in body.error, false)
+  } finally {
+    await net.close()
+  }
 })
 
 test('/okf/dash 保留一版（deprecated）：路由与 HTML 仍在；客户端不再引用 /okf/dash', async () => {
@@ -708,6 +877,7 @@ test('/okf/net：多库按 ?library= 切库（走 index.js 的 withLibrary）；
   const oldState = process.env.DSH_COBWEB_STATE_DIR
   const stDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-net-state-'))
   process.env.DSH_COBWEB_STATE_DIR = stDir
+  let net
   try {
     const libA = tmpLibrary({ alpha: { 'index.md': '# a\n', 'a.md': CONCEPT } })
     const libB = tmpLibrary({ beta: { 'index.md': '# b\n', 'b.md': CONCEPT.replace('毛利率', '周转率') } })
@@ -721,7 +891,9 @@ test('/okf/net：多库按 ?library= 切库（走 index.js 的 withLibrary）；
       auto: false,
     })
     const route = routes.find((r) => r.path === '/okf/net')
-    const call = (qs) => route.resource(new Request(`http://127.0.0.1:3080/okf/net/state${qs}`, { headers: { 'x-scribe': '1' } })).then((r) => r.json())
+    net = await mountRaw(route)
+    const call = (qs) =>
+      net.request(`/okf/net/state${qs}`, { headers: { 'x-scribe': '1' } }).then((r) => r.json())
 
     const a = await call('?library=alpha')
     assert.equal(a.ok, true)
@@ -737,6 +909,11 @@ test('/okf/net：多库按 ?library= 切库（走 index.js 的 withLibrary）；
     const none = await call('')
     assert.equal(none.library.id, 'alpha')
   } finally {
+    try {
+      await net?.close()
+    } catch {
+      /* ignore */
+    }
     if (oldState === undefined) delete process.env.DSH_COBWEB_STATE_DIR
     else process.env.DSH_COBWEB_STATE_DIR = oldState
     try {

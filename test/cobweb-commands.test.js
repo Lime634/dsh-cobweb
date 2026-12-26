@@ -6,8 +6,10 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { apply } from '../index.js'
-import { overlayFor, readBasis } from '../src/cobweb/index.js'
-import { setupEnv, cleanupEnv, readJson, readActivityRows, FIXTURES_DIR } from './cobweb-env.mjs'
+import { overlayFor, readBasis, loadCase } from '../src/cobweb/index.js'
+import { legacyCaseId } from '../src/cobweb/ids.js'
+import { acquireFileLock, releaseFileLock } from '../src/lock.js'
+import { setupEnv, cleanupEnv, readJson, readActivityRows, FIXTURES_DIR, PLUGIN_DIR } from './cobweb-env.mjs'
 
 function fakeCtx() {
   const registered = []
@@ -171,6 +173,9 @@ test('/cobweb case freeze|add：把源+草稿冻结成只读案例（锚点/sour
     )
     const frozen = await run('case freeze . --id c-bbbbbbbbbb')
     assert.equal(frozen.kind, 'success', frozen.text)
+    // 提示必须指向真正可用的人工确认入口，不再承诺 /cobweb verify（它只认包内概念路径）
+    assert.match(frozen.text, /\/cobweb case verify c-bbbbbbbbbb/)
+    assert.doesNotMatch(frozen.text, /走 \/cobweb verify/)
     const caseDir = path.join(env.lib, 'cases', 'c-bbbbbbbbbb')
     assert.ok(fs.existsSync(path.join(caseDir, 'case.md')), '应生成 case.md')
     assert.ok(fs.existsSync(path.join(caseDir, 'index.md')), '应生成根 index.md')
@@ -341,6 +346,223 @@ test('cobweb_check / session 绑定边界：find/show/check 只在未显式传 r
     } finally {
       cleanupEnv(alt)
     }
+  } finally {
+    cleanupEnv(env)
+  }
+})
+
+// ── 案例人工确认：/cobweb case verify（只对库内新式案例） ──────────────
+
+function snapshotDir(dir) {
+  const out = {}
+  const walk = (d, base = '') => {
+    if (!fs.existsSync(d)) return
+    for (const ent of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const rel = base ? `${base}/${ent.name}` : ent.name
+      const full = path.join(d, ent.name)
+      if (ent.isDirectory()) walk(full, rel)
+      else if (ent.isFile()) out[rel] = fs.readFileSync(full, 'base64')
+    }
+  }
+  walk(dir)
+  return out
+}
+
+test('/cobweb case verify：只确认库内新式案例；追加 human verified、draft→stable、保留未知字段/正文/历史、写案例 log；错误码', async () => {
+  const env = setupEnv()
+  try {
+    const { run } = boot(env)
+    const caseFile = path.join(env.newCaseDir, 'case.md')
+    // 塞一个未知字段 + 一段正文标记：确认后都必须原样保留
+    const seeded = fs
+      .readFileSync(caseFile, 'utf8')
+      .replace('status: draft\n', 'status: draft\ncustom_field: { keep: "ok", tags: [a, b] }\n')
+    fs.writeFileSync(caseFile, seeded)
+    const generatedAt = '2026-12-19T12:10:00.000Z'
+    const bodyMarker = '## 决定\n\n* d1 用甲。'
+    const oldFile = path.join(env.packDir, 'cases', 'old-a.md')
+    const oldBefore = fs.readFileSync(oldFile, 'utf8')
+
+    const r = await run('case verify c-aaaaaaaaaa')
+    assert.equal(r.kind, 'success', r.text)
+    assert.match(r.text, /human:lime/)
+    assert.match(r.text, /stable/)
+    assert.match(r.text, /不是验收/)
+    const lc = loadCase('case:c-aaaaaaaaaa', { libraryDir: env.lib })
+    assert.equal(lc.found, true)
+    assert.equal(lc.tier, 'human-reviewed')
+    assert.equal(lc.meta.status, 'stable')
+    assert.equal(lc.meta.generated.at, generatedAt, '人确认不刷新 generated（trust 判据靠 verified.at >= generated.at）')
+    assert.deepEqual(lc.meta.verified.map((v) => v.by), ['human:lime'])
+    assert.equal(lc.meta.custom_field.keep, 'ok', '未知字段保留')
+    assert.deepEqual(lc.meta.custom_field.tags, ['a', 'b'])
+    const after = fs.readFileSync(caseFile, 'utf8')
+    assert.ok(after.includes(bodyMarker), '正文原样保留')
+    assert.match(after, /assets\/src\/a\.js#f/, '锚点字段保留')
+    const log = fs.readFileSync(path.join(env.newCaseDir, 'log.md'), 'utf8')
+    assert.match(log, /^## \d{4}-\d{2}-\d{2}/)
+    assert.match(log, /确认「案例乙」（human:lime）/)
+
+    // --by human:<id> 覆盖配置的 userName；已有 verified 历史保留（追加），日志最新在上
+    const r2 = await run('case verify c-aaaaaaaaaa --by human:alice')
+    assert.equal(r2.kind, 'success', r2.text)
+    assert.match(r2.text, /human:alice/)
+    const lc2 = loadCase('case:c-aaaaaaaaaa', { libraryDir: env.lib })
+    assert.deepEqual(lc2.meta.verified.map((v) => v.by), ['human:lime', 'human:alice'])
+    const log2 = fs.readFileSync(path.join(env.newCaseDir, 'log.md'), 'utf8')
+    assert.match(log2, /human:alice/)
+    assert.match(log2, /human:lime/)
+    assert.ok(log2.indexOf('human:alice') < log2.indexOf('human:lime'), '同日日志最新在上')
+
+    // 错误：缺参 / 非法 ID / 不存在 / 旧式案例只读 / 非 human 的 --by
+    const usage = await run('case verify')
+    assert.equal(usage.kind, 'error')
+    assert.match(usage.text, /用法/)
+    const badId = await run('case verify nope')
+    assert.equal(badId.kind, 'error')
+    assert.match(badId.text, /E_CASE_ID/)
+    const missing = await run('case verify c-0000000000')
+    assert.equal(missing.kind, 'error')
+    assert.match(missing.text, /E_CASE_NOT_FOUND/)
+    const legacy = await run(`case verify ${legacyCaseId('demo', 'cases/old-a.md')}`)
+    assert.equal(legacy.kind, 'error')
+    assert.match(legacy.text, /E_CASE_NOT_NEW/)
+    const badBy = await run('case verify c-aaaaaaaaaa --by ai:bot')
+    assert.equal(badBy.kind, 'error')
+    assert.match(badBy.text, /E_ARGS/)
+    assert.equal(fs.readFileSync(oldFile, 'utf8'), oldBefore, '旧式案例只读：一个字节都不动')
+  } finally {
+    cleanupEnv(env)
+  }
+})
+
+test('/cobweb case verify：纯案例库（只有 <lib>/cases/<id>/，没有 packs/）也能人工确认', async () => {
+  const env = setupEnv()
+  const pureLib = fs.mkdtempSync(path.join(os.tmpdir(), 'cobweb-pure-cases-'))
+  try {
+    const cid = 'c-dddddddddd'
+    const dir = path.join(pureLib, 'cases', cid)
+    fs.mkdirSync(path.join(dir, 'assets', 'src'), { recursive: true })
+    fs.writeFileSync(path.join(dir, 'assets', 'src', 'a.js'), 'export const x = 1\n')
+    fs.writeFileSync(
+      path.join(dir, 'case.md'),
+      [
+        '---',
+        'type: Case',
+        'case_id: c-dddddddddd',
+        'title: 纯案例库演示',
+        'description: 没有 packs/ 也能确认',
+        'status: draft',
+        'generated: { by: dsh-cobweb/0.3.0, at: "2026-12-19T12:10:00.000Z" }',
+        'sources: [ { id: s1, resource: "assets/src/a.js", title: "快照" } ]',
+        'family: demo-family',
+        'source: { kind: local, resource: "project:p-00000000-0000-4000-8000-000000000000", verifiability: none }',
+        'snapshot: { kind: folder, source: "src/", frozen_at: "2026-12-19T12:00:00.000Z", verifiability: copied }',
+        'anchors:',
+        '  - { id: a1, at: "assets/src/a.js#x", kind: function, note: "x 函数" }',
+        'decisions: []',
+        '---',
+        '',
+        '正文保留。',
+        '',
+      ].join('\n'),
+    )
+    assert.equal(fs.existsSync(path.join(pureLib, 'packs')), false, '纯案例库没有 packs/')
+    const { run } = boot({ ...env, lib: pureLib })
+    const r = await run('case verify c-dddddddddd')
+    assert.equal(r.kind, 'success', r.text)
+    assert.match(r.text, /human:lime/)
+    const after = fs.readFileSync(path.join(dir, 'case.md'), 'utf8')
+    assert.match(after, /status: stable/)
+    assert.match(after, /by: "human:lime"/)
+    assert.match(after, /正文保留。/)
+    assert.ok(fs.existsSync(path.join(dir, 'log.md')), '案例 log.md 写入')
+  } finally {
+    try {
+      fs.rmSync(pureLib, { recursive: true, force: true })
+    } catch {
+      /* ignore */
+    }
+    cleanupEnv(env)
+  }
+})
+
+// ── 项目复盘流程已移除：/cobweb project review 不再注册、reviewCandidates 模块不再存在 ──
+
+test('/cobweb project review 已移除：命令报未知子命令、hint 不再列出 review、review.js 不再存在', async () => {
+  const env = setupEnv()
+  try {
+    const { run, scribe } = boot(env)
+    const r = await run('project review')
+    assert.equal(r.kind, 'error', r.text)
+    assert.match(r.text, /未知子命令：project review/)
+    assert.match(r.text, /可用：init \/ status \/ list \/ use/)
+    assert.doesNotMatch(r.text, /可用：[^）]*review/, '可用子命令列表不应再含 review')
+    // 命令 hint 不再列出 review 子命令。
+    const hint = String(scribe.input?.hint ?? '')
+    assert.match(hint, /project init\|status\|list\|use \|/)
+    assert.equal(hint.includes('project init|status|list|use|review'), false)
+    // reviewCandidates 模块已删除：文件不存在、动态导入失败。
+    assert.equal(fs.existsSync(path.join(PLUGIN_DIR, 'src', 'cobweb', 'review.js')), false, 'src/cobweb/review.js 应已删除')
+    await assert.rejects(() => import('../src/cobweb/review.js'), /Cannot find module|ERR_MODULE_NOT_FOUND/)
+    // 同一命令下的 project init/status 仍正常（减法只删 review）。
+    const init = await run('project init')
+    assert.equal(init.kind, 'success', init.text)
+    const status = await run('project status')
+    assert.equal(status.kind, 'success', status.text)
+    assert.match(status.text, /项目 p-/)
+  } finally {
+    cleanupEnv(env)
+  }
+})
+
+// ── project init 的锁：与 cobweb_write 同一把项目写锁 ───────────────────
+
+test('/cobweb project init 在项目写锁内：外部租约占用时 E_LOCKED 且不写 basis/index；释放后成功', async () => {
+  const env = setupEnv()
+  try {
+    const { run } = boot(env)
+    fs.mkdirSync(env.webDir, { recursive: true })
+    const held = acquireFileLock(env.webDir)
+    assert.ok(held, '测试应先拿到项目写锁')
+    try {
+      const blocked = await run('project init')
+      assert.equal(blocked.kind, 'error', blocked.text)
+      assert.match(blocked.text, /E_LOCKED/)
+      assert.equal(fs.existsSync(path.join(env.webDir, 'basis.json')), false, '锁被占时不得写 basis')
+      assert.equal(fs.existsSync(path.join(env.webDir, 'index.md')), false, '锁被占时不得写索引')
+    } finally {
+      releaseFileLock(held)
+    }
+    const ok = await run('project init')
+    assert.equal(ok.kind, 'success', ok.text)
+    assert.equal(fs.existsSync(path.join(env.webDir, 'basis.json')), true)
+    assert.equal(fs.existsSync(path.join(env.webDir, 'index.md')), true)
+  } finally {
+    cleanupEnv(env)
+  }
+})
+
+test('/cobweb project init 与 cobweb_write 并发：同一把项目锁排队，两者都成功且最终一致', async () => {
+  const env = setupEnv()
+  try {
+    const { run, byName } = boot(env)
+    const exec = { agent: { session: { id: 'sess-cmd', header: { cwd: env.root } } } }
+    const [init, write] = await Promise.all([
+      run('project init'),
+      byName.get('cobweb_write').execute(
+        { path: 'overview.md', type: 'Overview', title: '并发项目', description: '并发写入。', body: '正文。' },
+        exec,
+      ),
+    ])
+    assert.equal(init.kind, 'success', init.text)
+    assert.equal(write.ok, true, JSON.stringify(write.issues ?? []))
+    const basis = readJson(path.join(env.webDir, 'basis.json'))
+    assert.equal(basis.project_id, write.project_id, 'init 与 write 看到同一个项目 ID')
+    assert.ok(fs.existsSync(path.join(env.webDir, 'overview.md')))
+    assert.ok(fs.existsSync(path.join(env.webDir, 'index.md')))
+    assert.ok(fs.existsSync(path.join(env.webDir, 'log.md')))
+    assert.match(fs.readFileSync(path.join(env.webDir, 'index.md'), 'utf8'), /并发项目/)
   } finally {
     cleanupEnv(env)
   }

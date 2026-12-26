@@ -36,6 +36,7 @@ import {
   isQuestionKey,
   isRfc3339,
   isCaseId,
+  isUrlRef,
   parseRef,
   sha256hex,
   createPackDigestCache,
@@ -82,7 +83,7 @@ export const DIR_LABEL = {
   architecture: '架构（Architecture）',
 }
 
-const DEFAULT_PLUGIN_VERSION = '0.3.1'
+const DEFAULT_PLUGIN_VERSION = '0.4.0'
 
 function readPackageVersion() {
   try {
@@ -204,7 +205,8 @@ export function scanWeb(webDir) {
 export function refExists(libraryDir, ref) {
   const r = String(ref ?? '').trim()
   if (!r) return false
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(r) || /^(?:doi|arxiv|urn):/i.test(r)) return true
+  // 与 ids.isUrlRef 同一把尺：只认 http(s)/doi/arxiv/urn，file/ftp/dsh 等不算公开 URL。
+  if (isUrlRef(r)) return true
   const lib = String(libraryDir ?? '').trim()
   if (!lib) return false
   const norm = r.replace(/\\/g, '/').replace(/^\.\/+/, '')
@@ -235,9 +237,14 @@ export function buildResolveCtx({ root, webDir = 'cobweb', libraryDir = '', proj
   const lib = String(libraryDir ?? '').trim()
   const libAbs = lib ? path.resolve(lib) : ''
   const rootAbs = root ? path.resolve(root) : null
+  // 知识网目录原样交给 anchors.js：绝对路径直接用，相对路径保留相对（由解析方按项目根拼）。
+  const webDirNorm = path.isAbsolute(String(webDir)) ? path.normalize(String(webDir)) : String(webDir || 'cobweb')
   let annRaw = annotations
   let disc = null
-  if (libAbs && fs.existsSync(path.join(libAbs, 'packs'))) {
+  // 纯案例库（只有 <lib>/cases、没有 <lib>/packs）也要能发现案例；packs 只在存在时扫。
+  const hasPacks = Boolean(libAbs) && fs.existsSync(path.join(libAbs, 'packs'))
+  const hasCases = Boolean(libAbs) && fs.existsSync(path.join(libAbs, 'cases'))
+  if (libAbs && (hasPacks || hasCases)) {
     if (annRaw === undefined) {
       const ar = readAnnotations(libAbs)
       annRaw = ar.ok ? ar.annotations : null
@@ -253,9 +260,10 @@ export function buildResolveCtx({ root, webDir = 'cobweb', libraryDir = '', proj
     const rr = readRegistry()
     projs = rr.ok ? rr.registry.projects : []
   }
-  const rb = rootAbs ? readBasis(rootAbs, { webDir }) : { ok: true, present: false, basis: null }
+  const rb = rootAbs ? readBasis(rootAbs, { webDir: webDirNorm }) : { ok: true, present: false, basis: null }
   const pid = projectId ?? (rb.ok && rb.present ? rb.basis?.project_id ?? null : null)
   return {
+    webDir: webDirNorm,
     libraryDir: libAbs,
     packDigest: libAbs ? createPackDigestCache(libAbs) : () => null,
     annotations: disc ? annRaw : undefined,
@@ -267,6 +275,21 @@ export function buildResolveCtx({ root, webDir = 'cobweb', libraryDir = '', proj
     projectRoot: rootAbs,
     project_id: pid,
   }
+}
+
+// 传给 resolver 的 webDir：绝对路径若在项目根内，转成"相对项目根"。
+// 这样 anchors 对**外部** project 目标会按目标根拼同一相对目录（如 <rootB>/cobweb），
+// 而不是拿当前项目的绝对路径去套别人的根；当前项目自身仍等价于 rootAbs + rel。
+// buildResolveCtx 对外返回的 webDir 仍按调用方传入的形态（绝对 normalize / 相对保留）。
+function resolverWebDir(rootAbs, webAbs) {
+  const w = String(webAbs ?? '').trim()
+  if (!w) return 'cobweb'
+  if (!path.isAbsolute(w)) return w
+  const norm = path.normalize(w)
+  if (!rootAbs) return norm
+  const rel = path.relative(rootAbs, norm)
+  if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) return rel.split(path.sep).join('/')
+  return norm
 }
 
 function codeError(code, message, extra = {}) {
@@ -436,7 +459,6 @@ function validateDecisionFields(m, { rctx, strict, at }) {
         if (m.review[k] != null && !oneLine(asString(m.review[k]))) at('E_DECISION_SHAPE', `review.${k} 必须是单行字符串`)
       }
       if (m.review.at != null && !isRfc3339(asString(m.review.at).trim())) at('E_DECISION_SHAPE', `review.at 不是 RFC3339：'${m.review.at}'`)
-      if (verdict !== '未知' && m.outcome == null) at('W_REVIEW_NO_OUTCOME', 'review.verdict≠未知 但没有 outcome（不自动补）')
     }
   }
   if (m.influences != null) {
@@ -569,7 +591,7 @@ export function validateConcept({
     : path.resolve(rootAbs, 'cobweb')
   let rctx = ctx
   const getCtx = () => {
-    if (!rctx) rctx = buildResolveCtx({ root: rootAbs, webDir: webAbs, libraryDir })
+    if (!rctx) rctx = buildResolveCtx({ root: rootAbs, webDir: resolverWebDir(rootAbs, webAbs), libraryDir })
     return rctx
   }
 
@@ -955,8 +977,10 @@ function appendLogFile(web, today, lines) {
   writeAtomic(p, content)
 }
 
+// stable 的信任必须与索引/检查用的 tierOf 同一把尺：只有 generated.at 之后的人确认才算 human-reviewed。
+// 旧 verified（早于本次 generated.at）不能让 agent 改写后的 stable 继续 stable。
 function hasHumanVerified(meta) {
-  return Array.isArray(meta?.verified) && meta.verified.some((v) => asString(v?.by).trim().startsWith('human:'))
+  return tierOf(meta) === 'human-reviewed'
 }
 
 // ── 写事务 / 冲突 / 日志（P4 §4） ─────────────────────────────────────
@@ -1057,12 +1081,186 @@ function indexOps(web, concepts, project) {
   return ops
 }
 
+// ── 写前加固：influence 版本钉住 / YAML 往返 / 日志字段级变化 ──
+
+const LOG_FIELD_ORDER = [
+  'type', 'title', 'description', 'status', 'superseded_by', 'sources', 'paths', 'refs', 'tags', 'anchors',
+  'question_key', 'options', 'choice', 'why', 'decided_at', 'influences', 'alternatives', 'outcome', 'review',
+]
+
+function isEmptyFieldValue(v) {
+  if (v == null) return true
+  if (typeof v === 'string') return v.trim() === ''
+  if (Array.isArray(v)) return v.length === 0
+  return false
+}
+
+// 键顺序无关的深度比较；直接 JSON.stringify 会因对象键顺序不同误判。
+function canonicalValue(v) {
+  if (Array.isArray(v)) return v.map(canonicalValue)
+  if (isPlainObject(v)) {
+    const out = {}
+    for (const k of Object.keys(v).sort()) out[k] = canonicalValue(v[k])
+    return out
+  }
+  return v
+}
+
+function sameValue(a, b) {
+  return JSON.stringify(canonicalValue(a)) === JSON.stringify(canonicalValue(b))
+}
+
+// 对缺失 version 的 influences，按 resolveAnchorRef 解析出的目标版本写回：
+// theory → 节点 ID 里的 digest；case → casefile:/snapshot: 版本；project → cobweb: 版本。
+// 已写 version（含不合法的空串，交给校验报 E_INFLUENCE_VERSION）不改；无法解析则不写。
+// 当前项目自身（project 且 project_id === 当前项目）跳过自动钉：project 版本是整份 cobweb 的摘要，
+// 写这条 Decision 本身就会让它变化，钉进去会立刻自引用成"陈旧"；留空，等需要时由写者显式钉。
+// 外部 project、theory、case 仍照常自动钉。
+function pinInfluenceVersions(meta, rctx) {
+  if (!Array.isArray(meta.influences)) return
+  meta.influences = meta.influences.map((inf) => {
+    if (!isPlainObject(inf)) return inf
+    if (inf.version !== undefined && inf.version !== null) return inf
+    const node = asString(inf.node).trim()
+    if (!node) return inf
+    const p = parseRef(node)
+    if (!p.ok || p.type === 'url' || p.type === 'legacy') return inf
+    const res = resolveAnchorRef(node, rctx)
+    if (!res.syntax_ok || !res.resolved) return inf
+    const selfProject = res.kind === 'project' && rctx?.project_id != null && res.project_id === rctx.project_id
+    if (selfProject) return inf
+    const version = res.kind === 'theory' ? res.digest ?? null : res.version ?? null
+    if (!version) return inf
+    return { ...inf, version }
+  })
+}
+
+// 序列化结果的期望视图：与 bundle.js 写出规则逐条对应（顶层 null/空数组省略；对象里的 null 省略；
+// 数组里的 null/undefined 写成 null；标量保留字符串/布尔/null——number 会被读成字符串，必须报错而不是静默丢类型）。
+function yamlExpected(v) {
+  if (v == null) return null
+  if (Array.isArray(v)) return v.map(yamlExpected)
+  if (isPlainObject(v)) {
+    const out = {}
+    for (const [k, val] of Object.entries(v)) {
+      if (val == null) continue
+      out[k] = yamlExpected(val)
+    }
+    return out
+  }
+  return v
+}
+
+function yamlRoundTripExpected(meta) {
+  const out = {}
+  for (const [k, v] of Object.entries(meta ?? {})) {
+    if (v == null) continue
+    if (Array.isArray(v) && v.length === 0) continue
+    out[k] = yamlExpected(v)
+  }
+  return out
+}
+
+// Date/Map/RegExp 等非普通对象会被 flowMap 写成 {}（类型静默丢失）：严格往返前先点名。
+function findNonPlainObject(value, trail = '') {
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const hit = findNonPlainObject(value[i], trail ? `${trail}[${i}]` : `[${i}]`)
+      if (hit) return hit
+    }
+    return null
+  }
+  if (value && typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value)
+    if (proto !== Object.prototype && proto !== null) return trail || 'value'
+    for (const [k, v] of Object.entries(value)) {
+      const hit = findNonPlainObject(v, trail ? `${trail}.${k}` : k)
+      if (hit) return hit
+    }
+  }
+  return null
+}
+
+// 序列化后、落盘前：严格 parse-back 并与 meta/body 比对；失败 E_YAML_ROUNDTRIP，零落盘。
+function assertYamlRoundTrip(rel, meta, body, serialized) {
+  const nonPlain = findNonPlainObject(meta)
+  if (nonPlain) {
+    const message = `结构化字段 ${nonPlain} 不是普通对象/数组/标量（Date/Map/RegExp 等会被 YAML 写成 {}，无法无损往返）；请转成字符串或普通对象（写前拒绝，未落盘）`
+    throw codeError('E_YAML_ROUNDTRIP', message, {
+      path: rel,
+      issues: [{ level: 'FAIL', code: 'E_YAML_ROUNDTRIP', path: rel, message }],
+    })
+  }
+  const expectedBody = String(body ?? '').replace(/^\n+/, '').trimEnd() + '\n'
+  let parsed
+  let backBody
+  try {
+    const doc = splitDocument(serialized)
+    if (!doc.hasFrontmatter) throw new Error('序列化结果没有 frontmatter')
+    parsed = parseYaml(doc.frontmatter)
+    backBody = doc.body
+  } catch (e) {
+    const message = `序列化结果无法严格读回：${e?.message ?? e}（写前拒绝，未落盘）`
+    throw codeError('E_YAML_ROUNDTRIP', message, {
+      path: rel,
+      issues: [{ level: 'FAIL', code: 'E_YAML_ROUNDTRIP', path: rel, message }],
+    })
+  }
+  const expected = yamlRoundTripExpected(meta)
+  const metaOk = isPlainObject(parsed) && sameValue(expected, parsed)
+  // splitDocument 在闭合 --- 后保留一个换行：读回正文 = '\n' + 序列化正文。
+  const bodyOk = backBody === `\n${expectedBody}`
+  if (!metaOk || !bodyOk) {
+    const parts = []
+    if (!metaOk) {
+      const expKeys = Object.keys(expected)
+      const gotKeys = isPlainObject(parsed) ? Object.keys(parsed) : []
+      parts.push(
+        `meta 不能无损往返（写入字段 ${expKeys.join(',') || '无'}；读回字段 ${gotKeys.join(',') || '无'}；number/特殊键名等会被 YAML 读成别的类型或结构，请改成字符串）`,
+      )
+    }
+    if (!bodyOk) parts.push('正文不能无损往返')
+    const message = `${parts.join('；')}（写前拒绝，未落盘）`
+    throw codeError('E_YAML_ROUNDTRIP', message, {
+      path: rel,
+      issues: [{ level: 'FAIL', code: 'E_YAML_ROUNDTRIP', path: rel, message }],
+    })
+  }
+}
+
+// 更新时给 log.md 的字段级变化：+新增 / -清空 / ~修改；generated 不算内容变化。
+function logFieldChanges(prevMeta, meta, prevBody, nextBody) {
+  const tokens = []
+  const keys = new Set([...Object.keys(prevMeta ?? {}), ...Object.keys(meta ?? {})])
+  const ordered = [
+    ...LOG_FIELD_ORDER.filter((k) => keys.has(k)),
+    ...[...keys].filter((k) => !LOG_FIELD_ORDER.includes(k)).sort(),
+  ]
+  for (const k of ordered) {
+    if (k === 'generated') continue
+    const a = prevMeta?.[k]
+    const b = meta?.[k]
+    if (isEmptyFieldValue(a) && isEmptyFieldValue(b)) continue
+    if (sameValue(a, b)) continue
+    if (isEmptyFieldValue(a)) tokens.push(`+${k}`)
+    else if (isEmptyFieldValue(b)) tokens.push(`-${k}`)
+    else tokens.push(`~${k}`)
+  }
+  const aBody = String(prevBody ?? '').replace(/^\n+/, '').trimEnd()
+  const bBody = String(nextBody ?? '').replace(/^\n+/, '').trimEnd()
+  if (aBody !== bBody) tokens.push(!aBody ? '+body' : !bBody ? '-body' : '~body')
+  return tokens
+}
+
 // 写一条概念（新建或更新）——同步核心；工具层在 withBundleLock 内调用（P4 §2.3）。
 //
 // 更新时：省略的字段保留原值；unknown 字段、verified、sources 原样保留；
-// generated 每次刷新 by/at；status 缺省时写 draft；已有的 stable 只有在有 human verified
-// 撑着时才保留，否则 agent 改写后回到 draft（机器不能给自己发稳定背书）。
-// 校验只对 FAIL 抛；WARN 随结果返回。全部落盘（概念→索引→日志→basis）在失败时回滚。
+// generated 每次刷新 by/at；status 缺省时写 draft；已有的 stable 只有在 tierOf 仍为
+// human-reviewed（generated.at 之后的 human: verified）时才保留，否则 agent 改写后回到 draft。
+// Decision 可由 agent 原地修订/删除/改类型（不再有定义字段不可变检查）；influences 缺 version 时自动按目标钉住；
+// 类型/状态切换后不再适用的旧字段（决定专属字段、superseded_by）未显式传入时默认去掉，显式传入仍走形状校验。
+// 序列化后先严格 parse-back（失败 E_YAML_ROUNDTRIP，零落盘）再校验；校验只对 FAIL 抛、WARN 随结果返回。
+// 全部落盘（概念→索引→日志→basis）在失败时回滚。
 export function writeConcept({
   webDir,
   projectRoot,
@@ -1137,20 +1335,38 @@ export function writeConcept({
     if (typeof meta[key] === 'string') meta[key] = meta[key].trim()
   }
 
-  // Decision append-only：已有 Decision 不能改 type 离开 Decision（P4 §2.3/§4）。
-  if (prevMeta && prevMeta.type === 'Decision' && meta.type !== 'Decision') {
-    throw codeError('E_DECISION_REMOVE', `已有 Decision 不能改成 ${meta.type || '（空）'}；用 status: deprecated + superseded_by 或新建文件取代`)
+  // 类型/状态切换后不再适用的旧字段默认去掉（调用方显式传入的仍交给 validateConcept 形状校验）：
+  // - Decision → 非 Decision：旧的决定专属字段不再保留，避免改类型被 E_FIELD_NOT_APPLICABLE 卡住；
+  // - deprecated → 非 deprecated：superseded_by 只在 deprecated 时接受，默认清掉以便直接改回。
+  if (asString(prevMeta.type).trim() === 'Decision' && meta.type !== 'Decision') {
+    for (const k of DECISION_ONLY_FIELDS) {
+      if (given[k] === undefined) delete meta[k]
+    }
+  }
+  if (
+    asString(prevMeta.status).trim() === 'deprecated' &&
+    asString(meta.status).trim() !== 'deprecated' &&
+    given.superseded_by === undefined
+  ) {
+    delete meta.superseded_by
   }
 
-  // status：没写就 draft；stable 若无 human verified 则随本次 agent 改写回到 draft。
+  // 解析上下文：校验与 influence 版本钉住共用。
+  const rctx = buildResolveCtx({ root: project, webDir: resolverWebDir(project, web), libraryDir })
+
+  // influence 版本自动钉住（只对 Decision；只补缺失的 version）。
+  if (meta.type === 'Decision') pinInfluenceVersions(meta, rctx)
+
+  // generated：总是由本工具署名；保留 generated 里其它未知键。
+  // 先刷新 generated 再判 stable：hasHumanVerified 用 tierOf，需要本次 generated.at。
+  const prevGen = isPlainObject(prevMeta.generated) ? prevMeta.generated : {}
+  meta.generated = { ...prevGen, by: producerOf(pluginVersion), at: new Date(now).toISOString() }
+
+  // status：没写就 draft；stable 若无本轮仍有效的人确认（tierOf === human-reviewed）则回到 draft。
   const rawStatus = asString(meta.status).trim()
   if (!rawStatus) meta.status = 'draft'
   else if (rawStatus === 'stable' && !hasHumanVerified(meta)) meta.status = 'draft'
   else meta.status = rawStatus
-
-  // generated：总是由本工具署名；保留 generated 里其它未知键。
-  const prevGen = isPlainObject(prevMeta.generated) ? prevMeta.generated : {}
-  meta.generated = { ...prevGen, by: producerOf(pluginVersion), at: new Date(now).toISOString() }
 
   const nextBody = body === undefined ? (existing?.body ?? '') : asString(body ?? '')
 
@@ -1162,8 +1378,12 @@ export function writeConcept({
     })
   }
 
+  // 序列化后、落盘前严格 parse-back：不能无损读回的值写不进去（E_YAML_ROUNDTRIP，零落盘）。
+  // 必须在任何写/冲突检查之前；落盘用的就是这里校验过的同一份序列化字节。
+  const serialized = serializeConcept(meta, nextBody)
+  assertYamlRoundTrip(r, meta, nextBody, serialized)
+
   // 校验（写 strict）：FAIL 抛、WARN 收集；refs/influences/implements/anchors 走 anchors.js resolver。
-  const rctx = buildResolveCtx({ root: project, webDir: web, libraryDir })
   const issues = validateConcept({
     rel: r,
     meta,
@@ -1179,33 +1399,21 @@ export function writeConcept({
   if (fails.length) throw failError(issues)
   const warnings = issues.filter((i) => i.level !== 'FAIL')
 
-  // 已有 Decision 的 question_key/choice/options/decided_at 变化：成功但 WARN（建议新建 + superseded_by）。
-  if (existing && prevMeta.type === 'Decision' && meta.type === 'Decision') {
-    const changed = []
-    for (const k of ['question_key', 'choice', 'options', 'decided_at']) {
-      if (prevMeta[k] !== undefined && JSON.stringify(prevMeta[k]) !== JSON.stringify(meta[k])) changed.push(k)
-    }
-    if (changed.length) {
-      warnings.push({
-        level: 'WARN',
-        code: 'W_DECISION_CHANGED',
-        path: r,
-        message: `已有 Decision 的 ${changed.join('/')} 被改动（已写入；建议新建文件 + 旧文件 superseded_by，decided_at 不自动改）`,
-      })
-    }
-  }
-
   // 冲突检查：锁内、写前；不符零落盘。
   const fullPath = path.join(web, r)
   const ifMatchState = checkIfMatch(ifMatch, { full: fullPath, existing, prevMeta, rel: r })
+
+  // 日志：更新时记录字段级变化（+outcome/+review、-refs、~body 等）；新增行保持原格式。
+  const logTokens = existing ? logFieldChanges(prevMeta, meta, existing.body, nextBody) : []
+  const logLine = `${existing ? '更新' : '新增'}「${meta.title}」${r}${logTokens.length ? `（字段 ${logTokens.join('/')}）` : ''}`
 
   // 预计算 next-state：概念字节、索引集、日志；basis 由 initBasis 在概念落盘后按盘上扫描并入。
   const nextConcepts = new Map(concepts)
   nextConcepts.set(r, { meta, body: nextBody })
   const ops = [
-    { file: fullPath, content: serializeConcept(meta, nextBody) },
+    { file: fullPath, content: serialized },
     ...indexOps(web, nextConcepts, project),
-    { file: path.join(web, 'log.md'), content: nextLogContent(web, dateString(now), [`${existing ? '更新' : '新增'}「${meta.title}」${r}`]) },
+    { file: path.join(web, 'log.md'), content: nextLogContent(web, dateString(now), [logLine]) },
   ]
   const basisFile = basisPath(project, { webDir: web })
   const snaps = snapshotOf(ops.map((o) => o.file).concat([basisFile]))
@@ -1248,7 +1456,7 @@ export function writeConcept({
   }
 }
 
-// 移除一条概念（P4 §2.3/§4）：Decision 拒绝（append-only）；事务覆盖 概念→索引→日志；basis 不删条目。
+// 移除一条概念（P4 §2.3/§4）：Decision 也可移除；事务覆盖 概念→索引→日志；basis 不删条目。
 export function removeConcept({
   webDir,
   projectRoot,
@@ -1270,9 +1478,6 @@ export function removeConcept({
     throw codeError('E_NOT_FOUND', `要移除的概念不存在：${rel}`)
   }
   const prevMeta = existing.meta ?? {}
-  if (asString(prevMeta.type).trim() === 'Decision') {
-    throw codeError('E_DECISION_REMOVE', `Decision 不能移除（append-only）：${r}；请新建决定文件，并把旧文件写 status: deprecated + superseded_by`)
-  }
   const title = asString(prevMeta.title).trim() || path.posix.basename(r, '.md')
   const ifMatchState = checkIfMatch(ifMatch, { full, existing, prevMeta, rel: r })
 
@@ -1436,8 +1641,11 @@ export function checkCases({ libraryDir = '', casesRegistry, annotations } = {})
   const libAbs = lib ? path.resolve(lib) : ''
   const issues = []
   const notes = []
-  if (!libAbs || !fs.existsSync(path.join(libAbs, 'packs'))) {
-    if (libAbs) notes.push('库目录不存在或没有 packs/（只读，不创建）')
+  // 纯案例库（只有 cases/、没有 packs/）也要检查；packs 与 cases 都不存在才跳过。
+  const hasPacks = Boolean(libAbs) && fs.existsSync(path.join(libAbs, 'packs'))
+  const hasCases = Boolean(libAbs) && fs.existsSync(path.join(libAbs, 'cases'))
+  if (!libAbs || (!hasPacks && !hasCases)) {
+    if (libAbs) notes.push('库目录不存在或没有 packs/cases（只读，不创建）')
     else notes.push('未配置库目录：跳过案例检查')
     return { issues, notes }
   }
@@ -1487,9 +1695,10 @@ function escapeRegExp(s) {
 }
 
 // 宽松地看“这条日志行有没有提到某个概念路径”：既认工具写的 `- 新增「标题」路径`，
-// 也认手写的 `- 新增 路径` / `- 路径`（日志行格式不是规范强制，只有日期标题是）。
+// 也认带字段级变化的 `- 更新「标题」路径（字段 +outcome/+review）` 以及手写的 `- 新增 路径` / `- 路径`
+// （日志行格式不是规范强制，只有日期标题是）。
 function lineMentions(line, rel) {
-  const re = new RegExp(`(?:^|[\\s「」\`'\"（(\\[《])${escapeRegExp(rel)}(?:$|[\\s」\`'\"）)\\]》，。；;])`)
+  const re = new RegExp(`(?:^|[\\s「」\`'\"（(\\[《])${escapeRegExp(rel)}(?:$|[\\s」\`'\"（）)\\]》，。；;])`)
   return re.test(line)
 }
 
@@ -1561,7 +1770,7 @@ export function checkWeb({ root, webDir, libraryDir = '', scope = 'project', wit
   const casesReg = cr.ok ? (cr.present ? cr.registry : null) : null
   let basisInfo = { present: false, project_id: null, updated_at: null, counts: { theory: 0, cases: 0 }, stale: { theory: [], cases: [] } }
   let projectId = null
-  const rctx = buildResolveCtx({ root: project, webDir: web, libraryDir: lib, casesRegistry: casesReg })
+  const rctx = buildResolveCtx({ root: project, webDir: resolverWebDir(project, web), libraryDir: lib, casesRegistry: casesReg })
 
   if (checked.project) {
     if (!webExists) {

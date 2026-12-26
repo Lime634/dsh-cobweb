@@ -194,17 +194,27 @@ export function buildState(env, params = {}) {
     issue_count: p.issue_count ?? { fail: 0, warn: 0 },
   }))
 
-  // 案例/理论计数（只读；坏的不拖垮 bootstrap）
-  let caseCount = 0
-  let caseDecisions = 0
+  // 就绪度一次算出案例/决定数；不再在 state 里另跑一遍 casesOf + loadCaseCached。
+  // 读一次全库案例并校验锚点是这里最贵的部分，重复一遍没有意义。
+  let rr = null
   try {
-    for (const c of casesOf(base).cases) {
-      caseCount += 1
-      const lc = loadCaseCached(base, c.ref ?? `case:${c.case_id}`, { includeInferred: true })
-      if (lc?.found) caseDecisions += lc.decisions?.length ?? 0
-    }
+    rr = computeReadiness({ libraryDir: lib, registry: base.projectsRegistry, casesRegistry: base.casesRegistry, annotations: base.annotations ?? undefined })
   } catch (e) {
-    base.notes.push(`案例计数失败：${e?.message ?? e}`)
+    base.notes.push(`就绪度计算失败：${e?.message ?? e}`)
+  }
+  let caseCount = rr ? rr.cases.total : 0
+  let caseDecisions = rr ? rr.decisions.case.total : 0
+  if (!rr) {
+    // 兜底：只有 readiness 计算失败时才逐案计数。
+    try {
+      for (const c of casesOf(base).cases) {
+        caseCount += 1
+        const lc = loadCaseCached(base, c.ref ?? `case:${c.case_id}`, { includeInferred: true })
+        if (lc?.found) caseDecisions += lc.decisions?.length ?? 0
+      }
+    } catch (e) {
+      base.notes.push(`案例计数失败：${e?.message ?? e}`)
+    }
   }
   let theoryNodes = 0
   let packCount = 0
@@ -216,12 +226,6 @@ export function buildState(env, params = {}) {
     base.notes.push(`理论计数失败：${e?.message ?? e}`)
   }
 
-  let rr = null
-  try {
-    rr = computeReadiness({ libraryDir: lib, registry: base.projectsRegistry, casesRegistry: base.casesRegistry, annotations: base.annotations ?? undefined })
-  } catch (e) {
-    base.notes.push(`就绪度计算失败：${e?.message ?? e}`)
-  }
   const readiness = rr
     ? {
         project: {
@@ -627,6 +631,8 @@ function resolveCiteView(base, rawRef) {
 
 export function buildCase(env, params = {}) {
   const base = readBase(env)
+  // 只读调用方（如 /okf/entry 条目页）可传 noActivity:true 跳过 open 记录；返回形状不变。
+  const noActivity = truthy(params.noActivity)
   const raw = String(params.ref ?? '').trim()
   if (!raw) throw netError('E_ARGS', '缺少 ref（形如 case:<id> 或 case:<id>#dN）', { status: 400 })
   const p = parseRef(raw)
@@ -905,7 +911,7 @@ export function buildCase(env, params = {}) {
 
   const notesOut = [...notes]
   const pid = currentProjectId(base, { session: params.session, project: params.project })
-  logActivity(base, { kind: 'open', scope: 'case', case_id: caseId, ...(pid ? { project_id: pid } : {}), refs: [focus ? `case:${caseId}#${focus}` : `case:${caseId}`] }, notesOut)
+  if (!noActivity) logActivity(base, { kind: 'open', scope: 'case', case_id: caseId, ...(pid ? { project_id: pid } : {}), refs: [focus ? `case:${caseId}#${focus}` : `case:${caseId}`] }, notesOut)
 
   return ok({
     ...(focus ? { focus } : {}),
@@ -1156,6 +1162,7 @@ export function buildTheory(env, params = {}) {
 import { packMetaOf as packMetaOfFn } from '../cobweb/cases.js'
 
 function theoryDetail(base, ref, params) {
+  const noActivity = truthy(params.noActivity)
   const p = parseRef(ref)
   if (!p.ok) throw netError('E_ARGS', `ref 非法：${p.message ?? ref}`, { status: 400 })
   if (p.type !== 'node' || p.kind !== 'theory') throw netError('E_ARGS', 'ref 必须是理论节点 theory:<pack>@<digest>/<rel>', { status: 400 })
@@ -1221,7 +1228,7 @@ function theoryDetail(base, ref, params) {
   }
 
   const pid = currentProjectId(base, { session: params.session, project: params.project })
-  logActivity(base, { kind: 'open', scope: 'theory', ...(pid ? { project_id: pid } : {}), refs: [doc.ref ?? ref] }, notes)
+  if (!noActivity) logActivity(base, { kind: 'open', scope: 'theory', ...(pid ? { project_id: pid } : {}), refs: [doc.ref ?? ref] }, notes)
 
   return ok({ theory: out, overlay, notes })
 }
@@ -1650,6 +1657,8 @@ function edgeFromInfluence(row, toRef) {
 
 export function buildAnchor(env, params = {}) {
   const base = readBase(env)
+  // 只读调用方（如 /okf/entry 条目页）可传 noActivity:true 跳过 open 记录；返回形状不变。
+  const noActivity = truthy(params.noActivity)
   const raw = String(params.ref ?? '').trim()
   if (!raw) throw netError('E_ARGS', '缺少 ref（形如 <node>#aN）', { status: 400 })
   const p = parseRef(raw)
@@ -1749,7 +1758,7 @@ export function buildAnchor(env, params = {}) {
   }
 
   const pid = currentProjectId(base, { session: params.session, project: params.project })
-  logActivity(base, { kind: 'open', scope: nodeKind === 'case' ? 'case' : 'project', ...(pid ? { project_id: pid } : {}), ...(nodeKind === 'case' ? { case_id: p.case_id } : {}), refs: [raw] }, notes)
+  if (!noActivity) logActivity(base, { kind: 'open', scope: nodeKind === 'case' ? 'case' : 'project', ...(pid ? { project_id: pid } : {}), ...(nodeKind === 'case' ? { case_id: p.case_id } : {}), refs: [raw] }, notes)
 
   const anchorOut = {
     ref: raw,

@@ -53,6 +53,83 @@ function tagsOf(meta) {
   return Array.isArray(meta?.tags) ? meta.tags.map(String) : []
 }
 
+// 卡片 status：只透传记录里已有的值；缺就 null，不拿 draft 之类的默认值臆造。
+const statusOf = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+
+// 项目路径规范化：项目根相对、统一 /、去掉前导 ./ 与尾部 /（URL 原样保留）。
+function normalizeProjectPath(value, project) {
+  let s = asString(value).trim().replace(/\\/g, '/')
+  if (!s) return ''
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s) || /^(?:doi|arxiv|urn):/i.test(s)) return s
+  if (path.isAbsolute(s) && project) {
+    const rel = path.relative(path.resolve(project), path.resolve(s)).replace(/\\/g, '/')
+    if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) s = rel
+  }
+  s = s.replace(/\/{2,}/g, '/')
+  while (s.startsWith('./')) s = s.slice(2)
+  s = s.replace(/^\/+/, '')
+  s = s.replace(/\/+$/, '')
+  return s
+}
+
+// 目录边界前缀匹配：src/cobweb 匹配 src/cobweb/...；src/a.js 只匹配该文件本身。
+function pathPrefixMatch(candidate, filter) {
+  if (!filter) return true
+  if (!candidate) return false
+  if (candidate === filter) return true
+  return candidate.startsWith(`${filter}/`)
+}
+
+function splitAnchorAt(at, project) {
+  const raw = asString(at).trim()
+  if (!raw) return { path: '', frag: '', full: '' }
+  const hash = raw.indexOf('#')
+  const p = hash >= 0 ? raw.slice(0, hash) : raw
+  const frag = hash >= 0 ? raw.slice(hash + 1) : ''
+  const np = normalizeProjectPath(p, project)
+  return { path: np, frag, full: frag ? `${np}#${frag}` : np }
+}
+
+function normalizeAtFilter(value, project) {
+  const raw = asString(value).trim()
+  if (!raw) return null
+  const { path: p, frag } = splitAnchorAt(raw, project)
+  if (!p && !frag) return null
+  return frag ? `${p}#${frag}` : p
+}
+
+// at 过滤：带 # 片段时按完整 at 精确匹配；只给路径时按路径前缀匹配（目录边界）。
+function anchorAtMatches(anchorAt, filterAt, project) {
+  const f = splitAnchorAt(filterAt, project)
+  if (!f.path && !f.frag) return false
+  const a = splitAnchorAt(anchorAt, project)
+  if (!a.path) return false
+  if (f.frag) return a.full === f.full
+  return pathPrefixMatch(a.path, f.path)
+}
+
+// project 桶的 kind/path/at 匹配：kind 与 path/at 必须落在同一个锚点上（交集）。
+// path 还可以由概念自己的 paths 满足；at 只由 anchors.at 满足。
+function projectAnchorFilterMatch(item, filters, project) {
+  const { kind: kindF, path: pathF, at: atF } = filters
+  const anchors = item.doc.anchors ?? []
+  const matchedAnchors = anchors.filter((a) => {
+    if (kindF && a.kind !== kindF) return false
+    if (pathF && !pathPrefixMatch(splitAnchorAt(a.at, project).path, pathF)) return false
+    if (atF && !anchorAtMatches(a.at, atF, project)) return false
+    return true
+  })
+  const matchedPaths = pathF ? (item.doc.paths ?? []).filter((p) => pathPrefixMatch(p, pathF)) : []
+  // kind/at 只能由锚点满足；path 既可以由概念的 paths 满足，也可以由锚点的路径部分满足。
+  const anchorOK = !(kindF || atF) || matchedAnchors.length > 0
+  const pathOK = !pathF || matchedPaths.length > 0 || matchedAnchors.length > 0
+  return { pass: anchorOK && pathOK, paths: matchedPaths, anchors: matchedAnchors }
+}
+
+function anchorCard(a) {
+  return { ref: a.ref ?? null, at: a.at ?? null, kind: a.kind ?? null, note: a.note ?? null }
+}
+
 export function projectDocs(webDir) {
   const web = path.resolve(String(webDir ?? 'cobweb'))
   const { concepts } = scanWeb(web)
@@ -107,6 +184,7 @@ function projectItems({ web, project, pid }) {
   for (const [rel, { meta, body }] of concepts) {
     const ref = pid ? `project:${pid}/${rel}` : null
     const anchors = Array.isArray(meta.anchors) ? meta.anchors.filter(isPlainObject) : []
+    const paths = Array.isArray(meta.paths) ? meta.paths.map((p) => normalizeProjectPath(p, project)).filter(Boolean) : []
     const influences = Array.isArray(meta.influences) ? meta.influences.filter(isPlainObject) : []
     const roles = [...new Set(influences.map((i) => i.role).filter((r) => typeof r === 'string'))]
     const qk = nonEmpty(meta.question_key) ? String(meta.question_key).trim() : null
@@ -119,6 +197,7 @@ function projectItems({ web, project, pid }) {
       title: asString(meta.title).trim(),
       type: asString(meta.type).trim(),
       description: asString(meta.description).trim(),
+      status: statusOf(meta.status),
       ...(qk ? { question_key: qk, question_keys: qks, question_key_source: 'declared' } : {}),
       ...(roles.length ? { roles } : {}),
       trust: tierOf(meta),
@@ -136,6 +215,8 @@ function projectItems({ web, project, pid }) {
         tags: tagsOf(meta),
         body,
         type: cardBase.type,
+        status: cardBase.status,
+        paths,
         question_key: qk,
         question_keys: qks,
         roles,
@@ -158,7 +239,12 @@ function projectItems({ web, project, pid }) {
 }
 
 function caseItems({ libraryDir, casesRegistry, annotations }) {
-  const docs = collectCaseDocs({ libraryDir, registry: casesRegistry, annotations })
+  // 案例 status 在 discoverCases 的记录上（collectCaseDocs 的检索文档不带）；先发现一次，
+  // 把记录传给 collectCaseDocs，避免重复扫描，同时拿到每个案例的 status。
+  const discovered = discoverCases({ libraryDir, registry: casesRegistry, annotations, scanMisplaced: false })
+  const records = discovered.cases ?? []
+  const statusByCase = new Map(records.map((c) => [c.case_id, statusOf(c.status)]))
+  const docs = collectCaseDocs({ libraryDir, registry: casesRegistry, annotations, cases: records })
   const items = docs.map((d) => {
     const read = d.read
     const pack = d.pack ?? undefined
@@ -170,6 +256,7 @@ function caseItems({ libraryDir, casesRegistry, annotations }) {
       d.granularity === 'anchor'
         ? [{ ref: d.ref, at: d.anchor_at ?? null, kind: d.anchor_kind ?? null, note: d.title || null }]
         : []
+    const status = statusOf(statusByCase.get(d.case_id) ?? d.status)
     const cardBase = {
       kind: 'case',
       source: 'case',
@@ -180,6 +267,7 @@ function caseItems({ libraryDir, casesRegistry, annotations }) {
       title: d.title ?? '',
       type: 'Case',
       description: d.description ?? d.desc ?? '',
+      status,
       ...(qk ? { question_key: qk } : {}),
       ...(qks.length ? { question_keys: qks } : {}),
       ...(d.question_key_source ? { question_key_source: d.question_key_source } : {}),
@@ -198,6 +286,7 @@ function caseItems({ libraryDir, casesRegistry, annotations }) {
         tags: Array.isArray(d.tags) ? d.tags : [],
         body: d.body ?? '',
         type: 'Case',
+        status,
         question_key: qk,
         question_keys: qks,
         question_key_source: d.question_key_source ?? null,
@@ -229,10 +318,10 @@ function theoryItems({ libraryDir }) {
       title: d.title ?? '',
       type: d.type ?? '',
       description: d.description ?? d.desc ?? '',
+      status: statusOf(d.status),
       trust: d.trust ?? 'unverified',
       version: d.digest ?? null,
       ...(d.prior ? { prior: d.prior } : {}),
-      ...(d.status ? { status: d.status } : {}),
     }
     return {
       bucket: 'theory',
@@ -259,10 +348,15 @@ function theoryItems({ libraryDir }) {
 
 // ── 过滤（AND；缺该字段的桶不返回） ─────────────────────────────────────
 
-function passesFilters(item, { family, question_key, kind }) {
+function passesFilters(item, filters, project) {
   const { bucket, doc } = item
+  const { family, question_key, kind, path: pathF, at: atF } = filters
   if (family) {
     if (bucket !== 'case' || doc.family !== family) return false
+  }
+  if (pathF || atF) {
+    // path/at 只查项目概念；case/theory 不参与（返回空桶，不是不匹配）。
+    if (bucket !== 'project') return false
   }
   if (question_key) {
     if (bucket === 'theory') return false
@@ -279,54 +373,65 @@ function passesFilters(item, { family, question_key, kind }) {
   }
   if (kind) {
     if (bucket === 'theory') return false
-    if (bucket === 'project') {
-      if (!doc.anchors.some((a) => a.kind === kind)) return false
-    } else {
+    if (bucket === 'case') {
       // case 命中到 #aN（只有锚点级、且 kind 匹配）
       if (doc.granularity !== 'anchor' || doc.anchor_kind !== kind) return false
     }
   }
+  if (bucket === 'project' && (kind || pathF || atF)) {
+    if (!projectAnchorFilterMatch(item, filters, project).pass) return false
+  }
   return true
 }
 
-function filterMatch(item, { kind }) {
-  // 带 kind 过滤时：project 卡片只列匹配锚点；case 卡片只留命中的锚点。
-  if (!kind) return item.cardBase
-  if (item.bucket === 'project') {
-    return { ...item.cardBase, anchors: item.doc.anchors.filter((a) => a.kind === kind) }
+function filterMatch(item, filters, project) {
+  // 带 kind/path/at 过滤时：project 卡片只列匹配的锚点与 paths（不返正文）；case 卡片保持原样。
+  const hasAnchorFilter = Boolean(filters.kind || filters.path || filters.at)
+  if (item.bucket === 'project' && hasAnchorFilter) {
+    const m = projectAnchorFilterMatch(item, filters, project)
+    return {
+      ...item.cardBase,
+      ...(m.anchors.length ? { anchors: m.anchors.map(anchorCard) } : {}),
+      ...(m.paths.length ? { paths: m.paths } : {}),
+    }
   }
   return item.cardBase
 }
 
-function makeCard(item, matched, score, filters) {
-  return { ...filterMatch(item, filters), matched, score: round3(score), inferred: false }
+function makeCard(item, matched, score, filters, project) {
+  return { ...filterMatch(item, filters, project), matched, score: round3(score), inferred: false }
 }
 
 // ── 引用精确解析（find 的 ref 优先） ───────────────────────────────────
-
+//
+// 只有“明显是引用”的查询才走精确解析：已知节点/锚点前缀（theory:/case:/project:）、
+// 已知 read 路径（cobweb/<rel>、cases/<id>/case.md），以及可解析的旧包路径 <pack>/<rel>。
+// 解析失败 / 非引用形态 → 返回 { bad } / { fallback }，由 findConcepts 回退词面检索并记 note；
+// 不再把 "C# async"、"React: hooks"、"node:fs" 这类查询抛成 E_NODE_ID（cobweb_show 仍严格报错）。
 function refAttempt(q, { project, pid, libraryDir }) {
   const raw = q.trim()
   if (!raw) return null
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) || /^(?:doi|arxiv|urn):/i.test(raw)) return null
-  // read 兜底
+  // 已知 read：cobweb/<rel>
   if (raw === 'cobweb' || raw.startsWith('cobweb/')) {
     const rel = raw === 'cobweb' ? '' : raw.slice('cobweb/'.length)
-    if (rel && !isCobwebRel(rel)) return { bad: `cobweb 内路径非法：${rel}` }
+    if (rel && !isCobwebRel(rel)) return { bad: `cobweb 内路径非法：${rel}`, raw }
     return { type: 'project-read', rel, raw }
   }
+  // 已知 read：cases/<id>/case.md
   const inLib = /^cases\/(c-[0-9a-f]{10})\/case\.md$/.exec(raw)
   if (inLib) return { type: 'node', ref: `case:${inLib[1]}`, raw }
-  // 节点/锚点：以已知 scheme 开头或含 #；语法错 → E_NODE_ID
-  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(raw) || raw.includes('#')) {
+  // 已知节点/锚点前缀：只这三种 scheme 才当引用；语法错回退词面。
+  if (/^(?:theory|case|project):/.test(raw)) {
     const p = parseRef(raw)
-    if (!p.ok) return { bad: p.message }
-    if (p.type === 'url') return null
-    if (p.type === 'legacy') return { type: 'legacy', raw }
-    return { type: 'node', ref: p.type === 'anchor' ? p.ref ?? raw : p.ref ?? raw, parsed: p, raw }
+    if (!p.ok) return { bad: p.message, raw }
+    return { type: 'node', ref: p.ref ?? raw, parsed: p, raw }
   }
-  // legacy 包路径（<pack>/<rel>）
+  // 旧包路径（read）：<pack>/<rel>；语法成立才算引用（合法但不存在仍只 note，不回退词面）。
   const legacy = parseLegacyRef(raw)
   if (legacy) return { type: 'legacy', raw }
+  // 其余“像引用”的写法（含 #、像 scheme、cases/ 开头但不成形）：不是合法引用 → 回退词面。
+  if (raw.includes('#') || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(raw) || raw.startsWith('cases/')) return { fallback: raw }
   return null
 }
 
@@ -464,10 +569,15 @@ function inferredForHits(hits, { project, pid }) {
 /**
  * 检索（P4 §2.1；同步、纯函数、不记 activity）。参数：
  *   { projectRoot?, root?, webDir?='cobweb', libraryDir?='', query?='', scope?='all',
- *     top?=10, family?, question_key?, kind?, include_inferred?=false, casesRegistry?, annotations? }
+ *     top?=10, family?, question_key?, kind?, path?, at?, include_inferred?=false,
+ *     casesRegistry?, annotations? }
  * scope：all(默认)/project/case/theory；一版别名 library(=case+theory)、both(=all)。
  * top 核心 1–200（每桶）；工具夹 1–30。空 query 仅在有收窄（scope≠all 或任一过滤）时列清单，否则 E_EMPTY_QUERY。
- * 返回 { ok:true, query, scope, root, project_id, filters:{family,question_key,kind,include_inferred},
+ * path/at 只匹配 project 桶（概念 paths 与 anchors.at；路径项目根相对、目录边界前缀），case/theory 不返回。
+ * query 只有明显的已知引用形态才精确解析；解析失败回退词面并记 note（不抛 E_NODE_ID）。
+ * 卡片带 status（记录里缺则 null，不臆造）；deprecated 不隐藏。
+ * 返回 { ok:true, query, scope, root, project_id,
+ *        filters:{family,question_key,kind,path,at,include_inferred},
  *        hits:{project,case,theory}, totals:{project,case,theory,total}, truncated:{project,case,theory},
  *        inferred, notes }。
  */
@@ -482,6 +592,8 @@ export function findConcepts({
   family,
   question_key,
   kind,
+  path: pathParam,
+  at: atParam,
   include_inferred = false,
   casesRegistry,
   annotations,
@@ -501,20 +613,28 @@ export function findConcepts({
   if (qk && !isQuestionKey(qk)) throw searchError('E_ARGS', `question_key 语法非法：'${question_key}'（2–4 段小写点分）`)
   const kd = nonEmpty(kind) ? asString(kind).trim() : null
   if (kd && !ANCHOR_KINDS.includes(kd)) throw searchError('E_ARGS', `kind 非法：'${kind}'（${ANCHOR_KINDS.join(' / ')}）`)
-  const filters = { family: fam, question_key: qk, kind: kd, include_inferred: include_inferred === true }
-
-  const narrowed = norm !== 'all' || Boolean(fam || qk || kd)
-  if (!q && !narrowed) {
-    throw searchError('E_EMPTY_QUERY', 'query 为空：要么给主题词，要么给收窄（scope≠all 或 family/question_key/kind 之一）')
-  }
+  const pathRaw = nonEmpty(pathParam) ? asString(pathParam).trim() : null
+  const atRaw = nonEmpty(atParam) ? asString(atParam).trim() : null
 
   const explicit = projectRoot ?? rootArg
   const project = explicit ? path.resolve(String(explicit)) : findProjectRoot(process.cwd(), webDir)
   const web = resolveWebDir(project, webDir)
   const lib = asString(libraryDir).trim()
   const libAbs = lib ? path.resolve(lib) : ''
+  const pathF = pathRaw ? normalizeProjectPath(pathRaw, project) : null
+  if (pathRaw && !pathF) throw searchError('E_ARGS', `path 过滤非法（规范化后为空）：'${pathRaw}'`)
+  const atF = atRaw ? normalizeAtFilter(atRaw, project) : null
+  if (atRaw && !atF) throw searchError('E_ARGS', `at 过滤非法（规范化后为空）：'${atRaw}'`)
+  const filters = { family: fam, question_key: qk, kind: kd, path: pathF, at: atF, include_inferred: include_inferred === true }
+
+  const narrowed = norm !== 'all' || Boolean(fam || qk || kd || pathF || atF)
+  if (!q && !narrowed) {
+    throw searchError('E_EMPTY_QUERY', 'query 为空：要么给主题词，要么给收窄（scope≠all 或 family/question_key/kind/path/at 之一）')
+  }
+
   const topN = Math.min(Math.max(Number.isFinite(Number(top)) && Number(top) > 0 ? Math.trunc(Number(top)) : 10, 1), 200)
   const notes = []
+  if ((pathF || atF) && (wantCase || wantTheory)) notes.push('path/at 只匹配项目概念：case/theory 桶不返回')
 
   // 项目身份（只读；不建 basis）
   const rb = readBasis(project, { webDir })
@@ -535,8 +655,11 @@ export function findConcepts({
     }
   }
   if (wantCase) {
-    if (libAbs && fs.existsSync(path.join(libAbs, 'packs'))) items.push(...caseItems({ libraryDir: libAbs, casesRegistry, annotations }))
-    else if (libAbs) notes.push('库目录不存在或没有 packs/（只读，不创建）：案例桶为空')
+    // 纯案例库（只有 <lib>/cases/，没有 packs/）也要能进 case 桶；theory 桶仍只在 packs 存在时。
+    const hasPacks = Boolean(libAbs) && fs.existsSync(path.join(libAbs, 'packs'))
+    const hasCases = Boolean(libAbs) && fs.existsSync(path.join(libAbs, 'cases'))
+    if (hasPacks || hasCases) items.push(...caseItems({ libraryDir: libAbs, casesRegistry, annotations }))
+    else if (libAbs) notes.push('库目录不存在或没有 packs/ 或 cases/（只读，不创建）：案例桶为空')
     else notes.push('未配置库目录：案例/理论桶为空')
   }
   if (wantTheory) {
@@ -545,33 +668,31 @@ export function findConcepts({
     else notes.push('未配置库目录：案例/理论桶为空')
   }
 
-  const filtered = items.filter((it) => passesFilters(it, filters))
+  const filtered = items.filter((it) => passesFilters(it, filters, project))
   const buckets = { project: [], case: [], theory: [] }
+  const attempt = q ? refAttempt(q, { project, pid, libraryDir: libAbs }) : null
+  const refForm = Boolean(attempt && !attempt.bad && !attempt.fallback)
 
   if (q) {
-    // 1) 引用优先：query 是合法节点/锚点/read 路径时先精确解析；语法错 E_NODE_ID。
-    const attempt = refAttempt(q, { project, pid, libraryDir: libAbs })
+    // 1) 引用优先：只有明显的已知引用形态（且可解析）才精确解析；解析失败回退词面，不抛 E_NODE_ID。
     let refHandled = false
-    if (attempt) {
-      if (attempt.bad) throw searchError('E_NODE_ID', `${attempt.bad}（query 被当作引用，但语法非法）`)
-      if (attempt.type === 'legacy' || attempt.type === 'node' || attempt.type === 'project-read') {
-        refHandled = true
-        const allItems = attempt.type === 'legacy' ? items : items
-        const hit = findRefItem(attempt, allItems, { project, pid, libraryDir: libAbs, rctx })
-        if (hit) {
-          const pass = passesFilters(hit, filters)
-          if (!pass) {
-            notes.push(`引用被过滤条件排除：${q}`)
-          } else {
-            const bucket = hit.bucket
-            buckets[bucket].push(makeCard(hit, 'ref', 1, filters))
-          }
+    if (attempt && refForm) {
+      refHandled = true
+      const hit = findRefItem(attempt, items, { project, pid, libraryDir: libAbs, rctx })
+      if (hit) {
+        const pass = passesFilters(hit, filters, project)
+        if (!pass) {
+          notes.push(`引用被过滤条件排除：${q}`)
         } else {
-          notes.push(`引用未找到：${q}（语法合法，但本机没有这个对象；scope/过滤可能不覆盖）`)
+          buckets[hit.bucket].push(makeCard(hit, 'ref', 1, filters, project))
         }
+      } else {
+        notes.push(`引用未找到：${q}（语法合法，但本机没有这个对象；scope/过滤可能不覆盖）`)
       }
+    } else if (attempt && (attempt.bad || attempt.fallback)) {
+      notes.push(`query 不是合法引用，已按词面检索${attempt.bad ? `（${attempt.bad}）` : ''}：${q}`)
     }
-    if (!refHandled || attempt == null) {
+    if (!refHandled) {
       // 2) 词面：同一 IDF/覆盖率打分
       if (filtered.length) {
         const docs = filtered.map((it) => ({ ...it.doc, _item: it }))
@@ -579,13 +700,13 @@ export function findConcepts({
         const { hits } = search(index, q, { top: docs.length, min: 0 })
         for (const h of hits) {
           const it = h.doc._item
-          buckets[it.bucket].push(makeCard(it, matchedKind(it, q, filters), h.score, filters))
+          buckets[it.bucket].push(makeCard(it, matchedKind(it, q, filters), h.score, filters, project))
         }
       }
     }
   } else {
     // 空 query：按过滤后的稳定顺序列清单。
-    for (const it of filterSort(filtered)) buckets[it.bucket].push(makeCard(it, 'filter', 0, filters))
+    for (const it of filterSort(filtered)) buckets[it.bucket].push(makeCard(it, 'filter', 0, filters, project))
   }
 
   // 桶内排序：score 降序，平手按 ref 字典序；top 截断。
@@ -600,9 +721,9 @@ export function findConcepts({
   }
   totals.total = totals.project + totals.case + totals.theory
   const truncatedAny = Object.values(truncated).some(Boolean)
-  if (truncatedAny) notes.push(`命中超过 top=${topN}，已按桶截断；用 family/question_key/kind 收窄或看 totals`)
-  if (q && !refAttempt(q, { project, pid, libraryDir: libAbs }) && totals.total === 0 && !notes.some((n) => n.startsWith('引用'))) {
-    if (filtered.length === 0 && items.length > 0) notes.push('过滤后没有命中：当前过滤条件（family/question_key/kind）把候选都排除了')
+  if (truncatedAny) notes.push(`命中超过 top=${topN}，已按桶截断；用 family/question_key/kind/path/at 收窄或看 totals`)
+  if (q && !refForm && totals.total === 0 && filtered.length === 0 && items.length > 0) {
+    notes.push('过滤后没有命中：当前过滤条件（family/question_key/kind/path/at）把候选都排除了')
   }
 
   // inferred：只读命中对象的 overlay scope；不进 hits/评分/证据。

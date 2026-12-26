@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import * as cobweb from '../src/cobweb/index.js'
-import { createCobwebTools, CONCEPT_TYPES, WEB_VERSION } from '../src/cobweb/index.js'
+import { createCobwebTools, CONCEPT_TYPES, WEB_VERSION, COBWEB_FIND_KEYS } from '../src/cobweb/index.js'
 import { setupEnv, cleanupEnv, readActivityRows, readJson, PLUGIN_DIR } from './cobweb-env.mjs'
 
 const pkg = JSON.parse(fs.readFileSync(path.join(PLUGIN_DIR, 'package.json'), 'utf8'))
@@ -35,7 +35,7 @@ test('注册 4 个工具 + 2 个别名：封闭参数、描述三段、output.re
     for (const key of ['pass', 'passed', 'verdict', 'signoff', 'report', 'acceptance', 'reportPath']) {
       assert.equal(key in tools.cobweb_check.parameters.properties, false, `cobweb_check 不该有验收参数 ${key}`)
     }
-    for (const name of ['createCobwebTools', 'findConcepts', 'showNode', 'readAnchorSlice', 'queryEvidenceEdges', 'checkWeb', 'writeConcept', 'removeConcept', 'checkCases', 'checkIndexTrust', 'buildResolveCtx', 'CONCEPT_TYPES', 'WEB_VERSION']) {
+    for (const name of ['createCobwebTools', 'findConcepts', 'showNode', 'readAnchorSlice', 'queryEvidenceEdges', 'checkWeb', 'writeConcept', 'removeConcept', 'checkCases', 'checkIndexTrust', 'buildResolveCtx', 'CONCEPT_TYPES', 'WEB_VERSION', 'COBWEB_FIND_KEYS']) {
       assert.ok(name in cobweb, `barrel 缺少导出 ${name}`)
     }
     assert.deepEqual(CONCEPT_TYPES, ['Overview', 'Architecture', 'Element', 'Interface', 'Procedure', 'Constraint', 'Decision'])
@@ -128,7 +128,8 @@ test('cobweb_find：三桶、过滤、空 query、ref、top、activity；核心�
     assert.equal(list.hits.project.every((h) => h.matched === 'filter' && h.score === 0), true)
     assert.equal(list.totals.project, list.hits.project.length)
 
-    // 引用优先：合法节点/锚点/read 精确解析；语法错 E_NODE_ID；未找到 0 命中 + note。
+    // 引用优先：合法节点/锚点/read 精确解析；未找到 0 命中 + note。
+    // 解析失败/不成形的查询不再抛 E_NODE_ID，而是回退词面检索并记 note（cobweb_show 仍严格报错）。
     const byRef = await find({ query: `project:${pid}/elements/entry.md` })
     assert.equal(byRef.hits.project.length, 1)
     assert.equal(byRef.hits.project[0].matched, 'ref')
@@ -138,10 +139,14 @@ test('cobweb_find：三桶、过滤、空 query、ref、top、activity；核心�
     const caseRef = await find({ query: 'case:c-aaaaaaaaaa#d1' })
     assert.equal(caseRef.hits.case.length, 1)
     assert.equal(caseRef.hits.case[0].matched, 'ref')
-    await assert.rejects(() => find({ query: 'artifact:foo' }), (e) => e.code === 'E_NODE_ID')
+    const notRef = await find({ query: 'artifact:foo' })
+    assert.equal(notRef.ok, true)
+    assert.ok(notRef.notes.some((n) => /query 不是合法引用，已按词面检索/.test(n)))
+    assert.equal(['project', 'case', 'theory'].every((b) => notRef.hits[b].every((h) => h.matched !== 'ref')), true)
     const missing = await find({ query: `project:${pid}/nope.md` })
     assert.equal(missing.totals.total, 0)
     assert.ok(missing.notes.some((n) => /引用未找到/.test(n)))
+    assert.equal(missing.notes.some((n) => /query 不是合法引用/.test(n)), false, '合法 ref 不存在仍只 note，不回退词面')
 
     // scope 别名一版：library=case+theory，both=all；响应回显请求值；activity scope 归一化为 all。
     const libScope = await find({ query: '用甲', scope: 'library' })
@@ -312,7 +317,7 @@ test('cobweb_write：新建/更新/移除 + basis 自动 + if_match 冲突 + 字
     assert.ok(warn.warnings.some((w) => w.code === 'W_REF_MISSING'))
     assert.match(warn.warnings.find((w) => w.code === 'W_REF_MISSING').message, /未安装|可携带/)
 
-    // 移除：只接受 path/root/if_match/library；Decision 拒绝；普通概念移除重建索引/日志。
+    // 移除：只接受 path/root/if_match/library；Decision 也可删除；普通概念移除重建索引/日志。
     await assert.rejects(() => write({ path: 'constraints/c3.md', remove: true, title: 'x' }), (e) => e.code === 'E_ARGS')
     await write({
       path: 'decisions/use-a.md',
@@ -323,8 +328,20 @@ test('cobweb_write：新建/更新/移除 + basis 自动 + if_match 冲突 + 字
       choice: '甲',
       why: '因为',
     })
-    await assert.rejects(() => write({ path: 'decisions/use-a.md', remove: true }), (e) => e.code === 'E_DECISION_REMOVE')
-    await assert.rejects(() => write({ path: 'decisions/use-a.md', type: 'Procedure' }), (e) => e.code === 'E_DECISION_REMOVE')
+    // Decision 可原地改 why/influences、可改类型（不再 E_DECISION_REMOVE / E_DECISION_IMMUTABLE）。
+    const revisedDecision = await write({ path: 'decisions/use-a.md', why: '改成更稳', influences: [] })
+    assert.equal(revisedDecision.ok, true, JSON.stringify(revisedDecision.issues))
+    assert.equal(cobweb.scanWeb(env.webDir).concepts.get('decisions/use-a.md').meta.why, '改成更稳')
+    const retyped = await write({ path: 'decisions/use-a.md', type: 'Procedure' })
+    assert.equal(retyped.type, 'Procedure')
+    assert.equal(cobweb.scanWeb(env.webDir).concepts.get('decisions/use-a.md').meta.question_key, undefined)
+    // 改回 Decision 再删除：Decision 可删除。
+    await write({ path: 'decisions/use-a.md', type: 'Decision', question_key: 'demo.use_a', choice: '甲', why: '因为' })
+    const removedDecision = await write({ path: 'decisions/use-a.md', remove: true })
+    assert.equal(removedDecision.removed, true)
+    assert.equal(removedDecision.ok, true, JSON.stringify(removedDecision.issues))
+    assert.equal(fs.existsSync(path.join(env.webDir, 'decisions', 'use-a.md')), false)
+    assert.match(fs.readFileSync(path.join(env.webDir, 'log.md'), 'utf8'), /- 移除「用甲」decisions\/use-a\.md/)
     const removed = await write({ path: 'constraints/c3.md', remove: true })
     assert.equal(removed.removed, true)
     assert.equal(removed.ok, true)
@@ -521,13 +538,13 @@ test('cobweb_check：scope/ok 语义/readiness/不写任何文件；cobweb_show 
   }
 })
 
-test('skills/cobweb.md：0.3.1、4 工具、Decision/依据/锁/查阅≠影响/不做验收都在；旧 3 工具是历史', () => {
+test('skills/cobweb.md：0.4.0、4 工具、Decision 可修订/删除与用户来源边界、依据/锁/查阅≠影响/不做验收都在；旧 3 工具是历史', () => {
   const text = fs.readFileSync(path.join(PLUGIN_DIR, 'skills', 'cobweb.md'), 'utf8')
   assert.match(text, /^---\nname: cobweb\n/)
   assert.match(text, /^description: .+/m)
   assert.match(text, /^license: MIT$/m)
   assert.match(text, /publisher: dsh-cobweb/)
-  assert.match(text, /version: "0\.3\.1"/)
+  assert.match(text, /version: "0\.4\.0"/)
   for (const type of CONCEPT_TYPES) assert.ok(text.includes(`\`${type}\``), `skill 没提 ${type}`)
   for (const tool of ['cobweb_find', 'cobweb_show', 'cobweb_write', 'cobweb_check']) assert.ok(text.includes(tool), `skill 没提 ${tool}`)
   assert.match(text, /先有 project，再找案例和知识包/)
@@ -549,7 +566,14 @@ test('skills/cobweb.md：0.3.1、4 工具、Decision/依据/锁/查阅≠影响/
   assert.match(text, /question_key.*choice.*why/s)
   assert.match(text, /decisive.*counterfactual.*evidence/s)
   assert.match(text, /refs.*≠.*influences/s)
-  assert.match(text, /W_DECISION_CHANGED/)
+  // 去用户化/减法后：Decision 是 agent 自己的、可修订/删除/改类型；用户消息不是项目来源；旧的 append-only/复盘/不可变错误码不再出现。
+  assert.match(text, /Decision 由 agent 自己拥有/)
+  assert.match(text, /可原地修订、删除或改类型/)
+  assert.match(text, /用户消息只是任务上下文，不是项目来源/)
+  assert.match(text, /不要.*用户要求.*写成/s)
+  assert.doesNotMatch(text, /W_DECISION_CHANGED/)
+  assert.doesNotMatch(text, /E_DECISION_IMMUTABLE|E_DECISION_REMOVE/)
+  assert.doesNotMatch(text, /append-only|project review|reviewCandidates|W_REVIEW_NO_OUTCOME/)
   assert.match(text, /superseded_by/)
   assert.match(text, /if_match/)
   assert.match(text, /E_CONFLICT/)
@@ -564,4 +588,50 @@ test('skills/cobweb.md：0.3.1、4 工具、Decision/依据/锁/查阅≠影响/
   assert.ok(lines >= 110 && lines <= 175, `skill 行数 ${lines} 应在 125–145 附近`)
   assert.doesNotMatch(text, /cobweb_build|scribe_fill|scribe_list|scribe_lint|scribe_case/)
   assert.doesNotMatch(text, /scope: project.*library.*both.*返回 \{ query, root, project/)
+})
+
+test('cobweb_write 工具描述同步 Decision 可修订/可删除/可改类型语义；COBWEB_FIND_KEYS 从 barrel 导出', () => {
+  const tools = Object.fromEntries(createCobwebTools({ getLib: () => '' }).map((t) => [t.name, t]))
+  const desc = tools.cobweb_write.description
+  // 减法后的实际语义：Decision 可由 agent 原地修订、删除或改类型；不再承诺 append-only / 旧错误码。
+  assert.doesNotMatch(desc, /E_DECISION_IMMUTABLE/, '工具描述不应再承诺 E_DECISION_IMMUTABLE')
+  assert.doesNotMatch(desc, /E_DECISION_REMOVE/, '工具描述不应再承诺 E_DECISION_REMOVE')
+  assert.doesNotMatch(desc, /append-only/, '工具描述不应再承诺 append-only')
+  assert.match(desc, /Decision 可由 agent 原地修订、删除或改类型/)
+  assert.match(desc, /question_key\/options\/choice\/why\/decided_at\/influences\/alternatives\/outcome\/review 等字段可随时改写/)
+  assert.match(desc, /status 可从 deprecated 改回/)
+  assert.match(desc, /superseded_by 可改/)
+  assert.match(desc, /旧的决定专属字段未显式传入会自动去掉/)
+  assert.match(desc, /显式传入的非 Decision 决定字段仍按 E_FIELD_NOT_APPLICABLE 拒绝/)
+  assert.match(desc, /不再是唯一做法/)
+  assert.match(desc, /Decision 写前仍校验普通字段形状与 influences 目标\/版本/)
+  // influences 的 version 自动钉保留，但边界要写准：theory / case / 外部 project 自动钉；
+  // 当前项目自身的 project: 影响不钉、留空（否则写自身决定后摘要自引用变 stale）；写了须等于当前版本。
+  const influencesDesc = tools.cobweb_write.parameters.properties.influences.description
+  const autoPinBoundary = /自动钉：theory \/ case \/ 外部 project；当前项目自身的 project: 影响不钉、留空，避免写自身决定后摘要自引用变 stale）/
+  assert.match(desc, autoPinBoundary, '顶层描述应写清自动钉边界')
+  assert.match(influencesDesc, autoPinBoundary, 'influences 参数描述应写清自动钉边界')
+  assert.match(desc, /influences 的 version 可省（/)
+  assert.match(influencesDesc, /version 可省（/)
+  assert.match(desc, /写了须等于当前版本/)
+  assert.match(influencesDesc, /写了须等于当前版本/)
+  // 不再保留没有边界的旧承诺。
+  assert.doesNotMatch(desc, /version 可省（自动钉）/)
+  assert.doesNotMatch(influencesDesc, /version 可省（自动钉）/)
+  // 字段在参数描述里能看出可后续更新；superseded_by 可改/清空；remove 不再拒绝 Decision。
+  for (const key of ['outcome', 'review', 'status']) {
+    assert.match(tools.cobweb_write.parameters.properties[key].description, /可后续更新/, `${key} 参数描述应标“可后续更新”`)
+  }
+  assert.match(tools.cobweb_write.parameters.properties.status.description, /deprecated 可改回/)
+  assert.match(tools.cobweb_write.parameters.properties.superseded_by.description, /可改\/清空/)
+  assert.doesNotMatch(tools.cobweb_write.parameters.properties.superseded_by.description, /不可改/)
+  assert.match(tools.cobweb_write.parameters.properties.remove.description, /Decision 也可删/)
+  assert.doesNotMatch(tools.cobweb_write.parameters.properties.remove.description, /E_DECISION_REMOVE/)
+  assert.doesNotMatch(tools.cobweb_write.parameters.properties.review.description, /W_REVIEW_NO_OUTCOME|只 WARN/)
+  assert.doesNotMatch(desc, /W_DECISION_CHANGED/, '工具描述不应再承诺旧的 W_DECISION_CHANGED 语义')
+  // COBWEB_FIND_KEYS 由 src/cobweb/index.js barrel 导出，内容与 find 工具白名单同步。
+  assert.ok(Array.isArray(COBWEB_FIND_KEYS))
+  for (const key of ['query', 'scope', 'top', 'family', 'question_key', 'kind', 'path', 'at', 'include_inferred', 'root', 'library']) {
+    assert.ok(COBWEB_FIND_KEYS.includes(key), `COBWEB_FIND_KEYS 缺 ${key}`)
+  }
 })

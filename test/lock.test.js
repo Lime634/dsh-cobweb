@@ -6,7 +6,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { acquireFileLock, releaseFileLock, withBundleLock, lockFileFor } from '../src/lock.js'
+import { spawn } from 'node:child_process'
+import { acquireFileLock, releaseFileLock, withBundleLock, lockFileFor, canonicalLockKey } from '../src/lock.js'
 import { runPipeline as runPipelineRaw } from '../src/pipeline.js'
 
 // 这些用例测的是流水线机制（切段、判重、落盘、断点、并发），断言取"用户说过的话"最容易造数据。
@@ -65,6 +66,118 @@ test('持有者崩了（租约过期）：别人能接管', () => {
   releaseFileLock(a) // 旧持有者醒来收尾：不能删掉新持有者的锁
   assert.equal(fs.existsSync(b.file), true, '别人只删自己那把锁')
   releaseFileLock(b)
+})
+
+test('符号链接别名：realpath 归一后同一把锁（acquire / lockFileFor / withBundleLock 队列都一致）', async () => {
+  const real = tmp('alias-real')
+  const alias = path.join(tmp('alias-link'), 'alias')
+  fs.symlinkSync(real, alias)
+  const lockRoot = tmp('alias-root')
+  assert.equal(canonicalLockKey(alias), canonicalLockKey(real), 'realpath 归一')
+  assert.equal(lockFileFor(alias, lockRoot), lockFileFor(real, lockRoot), '别名与真实目录共用锁文件')
+  const a = acquireFileLock(real, { lockRoot })
+  assert.ok(a)
+  assert.equal(acquireFileLock(alias, { lockRoot }), null, '经别名拿不到同一把锁')
+  releaseFileLock(a)
+  const b = acquireFileLock(alias, { lockRoot })
+  assert.ok(b, '释放后经别名可拿')
+  releaseFileLock(b)
+  assert.equal(fs.existsSync(lockFileFor(real, lockRoot)), false)
+
+  // withBundleLock 的进程内队列键同样 canonical：真实目录与别名串行，不交错。
+  const order = []
+  const job = (name, ms) => async () => {
+    order.push(`${name}:start`)
+    await sleep(ms)
+    order.push(`${name}:end`)
+  }
+  await Promise.all([
+    withBundleLock(real, job('real', 40), { lockRoot }),
+    withBundleLock(alias, job('alias', 5), { lockRoot }),
+  ])
+  assert.deepEqual(order, ['real:start', 'real:end', 'alias:start', 'alias:end'])
+})
+
+test('过期的 takeover 门（持有者崩了）会被唯一 tombstone 搬走，不卡死后续获取', () => {
+  const dir = tmp('gate-stale')
+  const lockRoot = tmp('gate-stale-root')
+  const file = lockFileFor(dir, lockRoot)
+  fs.mkdirSync(lockRoot, { recursive: true })
+  const gate = `${file}.takeover`
+  fs.writeFileSync(gate, JSON.stringify({ pid: 999999, nonce: 'dead-gate', at: new Date(0).toISOString() }))
+  const old = new Date(Date.now() - 10 * 60_000)
+  fs.utimesSync(gate, old, old)
+  const lock = acquireFileLock(dir, { lockRoot })
+  assert.ok(lock, '过期门应被清掉并拿到锁')
+  assert.notEqual(lock.nonce, 'dead-gate')
+  assert.equal(fs.existsSync(gate), false, '门在获取完成后释放')
+  releaseFileLock(lock)
+  assert.equal(fs.existsSync(file), false)
+})
+
+test('双进程竞争（含过期锁接管）：任一时刻只有一个写者认为持锁', async () => {
+  const dir = tmp('race')
+  const lockRoot = tmp('race-root')
+  const log = path.join(tmp('race-log'), 'events.log')
+  const lockUrl = new URL('../src/lock.js', import.meta.url).href
+  const childFile = path.join(tmp('race-child'), 'child.mjs')
+  fs.writeFileSync(
+    childFile,
+    [
+      `import fs from 'node:fs'`,
+      `const { acquireFileLock, releaseFileLock } = await import(${JSON.stringify(lockUrl)})`,
+      `const [dir, lockRoot, logFile, deadlineStr] = process.argv.slice(2)`,
+      `const deadline = Number(deadlineStr)`,
+      `const sleep = (ms) => new Promise((r) => setTimeout(r, ms))`,
+      `const note = (s) => fs.appendFileSync(logFile, s + '\\n')`,
+      `while (Date.now() < deadline) {`,
+      `  const lock = acquireFileLock(dir, { lockRoot, ttlMs: 500 })`,
+      `  if (!lock) { await sleep(3 + Math.floor(Math.random() * 8)); continue }`,
+      `  note('START ' + process.pid + ' ' + lock.nonce)`,
+      `  await sleep(40 + Math.floor(Math.random() * 40))`,
+      `  note('END ' + process.pid)`,
+      `  releaseFileLock(lock)`,
+      `}`,
+    ].join('\n'),
+  )
+  // 预置一把过期的锁（模拟上一个持有者崩了）：多个进程会同时尝试接管。
+  const file = lockFileFor(dir, lockRoot)
+  fs.mkdirSync(lockRoot, { recursive: true })
+  fs.writeFileSync(file, JSON.stringify({ dir, pid: 999999, nonce: 'stale-nonce', at: new Date(0).toISOString() }))
+  const old = new Date(Date.now() - 10 * 60_000)
+  fs.utimesSync(file, old, old)
+
+  const deadline = Date.now() + 1600
+  const runChild = () =>
+    new Promise((resolve, reject) => {
+      const cp = spawn(process.execPath, [childFile, dir, lockRoot, log, String(deadline)], { stdio: ['ignore', 'pipe', 'pipe'] })
+      let err = ''
+      cp.stderr.on('data', (d) => (err += d))
+      cp.on('error', reject)
+      cp.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`child exit ${code}: ${err}`))))
+    })
+  await Promise.all([runChild(), runChild(), runChild()])
+
+  const events = fs.readFileSync(log, 'utf8').split('\n').filter(Boolean)
+  let active = 0
+  let startCount = 0
+  const nonces = new Set()
+  for (const line of events) {
+    const [kind, pid, nonce] = line.split(' ')
+    if (kind === 'START') {
+      assert.equal(active, 0, `两个进程同时认为持锁（${line} 前已有活跃写者）`)
+      active = 1
+      startCount++
+      nonces.add(nonce)
+    } else if (kind === 'END') {
+      assert.equal(active, 1, `END 没有对应的 START（pid=${pid}）`)
+      active = 0
+    }
+  }
+  assert.equal(active, 0, '所有 START 都有 END')
+  assert.ok(startCount >= 2, `应至少有两次获取（实际 ${startCount}）：${events.join(' | ')}`)
+  assert.equal(nonces.has('stale-nonce'), false, '过期锁应被接管替换')
+  assert.equal(fs.existsSync(file), false, '子进程都释放后锁文件应删除')
 })
 
 test('心跳让长任务不会因为租约到期被抢走', async () => {

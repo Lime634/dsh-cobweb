@@ -76,13 +76,15 @@ export function isCobwebRel(rel) {
   return base !== 'index.md' && base !== 'log.md'
 }
 
-// 公开 URL（refs/sources/basis.url 用）：http(s)://、doi:、arxiv:、urn:；只存不抓。
+// 公开 URL（refs/sources/basis.url 用）：只接受 http(s)://、doi:、arxiv:、urn:；只存不抓。
+// 其它 scheme（file:/ftp:/dsh:/javascript: 等）不是公开出处：既不能被 refs 当 URL 收，
+// 也不能被 anchors/basis 当外部依据；parseRef 对它们会落到「不支持的 scheme」E_NODE_ID。
 export function isUrlRef(v) {
   if (typeof v !== 'string') return false
   const s = v.trim()
-  if (!s) return false
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) return true
-  return /^(?:doi|arxiv|urn):\S+/i.test(s)
+  if (!s || /\s/.test(s)) return false
+  if (/^https?:\/\/\S+$/i.test(s)) return true
+  return /^(?:doi|arxiv|urn):\S+$/i.test(s)
 }
 
 export function isHttpUrl(v) {

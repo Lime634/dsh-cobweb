@@ -234,7 +234,7 @@
 ## 4. 证据性质与锚点核对（2026-12-19 只读实测）
 
 - **既有项目记录**：`cobweb/` 25 概念（1 概览 + 1 架构 + 5 元素 + 5 接口 + 5 约束 + 4 过程 + 4 决策）；`checkWeb` 实测 `ok:true`、0 issues；旧 12 案例 `validateCase` 实测 0 issues。
-- **上一轮内部实测（旁证，不是本轮面板/网络测试）**：`ui-design/cases/案例-侧栏仪表盘首轮审计全绿.md`（`internal`、`human-reviewed`；sources 指向 `~/okf-lib/runs/2026-12-10-ui-remake/` 与本插件 `audit/*.json`）；其数字（44/80 节点、590 测试、30/23 条）是上一轮记录。
+- **上一轮内部实测（旁证，不是本轮面板/网络测试）**：`ui-design/cases/案例-侧栏仪表盘首轮审计全绿.md`（`internal`、`human-reviewed`；sources 指向 `/home/lime/okf-lib/runs/2026-12-10-ui-remake/` 与本插件 `audit/*.json`）；其数字（44/80 节点、590 测试、30/23 条）是上一轮记录。
 - **OSS/论文案例（人确认，但不是本项目实测）**：`ui-design/cases/` 的 Carbon、GOVUK、USWDS、仪表盘语料、启发式评估；`agent-workflow/cases/` 的 GitHub、Java、VB6、Maria（其中 VB6/Maria `tierOf = unverified`；其余 10 个 `human-reviewed`）。
 - **论文先验（`prior: likely` 或论文档案）**：`agent-engineering/facts/{记忆评估两途径,agent-评测即-POMDP,评测应超性能指标,记忆决定-agent-能力,长上下文代价高,长上下文利用不足,RAG-省成本,基准设计的两难,非执行评估的偏差}.md`、`agent-engineering/constraints/rationale-标注成本高.md`、`agent-engineering/procedures/多层摘要供上下文.md`；`agent-workflow/procedures/{实验评估日志,可复现运行日志,运行时日志与追溯,重放对照比较,消融实验评估设计,受控实验隔离冲突,记忆放置与收益,反事实评估未选行动,自验证后提交并推进课程}.md`、`agent-workflow/constraints/{手工提示记忆机制不可靠,可审计决策记录要求,上下文压缩不改善决策可靠性,晋升需配降级与人工审查}.md`、`agent-workflow/facts/{LLM-自校验不可靠,LLM自验证缺口,输出-token-主导解码成本}.md`、`agent-workflow/decisions/{决定性错误判定,自主权按证据授予}.md`；`ui-design/facts/启发式评估用少量专家覆盖多数问题.md`、`ui-design/decisions/界面质量用自动指标加人评审双轨.md`。
 - **锚点核对方式**：`read`/`grep` 逐条核对行号；行号基于 2026-12-19 当前文件。P2/P3 迁移或面板改动后，项目/案例行号可能漂移，**判读前用 `quoteInSource`/手工复核**；sidecar 的 `aN`/`dN` 以 P2 定稿为准，本文件以 `文件#Lx` 为当前 ground truth。

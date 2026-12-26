@@ -1,4 +1,5 @@
 ## 2026-12-26
+- 更新「发布 0.4.0：记忆首期、记忆面板、两页 UI 与 P0 清理作为功能版本发布（GitHub/个人索引；npm 受阻）」decisions/2026-12-26-release-0-4-0.md（字段 ~outcome）
 - 更新「发布 0.4.0：记忆首期、记忆面板、两页 UI 与 P0 清理作为功能版本发布（GitHub/个人索引；npm 受阻）」decisions/2026-12-26-release-0-4-0.md（字段 ~title/~description/~tags/~why/~decided_at/~outcome）
 - 更新「测试、体检与打包发布（0.4.0）」procedures/test-lint-release.md（字段 ~title/~description/~paths/~tags/~body）
 - 更新「P0-C 产品记忆面板清理：完成度/覆盖台账、pending 清单与首期提示移出成品面板，状态留在 /memory status --json 与项目记录」decisions/2026-12-26-memory-panel-cleanup-p0c.md（字段 ~outcome）

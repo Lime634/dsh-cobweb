@@ -96,13 +96,18 @@
 ### 0.4.0 发布渠道与验证
 
 - **版本与日期**：`package.json` `0.4.0`（2026-12-26）；`src/prompts.js`、`src/cobweb/web.js`、`src/memory/tools.js`、`src/memory/command.js` 的回退值、生成署名与两个 skill 的 `metadata.version` 均同步 `0.4.0`；旧 `0.3.1` 仅保留在历史记录/旧决定。
-- **GitHub**：tag `v0.4.0`、Release `v0.4.0`（附件 `dsh-cobweb-0.4.0.tgz`）、`main` 推送；`v0.3.1`/`v0.3.0` 保留为历史。发布提交与远端/Release/附件核对见下方「发布后核对」。
+- **GitHub**：tag `v0.4.0`（指向发布提交 `c550e33`）、Release `v0.4.0`（附件 `dsh-cobweb-0.4.0.tgz`）、`main` 推送；`v0.3.1`/`v0.3.0` 保留为历史。发布提交与远端/Release/附件核对见下方「发布后核对」。
 - **个人 DSH 索引**：`https://lime634.github.io/dsh-cobweb/market/index.json`（及 `market/` 页）含 `0.4.0`（`source.type = git`，`url = https://github.com/Lime634/dsh-cobweb`，`commit = v0.4.0` 提交的 40 位 SHA）与 `0.3.1`（`source.type = npm`，回退）；GitHub Pages 从 `docs/market` 发布（`docs/.nojekyll` 保留）；核对结果见「发布后核对」。DSH.SO 仍为 0.3.1 待审核条目（0.4.0 未单独提交，以维护者审核/自动同步为准）；旧 `@lime634/dsh-cobweb@0.3.0`、`@lime634/dsh-scribe` 已 deprecated。
 - **npm：0.4.0 未发布**。本机 `npm publish` 报 `E404 Not Found - PUT https://registry.npmjs.org/dsh-cobweb`，`npm whoami` 报 `E401 Unauthorized`；`npm view dsh-cobweb version dist-tags` 仍为 `0.3.1` / latest `0.3.1`（已发布版本仅 0.0.0-stage、0.3.1）。本机 `~/.npmrc` 的发布 token 无 publish 权限或已失效；需维护者用有发布权限的 token 在发布副本执行 `npm publish`（公开包、latest）。npm 补发后应把索引 0.4.0 的 source 改为 npm、README 安装表恢复 `dsh-cobweb@0.4.0`；在此之前不得把 0.4.0 写成 npm 已发布，0.4.0 经 GitHub tag/Release 与个人索引（git 源）安装。
 - **测试与体检**：工作区 `node --test test/*.test.js`：**92 文件 / 808 项，808 pass / 0 fail / 0 skip**（约 44s）；发布仓库（缺 `examples/`、`research/` 夹具）：**805 pass / 3 skip / 0 fail**（共 808）；`npm pack --dry-run`：发布仓库 179 文件、`dsh-cobweb-0.4.0.tgz`；`cobweb_check(scope: project)`：**47 概念 / 19 决策，0 issues / 0 warnings**；`checkCases` 旧案例 13 WARN、0 FAIL；检索评测 36 题中 26 有效、10 题目标已不在库（不计入指标，仅词面排名，不是效果）。测试/检查全绿只证明行为断言与结构，不是内容正确、验收或效果证明。
 - **在线/走查**：P0-C 已于 2026-12-26 23:31 重启加载到 3080（PID 2002646；`/tmp/dsh-web-p0c-restart.log` `P0C_CHECK PASS`）；live `GET /okf/net/memory` 200 且不含完成度字段；无头 Chromium 设置 → 记忆实看 11 个 WIRED 控件、候选/争议/冲突/过期卡与“暂不可用”，无首期/已实现/部分实现/未接线/完成度文案；发布 0.4.0 只改落盘/打包元数据，未再重启 3080。**仍不是独立走查/H4。**
 - **已知边界**：记忆首期（11 可拨/40 implemented/34 partial/17 design，其中 12 项本期不做；无审批瀑布、模型总结捕获、语义/图/因果、外部/团队/同步/云/自更新；无真实记忆写入/使用回看）；不设验收/排名；DSH.SO 状态与 npm 补发不在本机可控范围内。详见 README、[17](docs/plans/17-memory-skill-and-panel-guide.md) 与 `docs/DETAIL.md` §12。
-- **发布后核对**：待发布完成后补记（commit/tag/Release/附件/Pages/索引内容）。
+- **发布后核对（2026-12-26 23:49–23:52 +08）**：
+  - 远端：`main` 含 `c550e33`（release 提交）与 `17e0f4e`（索引修正/文档补记）；annotated tag `v0.4.0`（tag 对象 `4490353`）→ `c550e33`；`git ls-remote origin refs/heads/main refs/tags/v0.4.0` 核对。
+  - GitHub Release：`https://github.com/Lime634/dsh-cobweb/releases/tag/v0.4.0`，published `2026-12-26T15:48:12Z`，非 draft、非 prerelease；附件 `dsh-cobweb-0.4.0.tgz` 963361 字节、sha256 `bc7e1bdefc452b2ff11b50d9095dab667ee8077b118428d7479d8b3f2671ef01`；`gh release view`、`gh release download` 与本地 `npm pack` sha256 一致。
+  - 个人索引：GitHub API（`contents/docs/market/index.json?ref=main`）与 Pages `https://lime634.github.io/dsh-cobweb/market/index.json` 均返回 `0.4.0`（git 源，`commit c550e331f8154e5cc2c48edf3775f4cf763e8365`，`publishTimestamp 1798300064`）与 `0.3.1`（npm）；Pages market 页 200，显示“0.4.0 已发布到 GitHub 与个人索引 / npm 目前 latest 仍是 0.3.1 / `github:Lime634/dsh-cobweb#v0.4.0`”。
+  - npm：`npm view dsh-cobweb version dist-tags` 仍为 `0.3.1` / latest `0.3.1`；`npm whoami` E401；0.4.0 未上传。补发：在 release checkout 用有 publish 权限的 token 运行 `npm publish`，再用 `npm view dsh-cobweb@0.4.0 version` 核对；补发后把索引 0.4.0 的 source 改为 npm、README 安装表 npm 行恢复 `dsh-cobweb@0.4.0`。
+  - 注：tag 提交 `c550e33` 的 `docs/market/index.json` 仍是发布前占位（`0.4.0` npm、timestamp 0）；`main` 的 `17e0f4e` 已改为 git 源 + `0.3.1` npm，Pages 取 `main`；未强推改写已发布 tag。
 
 ## [0.3.1] — 2026-12-20
 

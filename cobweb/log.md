@@ -1,4 +1,7 @@
 ## 2026-12-26
+- 更新「测试、体检与打包发布（0.4.0）」procedures/test-lint-release.md（字段 ~body）
+- 更新「dsh-cobweb 项目知识网」overview.md（字段 ~description/~body）
+- 更新「发布 0.4.0：记忆首期、记忆面板、两页 UI 与 P0 清理作为功能版本发布（npm/GitHub/个人索引）」decisions/2026-12-26-release-0-4-0.md（字段 ~title/~description/~tags/~why/~outcome）
 - 更新「发布 0.4.0：记忆首期、记忆面板、两页 UI 与 P0 清理作为功能版本发布（GitHub/个人索引；npm 受阻）」decisions/2026-12-26-release-0-4-0.md（字段 ~outcome）
 - 更新「发布 0.4.0：记忆首期、记忆面板、两页 UI 与 P0 清理作为功能版本发布（GitHub/个人索引；npm 受阻）」decisions/2026-12-26-release-0-4-0.md（字段 ~title/~description/~tags/~why/~decided_at/~outcome）
 - 更新「测试、体检与打包发布（0.4.0）」procedures/test-lint-release.md（字段 ~title/~description/~paths/~tags/~body）

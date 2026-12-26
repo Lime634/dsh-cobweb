@@ -66,11 +66,9 @@
       "versions": [
         {
           "version": "0.4.0",
-          "publishTimestamp": 1798300064,
+          "publishTimestamp": 1798303163,
           "source": {
-            "type": "git",
-            "url": "https://github.com/Lime634/dsh-cobweb",
-            "commit": "c550e331f8154e5cc2c48edf3775f4cf763e8365"
+            "type": "npm"
           }
         },
         {

@@ -223,7 +223,7 @@ v0.2 把项目本身做成了知识网，但三张网没有连起来（独立方
 - **通用记忆首期**：`src/memory/`（`store`/`service`/`catalog`/`inject`/`relations`/`tools`/`command`/`panel`/`implemented`）落地；默认 `manual`，5 预设、11 个 WIRED 控件、6 个 `memory_*`、`/memory`、`/okf/net/memory` 面板接口与「设置 → 记忆」；91 项注册表 40 implemented / 34 partial / 17 design，30 项未接线 partial 与 17 项 design 不生效，12 项本期不做；无自动捕获/注入（除非用户选预设）、无审批瀑布、无语义/图/因果、无外部/团队/同步/云/自更新。见 [14](plans/14-memory-first-slice.md)/[15](plans/15-memory-panel.md)/[17](plans/17-memory-skill-and-panel-guide.md)。
 - **两页 UI 与条目页**：六页整合为蛛网/设置两页，详情移到只读 `/okf/entry`；按需加载、搜索 20→100 分页；旧 `ProjectPage`/`CaseDetail`/`CasesPage`/`TheoryPage`/`SearchPage` 组件在 P0-A 删除。见 [16](plans/16-two-page-web-ui.md)。
 - **P0 清理**：P0-A 删旧页；P0-B 曾临时保留面板内部完成度/覆盖会计；P0-C 按“成品面板不展示内部会计”清掉台账卡、pending 清单、方法状态/来源/首期用语，状态留在 `/memory status --json` 与项目记录；不可用项改“暂不可用”。见 [17 §6](plans/17-memory-skill-and-panel-guide.md)。
-- **CTL-09 与发布**：`skills/memory.md` 与 `cobweb` skill 更新，`CTL-09` 由 partial 升 implemented（X 接口）；0.4.0 发布并同步 GitHub、个人索引、文档与知识网；**npm 0.4.0 因本机 token 无发布权限（`npm publish` E404、`whoami` E401）未上传**，npm latest 仍 0.3.1，待有发布权限的维护者补发（发布决定与结果见 `cobweb/decisions/2026-12-26-release-0-4-0.md`，索引 0.4.0 走 git 源）。
+- **CTL-09 与发布**：`skills/memory.md` 与 `cobweb` skill 更新，`CTL-09` 由 partial 升 implemented（X 接口）；0.4.0 发布并同步 npm、GitHub、个人索引、文档与知识网；npm `latest` 为 0.4.0（发布初期旧 token 失效受阻，2026-12-27 补发成功；索引 0.4.0 改为 npm 源；发布决定与结果见 `cobweb/decisions/2026-12-26-release-0-4-0.md`）。
 
 **仍然成立**：工具只校形状、不校真假（占位反事实/证据、无观测的 `outcome` 仍能通过）；H1–H4 仍是待测假设，不能据 `cobweb_check`/测试全绿或 2026-12-19 的单次 AI 走查宣称效果；不设计验收/排名。本轮没有新建 Decision：以上是已确认边界的实现收紧、缺陷修复与一次去用户化减法，不构成新的架构取舍；若将来需要把这些取舍作为可回看决定记录，再以新的 `question_key` 新建。
 

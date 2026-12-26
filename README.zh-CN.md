@@ -30,7 +30,7 @@ dsh-cobweb 是 DeepSeek Harness（DSH）的**项目优先记忆**插件。项目
 
 这张网不是另一份图存储。边由声明（`influences`、`implements`、`superseded_by`、`anchors`、相同 `question_key`）和用户级 overlay 笔记派生；不自动排名，没有记录证据时不说“更好”。
 
-> **0.4.0 已发布到 GitHub 与个人索引** —— GitHub tag [`v0.4.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.4.0)（附件 `dsh-cobweb-0.4.0.tgz`）与 [个人 DSH 插件索引](https://lime634.github.io/dsh-cobweb/market/)（0.4.0 为钉住 git commit 的条目；npm 0.3.1 条目保留为回退）。DSH.SO 条目仍在待审核队列。**npm：** `dsh-cobweb@0.4.0` **尚未上 npm** —— 本机 `npm publish` 返回 E404、`npm whoami` 返回 E401（本地 token 无发布权限），npm `latest` 仍为 [`dsh-cobweb@0.3.1`](https://www.npmjs.com/package/dsh-cobweb)。有发布权限的维护者在发布副本跑 `npm publish` 即可补齐该渠道。0.4.0 新增**通用记忆首期**（11 个 WIRED 控件、5 预设、6 个 `memory_*`、`/memory`、可选召回/注入与轮末捕获）、**记忆面板**（设置 → 记忆，专用 `/okf/net/memory`）、**两页 Web/设置 UI** 与只读 `/okf/entry` 页、bundled **`memory` skill**，以及 **P0 清理**（删除未接线旧页；成品面板移除内部完成度会计，台账留在 `/memory status --json` 与项目记录）；同时收录 2026-12-23 的加固/去用户化整改。旧 scoped [`@lime634/dsh-cobweb@0.3.0`](https://www.npmjs.com/package/@lime634/dsh-cobweb) 与旧名 [`@lime634/dsh-scribe`](https://www.npmjs.com/package/@lime634/dsh-scribe)（0.2.1 / 0.0.0-stage）均已 deprecated —— 请用 `dsh-cobweb`（npm 现为 0.3.1；0.4.0 经 GitHub/索引安装）。已知边界：记忆运行时仍是首期切片（只有 11 个可单独拨的方法；12 项 design 不做；无审批瀑布、模型总结捕获、语义/图/因果召回、外部/团队/同步/云/自更新）；不设验收/排名。见[安装](#安装)与 [CHANGELOG.md](CHANGELOG.md)。
+> **0.4.0 已发布到 npm、GitHub 与个人索引** —— npm [`dsh-cobweb@0.4.0`](https://www.npmjs.com/package/dsh-cobweb)（`latest`）、GitHub tag [`v0.4.0`](https://github.com/Lime634/dsh-cobweb/releases/tag/v0.4.0)（附件 `dsh-cobweb-0.4.0.tgz`）与 [个人 DSH 插件索引](https://lime634.github.io/dsh-cobweb/market/)（0.4.0 为 npm 源；npm 0.3.1 条目保留为回退）。DSH.SO 条目仍在待审核队列。**npm：** `dsh-cobweb@0.4.0` 已是 npm `latest`，`0.3.1` 仍可用于固定版本安装。0.4.0 新增**通用记忆首期**（11 个 WIRED 控件、5 预设、6 个 `memory_*`、`/memory`、可选召回/注入与轮末捕获）、**记忆面板**（设置 → 记忆，专用 `/okf/net/memory`）、**两页 Web/设置 UI** 与只读 `/okf/entry` 页、bundled **`memory` skill**，以及 **P0 清理**（删除未接线旧页；成品面板移除内部完成度会计，台账留在 `/memory status --json` 与项目记录）；同时收录 2026-12-23 的加固/去用户化整改。旧 scoped [`@lime634/dsh-cobweb@0.3.0`](https://www.npmjs.com/package/@lime634/dsh-cobweb) 与旧名 [`@lime634/dsh-scribe`](https://www.npmjs.com/package/@lime634/dsh-scribe)（0.2.1 / 0.0.0-stage）均已 deprecated —— 请用 `dsh-cobweb`（npm 现为 0.4.0；0.3.1 为历史版本）。已知边界：记忆运行时仍是首期切片（只有 11 个可单独拨的方法；12 项 design 不做；无审批瀑布、模型总结捕获、语义/图/因果召回、外部/团队/同步/云/自更新）；不设验收/排名。见[安装](#安装)与 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 曾用名 dsh-scribe
 
@@ -264,12 +264,12 @@ dsh-cobweb 是 DeepSeek Harness（DSH）的**项目优先记忆**插件。项目
 
 | 方式 | 地址 | 说明 |
 |---|---|---|
-| npm | `dsh-cobweb@0.3.1` | npm `latest`；**0.4.0 尚未上 npm**（本机 `npm publish` → E404/E401，本地 token 无发布权限）。维护者：在发布副本用有发布权限的 token 跑 `npm publish`。旧 `@lime634/dsh-cobweb@0.3.0` 与 `@lime634/dsh-scribe` 已 deprecated |
-| 个人 DSH 索引 | `https://lime634.github.io/dsh-cobweb/market/index.json` | 插件 → 发现 → 添加索引源；[market 页](https://lime634.github.io/dsh-cobweb/market/)；索引含 `0.4.0`（git 源，钉住 `v0.4.0` 提交）与 `0.3.1`（npm） |
+| npm | `dsh-cobweb@0.4.0` | npm `latest`；`0.3.1` 仍可用于固定版本安装。旧 `@lime634/dsh-cobweb@0.3.0` 与 `@lime634/dsh-scribe` 已 deprecated |
+| 个人 DSH 索引 | `https://lime634.github.io/dsh-cobweb/market/index.json` | 插件 → 发现 → 添加索引源；[market 页](https://lime634.github.io/dsh-cobweb/market/)；索引含 `0.4.0`（npm 源）与 `0.3.1`（npm 回退） |
 | DSH.SO 市场 | `https://dsh.so/` | 已提交条目（待审核合并）；收录后搜 `dsh-cobweb` |
 | Release tarball | `file:/绝对路径/dsh-cobweb-0.4.0.tgz` | 在本仓库跑 `npm pack`；适合离线/内网 |
 | 本地目录 | `link:/绝对路径/dsh-cobweb` | 改源码时用 |
-| Git tag/commit | `github:Lime634/dsh-cobweb#v0.4.0` | 仓库 `Lime634/dsh-cobweb`；npm 0.4.0 待发布期间，0.4.0 经此安装；旧 `Lime634/dsh-scribe` 链接由 GitHub 重定向 |
+| Git tag/commit | `github:Lime634/dsh-cobweb#v0.4.0` | 仓库 `Lime634/dsh-cobweb`；0.4.0 的另一种安装方式；旧 `Lime634/dsh-scribe` 链接由 GitHub 重定向 |
 
 > **在运行中的 profile 里替换 `dsh-scribe` 或 scoped 旧包：** 换包后重启 DSH web（或重载插件）。两个客户端都注册 sidebar tab kind `scribe`；旧进程未重启前，界面仍是旧客户端，新客户端激活失败。本机已于 2026-12-20 00:14 重启并验证新客户端（右侧栏滚动修复生效）；干净启动（3081）也验证过。0.3.0 曾以 `@lime634/dsh-cobweb` 发布；0.3.1 起包名为 `dsh-cobweb`，不要同时安装两个包名。
 

@@ -23,8 +23,8 @@
 3. release 仓库提交 `532815693be243561ac751cee43b6cd5e81e1e2a`（`release: 0.4.1 记忆面板文案/蛛网自适应/README 重构（同批缓存与注入确认加固）`）；annotated tag `v0.4.1` → tag 对象 `d6f3593e183e1d0d70db30ba197268152f16e7b3`；推送 `main` 与 `v0.4.1`。
 4. `gh release create v0.4.1 dsh-cobweb-0.4.1.tgz ...`：Release `https://github.com/Lime634/dsh-cobweb/releases/tag/v0.4.1`（非 draft、非 prerelease）；附件 956402 字节、sha256 同上。
 5. `npm publish ./dsh-cobweb-0.4.1.tgz --access public`：首次返回 EOTP（token 未开启 bypass 2FA）；经已登录维护者浏览器一次性批准后，后台轮询以一次性 token + `--otp` 重试成功（`publish rc=0`）；registry `time["0.4.1"] = 2026-12-27T09:58:33.379Z`（17:58:33 +08），`publishTimestamp 1798365513`；`dist-tags.latest = 0.4.1`；0.4.0/0.3.1 保留。registry 下载 tarball 与本地 `npm pack`、GitHub 附件逐字节一致（956402 字节、sha256 `4a5065…`）。
-6. `docs/market/index.json` 加入 0.4.1（npm 源、`publishTimestamp 1798365513`），保留 0.4.0/0.3.1；`docs/market/index.html` 更新 0.4.1 安装与说明；`main` 追加发布核对提交并核对 GitHub API 与 Pages（见 CHANGELOG 与决定 outcome）。
-7. 发布后记录：CHANGELOG `[0.4.1]`、DETAIL 当前版本/渠道、overview 当前版本、0.4.1 发布决定 outcome、本页。
+6. `docs/market/index.json` 加入 0.4.1（npm 源、`publishTimestamp 1798365513`），保留 0.4.0/0.3.1；`docs/market/index.html` 更新 0.4.1 安装与说明；`main` 追加发布核对提交 `621ced6b0064cbf30e52e63dd674e64319aa5f83`。GitHub API 与 Pages index 于 2026-12-27 18:04:11 +08 起返回 `0.4.1:npm:1798365513`（另含 0.4.0/0.3.1）；Pages market 页 200 且含 0.4.1 安装/标签/附件。
+7. 发布后记录：CHANGELOG `[0.4.1]`、DETAIL 当前版本/渠道、overview 当前版本、0.4.1 发布决定 outcome、本页；追加索引/Pages 核对提交。
 
 ## 4. 未做与边界
 

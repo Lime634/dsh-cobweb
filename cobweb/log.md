@@ -1,4 +1,5 @@
 ## 2026-12-27
+- 更新「发布 0.4.1：记忆面板文案、蛛网页自适应与 README 重构作为补丁版本发布」decisions/2026-12-27-release-0-4-1.md（字段 ~description/~paths/+outcome/~body）
 - 更新「README 维护：每个 0.n.x 小版本整体重构中英 README」procedures/readme-minor-release.md（字段 ~description/~paths/~body）
 - 更新「dsh-cobweb 项目知识网」overview.md（字段 ~description/~paths/~body）
 - 新增「发布 0.4.1：记忆面板文案、蛛网页自适应与 README 重构作为补丁版本发布」decisions/2026-12-27-release-0-4-1.md

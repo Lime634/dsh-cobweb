@@ -42,13 +42,12 @@
 ## 3. 验证
 
 - 定向：`node --test test/client-wiring.test.js` → **24/24 通过**（新增「蛛网页窄栏适配与渐进披露」1 项）；既有 23 项全部通过。
-- 全量：`node --test test/*.test.js` → **815 项，811 通过，4 失败，0 跳过**；4 项为既有语义层环境断言与库内案例数基线，详见 §3.1。
+- 全量：工作区 `node --test test/*.test.js` → **815 项，812 通过，3 失败**（3 项为既有语义层环境断言）；release 副本 → **815 项，812 通过，3 跳过，0 失败**，详见 §3.1。
 - 在线生效：`client.js` 为客户端改动，刷新页面加载新客户端后生效；`/okf/net/graph` 契约未变，无需重启服务端。未做真实浏览器逐屏走查。
 
 ### 3.1 全量测试实测
 
-- 2026-12-27 `node --test test/*.test.js`（Area 1+2 代码与新增测试完成后）：**815 项，811 通过，4 失败，0 跳过**。
-- 4 项失败均与本轮改动无关：`test/glue-web.test.js` 2 项（环境存在可选语义层，`dense` 非 null，按“未装可选依赖”编写的断言失败）；`test/semantic.test.js` 1 项「没有可选依赖时 loadEmbedder 返回 null」（同一语义层可被发现）；`test/network-projects-readiness.test.js` 1 项（库内新增自设计案例后 `extraCases` 67，测试期望 66）。
+- 2026-12-27 工作区全量（Area 1+2 代码与新增测试完成后）：**815 项，812 通过，3 失败，0 跳过**；3 项均为既有语义层环境断言：`test/glue-web.test.js` 2 项（环境存在可选语义层，`dense` 非 null，按“未装可选依赖”编写的断言失败）与 `test/semantic.test.js` 1 项「没有可选依赖时 loadEmbedder 返回 null」（同一语义层可被发现）。真实数据基线测试随库内新增 2 个自设计案例更新为 67 后 6/6 通过；release 副本 **815 项 / 812 通过 / 3 跳过 / 0 失败**。
 - 定向：`test/client-wiring.test.js` 24/24 通过（含新增「蛛网页窄栏适配与渐进披露」1 项）。
 
 ## 4. 未做与边界

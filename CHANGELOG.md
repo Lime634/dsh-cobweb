@@ -17,7 +17,7 @@
 - **每项一句说明**：`memory.hint.*` 按服务端方法 id 查字典，MemoryPage 不写死方法 ID；说明覆盖 11 项各自的作用。
 - **预设与状态**：预设卡只显示名称、当前标记与一句说明（`memory.preset.desc.*`）；默认/推荐标签不直接显示；适用/放弃/代价/说明移入可展开的取舍详情。状态与重置折叠为详情块并移到方法区之后；布尔方法卡去掉重复的「点击切换」小字。
 - **提示文案**：`src/memory/relations.js` 的依赖/冲突提示改为书面、易懂中文并使用新方法名；code、severity、ids 与触发条件不变；`panel.js` 的 WRT 只读说明改书面表达。
-- **测试**：`test/client-wiring.test.js` 更新 `memory.lead` 精确断言；`test/memory-relations.test.js` 更新提示文案断言；`memory-catalog` 对账表同步后 26/26。定向：client-wiring 23/23（Area 2 后 24/24）、memory-catalog 26/26、memory-relations 5/5、5 个记忆测试文件合计 59/59。全量 815 项 / 811 通过 / 4 失败（3 项语义层环境断言 + 1 项 `extraCases` 基线 67≠66，均与本轮改动无关；见 plan 18 §4.1）。
+- **测试**：`test/client-wiring.test.js` 更新 `memory.lead` 精确断言；`test/memory-relations.test.js` 更新提示文案断言；`memory-catalog` 对账表同步后 26/26。定向：client-wiring 23/23（Area 2 后 24/24）、memory-catalog 26/26、memory-relations 5/5、5 个记忆测试文件合计 59/59。全量：工作区 815 项 / 812 通过 / 3 失败（3 项语义层环境断言，与本轮改动无关；`extraCases` 基线已随库内新增案例更新为 67）；release 副本 815 项 / 812 通过 / 3 跳过 / 0 失败；见 plan 18 §4.1。
 - **边界**：未改控件数量/默认/运行时、未新增 HTTP 端点、未做用户实测；服务端改动需重启服务后在 `/okf/net/memory` 生效。
 
 ### 蛛网页自适应与渐进披露（2026-12-27）
@@ -28,7 +28,7 @@
 - **层数自适应**：窄栏 1–2 层（默认 2，超限降回 2），全宽/全屏 1–4 层；`api.graph` 与下拉同用 `depthShown`；选项显示为「1 层 / 2 层 / 3 层 / 4 层」，`graph.depth` 改「层数」，`graph.root` 改「关系中心」。
 - **主栏与高级关系**：主栏保留关系中心、层数、证据/引用边与计数；推断/个人边移入高级区的「更多边类型」，与路径查询、边清单、添加推断或个人边同组；推断/个人边开启时主栏显示「已开启推断或个人边（见高级关系）」按钮。边开关仍使用 `aria-pressed`，未支持/推断状态不只靠颜色。
 - **文案**：`web.lead`、`web.graphHint`、`web.narrowHint`、`web.advanced`/`advancedClose`、`graph.noEdges`、`graph.noRoot`、`graph.noPath`、`graph.addEdge`、`graph.addEdgeNote`、`graph.kind.*`、`graph.edgeKind.*`（依据/实现/基于/取代/引用/相关/同问题/对齐/包含）、`graph.from/to`、`graph.by/at`、`graph.edgeList` 等改为书面易懂；去掉对旧案例/理论页的引用，指向当前搜索与新标签条目页。
-- **测试**：新增 `test/client-wiring.test.js` 1 项（窄栏适配与渐进披露）；定向 `client-wiring` 24/24 通过；全量 815/811/4（4 项既有环境/基线失败见 plan 19 §3.1）。
+- **测试**：新增 `test/client-wiring.test.js` 1 项（窄栏适配与渐进披露）；定向 `client-wiring` 24/24 通过；工作区全量 815/812/3（3 项语义层环境断言失败）；release 副本 815/812/3 跳过/0 失败（见 plan 19 §3.1）。
 - **边界**：未改服务端图算法/端点/上限/默认边；未做真实浏览器逐屏走查；16 号计划加后记并修正深度/高级区表述，README 由下条整体重写。`client.js` 为客户端改动，刷新页面后生效。
 
 ### README 全量重构与 0.n.x 维护规则（2026-12-27）
@@ -39,7 +39,7 @@
 - **迁移**：0.4.0 发布细节、逐次后记、旧六页/P0 过渡、91 项覆盖计数与 notices 明细迁回 `CHANGELOG.md`、`docs/plans/12`–`17` 与 `cobweb/`；具体机器/测试环境、端口、窗口尺寸与本地测试计数不再出现在 README；旧「深度 1–3」改为窄栏 1–2 层、全宽/全屏 1–4 层；旧面板文案改为当前书面标签与渐进披露。
 - **其他描述性文件**：`docs/DETAIL.md` §7 当前口径补记 18/19/20 与 README 规则、文档列表扩到 14–20；`docs/plans/16` 加 2026-12-27 后记并修正深度/高级区表述；`docs/DESIGN.md`、`docs/NETWORK.md` 与旧 plans 保留历史标记，不回流 README。
 - **记录**：新增 `cobweb/procedures/readme-minor-release.md`（何时做、输入、步骤、检查清单、不做）；`cobweb_check`（project）`ok:true`，51 概念 / 22 决策，0 issues / 0 warnings。
-- **验证**：README 相对链接存在性核对通过（中英各 14 个，0 缺失）；全量 815/811/4（4 项既有环境/基线失败，见 plan 20 §4.1）；未做外部高星仓库逐篇对照、真人审读/语言审校。
+- **验证**：README 相对链接存在性核对通过（中英各 14 个，0 缺失）；工作区全量 815/812/3（3 项语义层环境断言失败，见 plan 20 §4.1）；release 副本 815/812/3 跳过/0 失败；未做外部高星仓库逐篇对照、真人审读/语言审校。
 
 ### 同批加固与性能修复（2026-12-27）
 
@@ -49,6 +49,17 @@
 - **记忆注入确认（INJ-09 partial）**：`src/memory/service.js` 把自动带入的命中先挂 `pending`，宿主 `turn/end` 确认后提升为 `seen`，未确认超过 5 分钟自动提升（避免无限重复带入）；`markCompaction` 清空 pending；`memory_status`/`/memory health` 的 `lastInjection` 带 `pending` 计数；`implemented.js` 的 INJ-09 说明与 `test/memory-inject-capture.test.js` 新增 ack 用例同步。未实现“未调用回退提示”，INJ-09 仍为 partial。
 - **`cobweb_*` 逐工具注册隔离**：`index.js` 对每个 `cobweb_*` 工具注册单独 try/catch，单个注册失败只告警、不拖垮其余工具与插件。
 - **真实数据基线同步**：库内新增 2 个 `dsh-cobweb` 自身设计案例（2026-12-27，draft/unverified）后，`test/network-projects-readiness.test.js` 的 `extraCases`/`snapshot` 基线由 66 更新为 67（旧 12 案例 + 64 插件案例 + 1 试点 + 2 自设计案例）。
+
+### 0.4.1 发布渠道与验证
+
+- **版本同步**：`package.json` = `0.4.1`；代码回退值 `src/prompts.js`、`src/cobweb/web.js`、`src/memory/tools.js`、`src/memory/command.js` = `0.4.1`；`skills/cobweb.md`、`skills/memory.md` 的 `metadata.version` = `"0.4.1"`；生成署名 `dsh-cobweb/0.4.1`；相关版本断言同步。
+- **工作区测试**：`node --test test/*.test.js` 见下方实测（定向 `client-wiring` 24/24、`memory-catalog` 26/26、`memory-relations` 5/5；5 个记忆测试文件合计 59/59）。
+- **release 副本测试**：`node --test test/*.test.js` → **815 项 / 812 通过 / 3 跳过 / 0 失败**（缺 `examples/`、`research/` 夹具的 3 项按 skip；不含 `.dense` 语义层，故语义相关断言通过）；`npm pack` 产出 184 文件 / 956402 字节 / sha256 `4a5065ce8aaadb57964e3ea98dd717327ea9c0238bf8e4acb8e74578e7817d4c`。
+- **GitHub**：release 提交 `532815693be243561ac751cee43b6cd5e81e1e2a`（`release: 0.4.1 记忆面板文案/蛛网自适应/README 重构（同批缓存与注入确认加固）`）；annotated tag `v0.4.1` → tag 对象 `d6f3593e183e1d0d70db30ba197268152f16e7b3` → 上述提交；`main` 与 tag 已推送并核对 `git ls-remote`。Release `https://github.com/Lime634/dsh-cobweb/releases/tag/v0.4.1`（非 draft、非 prerelease）；附件 `dsh-cobweb-0.4.1.tgz` 956402 字节、sha256 同上。
+- **npm**：`dsh-cobweb@0.4.1` 于 2026-12-27 17:58:33 +08 发布成功并成为 `latest`（registry `time["0.4.1"] = 2026-12-27T09:58:33.379Z`，`publishTimestamp 1798365513`；`shasum 3d1055153ab7179729d7ce8c969cb0337211ce6c`；`integrity sha512-mDpZ4MdG1aUcSpNEoQNTqbaqsmH9EySbzV4g57p8dS49XK1AXg9gsR2x5rFWDXHB4MpZn9CsSAcJri2AhCbD4g==`）。发布时 token 未开启 bypass 2FA，返回 EOTP；经已登录维护者浏览器一次性批准后，由后台轮询用一次性 token 以 `--otp` 完成发布（未把 token 写入仓库；临时 npmrc 与 OTP 文件在 `/tmp`，发布后清理）。从 registry 下载的 `dsh-cobweb-0.4.1.tgz` 与本地 `npm pack`、GitHub 附件逐字节一致（956402 字节、sha256 `4a5065…`）。0.4.0 与 0.3.1 保留为历史版本。
+- **个人索引**：`docs/market/index.json` 加入 `0.4.1`（`source.type = npm`，`publishTimestamp 1798365513`），保留 `0.4.0`（1798303163）与 `0.3.1`（1797698820）；`docs/market/index.html` 更新为 0.4.1 安装与说明；`main` 追加发布核对提交后核对 GitHub API 与 Pages（补记见下）。
+- **知识网**：`cobweb_check`（project）`ok:true`，**52 概念 / 23 决策**，0 issues / 0 warnings；新增 [0.4.1 发布决定](cobweb/decisions/2026-12-27-release-0-4-1.md)、更新 overview/README 维护规则/相关决定与 DESIGN/DETAIL。
+- **未做/边界**：未做重启 3080 后的真实浏览器逐屏复验；H4 真人 2–3 名独立走查未做；不设验收/签字/效果数字；`/okf/net` 缓存与注入确认未做用户效果对照。
 
 ## [0.4.0] — 2026-12-26
 

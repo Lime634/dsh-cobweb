@@ -74,16 +74,15 @@
 ## 4. 验证
 
 - 定向：`node --test test/client-wiring.test.js`（23/23 → Area 2 后 24/24）、`test/memory-catalog.test.js`（26/26）、`test/memory-relations.test.js`（5/5）、`test/memory-panel.test.js`、`test/memory-tools-command.test.js`、`test/memory-wiring.test.js`（合计 59/59）。
-- 全量：`node --test test/*.test.js` → 815 项 / 811 通过 / 4 失败（均为既有语义层环境断言与 `extraCases` 基线，见 §4.1）。
+- 全量：工作区 `node --test test/*.test.js`（含 3 项语义层环境断言失败）→ 815 项 / 812 通过 / 3 失败；release 副本（无 `.dense`、缺夹具 3 skip）→ 815 项 / 812 通过 / 3 跳过 / 0 失败，见 §4.1。
 - 在线生效：本次改动含服务端（`catalog.js` / `relations.js` / `panel.js`），需重启 3080 后 `/okf/net/memory` 才会返回新方法名与提示；`client.js` 的文案/布局为客户端改动，刷新页面加载新客户端后生效。未重启前只声称文件与测试已改。
 
 ### 4.1 全量测试实测
 
-- 2026-12-27 `node --test test/*.test.js`（Area 1+2 代码与新增测试完成后）：**815 项，811 通过，4 失败，0 跳过**。
-- 4 项失败均与本轮文案/布局改动无关，属既有环境与数据基线：
+- 2026-12-27 工作区全量（Area 1+2 代码与新增测试完成后）：**815 项，812 通过，3 失败，0 跳过**；3 项均为既有语义层环境断言，与本轮改动无关：
   1. `test/glue-web.test.js` 2 项翻库测试：环境存在可选语义层（插件旁 `.dense/` 的 `@huggingface/transformers` 与已缓存模型），`dense` 非 null；测试按“未装可选依赖”编写，故 `hint` 断言与 `dense===null` 断言失败。
   2. `test/semantic.test.js` 1 项「没有可选依赖时 loadEmbedder 返回 null」：同一语义层可被发现，`loadEmbedder` 返回模型对象而非 null。
-  3. `test/network-projects-readiness.test.js`：库内新增 `dsh-cobweb` 自设计案例后 `extraCases` 为 67，测试仍期望 66。
+- 真实数据基线：库内新增 2 个 `dsh-cobweb` 自身设计案例后，`test/network-projects-readiness.test.js` 的 `extraCases`/`snapshot` 基线由 66 更新为 67（旧 12 + 64 插件 + 1 试点 + 2 自设计）；该文件 6/6 通过；release 副本全量 **815 项 / 812 通过 / 3 跳过 / 0 失败**。
 - 本轮改动直接涉及的定向测试全部通过：`client-wiring` 24/24（含 Area 2 新增 1 项）、`memory-catalog` 26/26、`memory-relations` 5/5；5 个记忆相关测试文件合计 59/59。
 
 ## 5. 未做与边界

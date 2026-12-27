@@ -4,6 +4,52 @@
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-27
+
+**0.4.1 是补丁版本：设置 → 记忆的文案与渐进披露、蛛网页按宽度自适应与高级关系分组、中英 README 整体重构与 `0.n.x` 维护规则。** 不改 11 个可单独调整的方法、5 个预设、默认值、运行时行为、`/okf/net/memory` GET/POST 形状与 `/okf/net/graph` 契约；详见 [18](docs/plans/18-memory-panel-copy-and-disclosure.md)、[19](docs/plans/19-spider-web-adaptive-disclosure.md)、[20](docs/plans/20-readme-restructure.md) 与 [发布 0.4.1 决定](cobweb/decisions/2026-12-27-release-0-4-1.md)。
+
+### 记忆面板文案与渐进披露（2026-12-27）
+
+**重写设置 → 记忆面板的文案与信息层级，不改 11 个 WIRED 方法、5 个预设、默认值、运行时行为与 `/okf/net/memory` 形状。** 依据 [18 记忆面板文案与渐进披露](docs/plans/18-memory-panel-copy-and-disclosure.md)、[决定：记忆面板文案与渐进披露](cobweb/decisions/2026-12-27-memory-panel-copy-disclosure.md)。
+
+- **方法名**：`src/memory/catalog.js` 11 个方法名改为书面直白名称（手动写入、自动记录对话、存储形态、生效范围、自动带入记忆、压缩后恢复记忆、带入内容形式、每轮带入上限、主动检索记忆、时效衰减、写入规则与审批）；同步 `docs/plans/12-memory-coverage-v1.md` §4 逐行对账表。
+- **选项中文标签**：`client.js` 增加 `memory.opt.*`，把 `single-md`/`multi-md`/`okf`、`session`/`project`/`user`/`global`、`map+snippet` 等原始值、触发时机与写入策略值显示为中文；未支持项仍带「暂不可用」，但默认收进可展开的「暂不可用的选项（n）」二级列表，主列表只显示可用选项。
+- **每项一句说明**：`memory.hint.*` 按服务端方法 id 查字典，MemoryPage 不写死方法 ID；说明覆盖 11 项各自的作用。
+- **预设与状态**：预设卡只显示名称、当前标记与一句说明（`memory.preset.desc.*`）；默认/推荐标签不直接显示；适用/放弃/代价/说明移入可展开的取舍详情。状态与重置折叠为详情块并移到方法区之后；布尔方法卡去掉重复的「点击切换」小字。
+- **提示文案**：`src/memory/relations.js` 的依赖/冲突提示改为书面、易懂中文并使用新方法名；code、severity、ids 与触发条件不变；`panel.js` 的 WRT 只读说明改书面表达。
+- **测试**：`test/client-wiring.test.js` 更新 `memory.lead` 精确断言；`test/memory-relations.test.js` 更新提示文案断言；`memory-catalog` 对账表同步后 26/26。定向：client-wiring 23/23（Area 2 后 24/24）、memory-catalog 26/26、memory-relations 5/5、5 个记忆测试文件合计 59/59。全量 815 项 / 811 通过 / 4 失败（3 项语义层环境断言 + 1 项 `extraCases` 基线 67≠66，均与本轮改动无关；见 plan 18 §4.1）。
+- **边界**：未改控件数量/默认/运行时、未新增 HTTP 端点、未做用户实测；服务端改动需重启服务后在 `/okf/net/memory` 生效。
+
+### 蛛网页自适应与渐进披露（2026-12-27）
+
+**蛛网页按面板宽度自适应层数，并把推断/个人边与关系工具收进高级关系；不改 `/okf/net/graph` 契约、默认层数（2）、`limit 80`、默认只开证据边与无全局图边界。** 依据 [19 蛛网页自适应与渐进披露](docs/plans/19-spider-web-adaptive-disclosure.md)、[决定：蛛网页自适应与渐进披露](cobweb/decisions/2026-12-27-spider-web-adaptive-disclosure.md)。
+
+- **宽度观测**：`NetApp` 在 `.net-wrap` 上使用 `ResizeObserver`（无该 API 时跳过），`clientWidth > 0 && < 600` 判为窄栏，与 CSS `@container (min-width: 600px)` 同阈值；`narrow` 经 `pageProps` 传入 `WebPage`。
+- **层数自适应**：窄栏 1–2 层（默认 2，超限降回 2），全宽/全屏 1–4 层；`api.graph` 与下拉同用 `depthShown`；选项显示为「1 层 / 2 层 / 3 层 / 4 层」，`graph.depth` 改「层数」，`graph.root` 改「关系中心」。
+- **主栏与高级关系**：主栏保留关系中心、层数、证据/引用边与计数；推断/个人边移入高级区的「更多边类型」，与路径查询、边清单、添加推断或个人边同组；推断/个人边开启时主栏显示「已开启推断或个人边（见高级关系）」按钮。边开关仍使用 `aria-pressed`，未支持/推断状态不只靠颜色。
+- **文案**：`web.lead`、`web.graphHint`、`web.narrowHint`、`web.advanced`/`advancedClose`、`graph.noEdges`、`graph.noRoot`、`graph.noPath`、`graph.addEdge`、`graph.addEdgeNote`、`graph.kind.*`、`graph.edgeKind.*`（依据/实现/基于/取代/引用/相关/同问题/对齐/包含）、`graph.from/to`、`graph.by/at`、`graph.edgeList` 等改为书面易懂；去掉对旧案例/理论页的引用，指向当前搜索与新标签条目页。
+- **测试**：新增 `test/client-wiring.test.js` 1 项（窄栏适配与渐进披露）；定向 `client-wiring` 24/24 通过；全量 815/811/4（4 项既有环境/基线失败见 plan 19 §3.1）。
+- **边界**：未改服务端图算法/端点/上限/默认边；未做真实浏览器逐屏走查；16 号计划加后记并修正深度/高级区表述，README 由下条整体重写。`client.js` 为客户端改动，刷新页面后生效。
+
+### README 全量重构与 0.n.x 维护规则（2026-12-27）
+
+**中英 README 按当前能力整体重写（各 204 行 / 约 21–24KB），移除累积的历史段落、内部覆盖计数与具体机器/环境数据；新增 0.n.x 整体重构规则与步骤。** 依据 [20 README 全量重构](docs/plans/20-readme-restructure.md)、[README 维护规则](cobweb/procedures/readme-minor-release.md)。
+
+- **结构**：头部/徽章 → 简介（四条要点）→ 目录 → 核心能力 → 快速开始（环境、5 种安装、最短路径）→ 两个入口（工具/命令、面板、HTTP 简表）→ 数据与存储 → 配置（9 行核心键 + 5 预设）→ 当前版本与边界 → 开发与测试 → 文档与记录 → 许可；中英同结构、同链接、同事实。
+- **迁移**：0.4.0 发布细节、逐次后记、旧六页/P0 过渡、91 项覆盖计数与 notices 明细迁回 `CHANGELOG.md`、`docs/plans/12`–`17` 与 `cobweb/`；具体机器/测试环境、端口、窗口尺寸与本地测试计数不再出现在 README；旧「深度 1–3」改为窄栏 1–2 层、全宽/全屏 1–4 层；旧面板文案改为当前书面标签与渐进披露。
+- **其他描述性文件**：`docs/DETAIL.md` §7 当前口径补记 18/19/20 与 README 规则、文档列表扩到 14–20；`docs/plans/16` 加 2026-12-27 后记并修正深度/高级区表述；`docs/DESIGN.md`、`docs/NETWORK.md` 与旧 plans 保留历史标记，不回流 README。
+- **记录**：新增 `cobweb/procedures/readme-minor-release.md`（何时做、输入、步骤、检查清单、不做）；`cobweb_check`（project）`ok:true`，51 概念 / 22 决策，0 issues / 0 warnings。
+- **验证**：README 相对链接存在性核对通过（中英各 14 个，0 缺失）；全量 815/811/4（4 项既有环境/基线失败，见 plan 20 §4.1）；未做外部高星仓库逐篇对照、真人审读/语言审校。
+
+### 同批加固与性能修复（2026-12-27）
+
+工作区在 0.4.0 之后、0.4.1 发布前还完成了以下与三组改进一并发布的修复：
+
+- **`/okf/net` 读取层短期缓存**：`src/net/core.js` 的 `readBase` 增加进程级 TTL 5 秒 + 状态目录/`annotations.json` mtime 缓存（最多 8 条），`src/net/model.js` 的 `applyOverlay` 写入后调用 `invalidateNetCache()`；不改 `/okf/net` 契约与调用方；新增 `test/net-cache.test.js`（3 项）；决定见 `cobweb/decisions/2026-12-27-net-readbase-cache.md`（`net.readbase_cache`）。面板仍无客户端缓存/虚拟滚动。
+- **记忆注入确认（INJ-09 partial）**：`src/memory/service.js` 把自动带入的命中先挂 `pending`，宿主 `turn/end` 确认后提升为 `seen`，未确认超过 5 分钟自动提升（避免无限重复带入）；`markCompaction` 清空 pending；`memory_status`/`/memory health` 的 `lastInjection` 带 `pending` 计数；`implemented.js` 的 INJ-09 说明与 `test/memory-inject-capture.test.js` 新增 ack 用例同步。未实现“未调用回退提示”，INJ-09 仍为 partial。
+- **`cobweb_*` 逐工具注册隔离**：`index.js` 对每个 `cobweb_*` 工具注册单独 try/catch，单个注册失败只告警、不拖垮其余工具与插件。
+- **真实数据基线同步**：库内新增 2 个 `dsh-cobweb` 自身设计案例（2026-12-27，draft/unverified）后，`test/network-projects-readiness.test.js` 的 `extraCases`/`snapshot` 基线由 66 更新为 67（旧 12 案例 + 64 插件案例 + 1 试点 + 2 自设计案例）。
+
 ## [0.4.0] — 2026-12-26
 
 **0.4.0 是功能版本：新增通用记忆首期（11 个 WIRED 可拨、5 预设、6 个 `memory_*`、`/memory`、可选注入与轮末捕获）、记忆面板（设置 → 记忆，专用 `/okf/net/memory`）、两页 UI（蛛网/设置）与只读 `/okf/entry` 条目页、bundled `memory` skill，并完成 P0 清理（删除未接线旧页；成品面板移除内部完成度/覆盖会计与首期提示，台账留在 `/memory status --json` 与项目记录）；同时收录 2026-12-23 的加固/去用户化整改。** 记忆运行时仍是首期切片（只有 11 个可单独拨的方法；30 项未接线 partial、17 项 design，其中 12 项本期不做；无审批瀑布、模型总结捕获、语义/图/因果、外部/团队/同步/云/自更新）；不设验收/排名，不自动摘要案例，不把推断写进共享数据；工具只校形状，不校真假。**项目记忆只记 agent 自己的判断与产物；用户消息只作任务上下文，不是项目来源。Decision 由 agent 自己拥有，可原地修订、删除或改类型；`outcome`/`review` 只是可选的事后记录，不设复盘流程。** 发布渠道与验证见文末「0.4.0 发布渠道与验证」。

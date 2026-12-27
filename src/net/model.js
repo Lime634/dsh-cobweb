@@ -45,6 +45,7 @@ import {
   readActivity,
   overlayFor,
   appendOverlayOp,
+  invalidateNetCache,
   findConcepts,
   parseRef,
   isCaseId,
@@ -1863,6 +1864,7 @@ export async function applyOverlay(env, body, { rawSize = 0 } = {}) {
   }
 
   const overlay = { ...res.overlay, issues: [] }
+  invalidateNetCache()
   return ok({ scope: { kind: scope.kind, id: scope.id }, overlay, changed: Boolean(res.changed), warnings: res.warnings ?? [], notes: base.notes })
 }
 

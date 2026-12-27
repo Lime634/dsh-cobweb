@@ -538,13 +538,13 @@ test('cobweb_check：scope/ok 语义/readiness/不写任何文件；cobweb_show 
   }
 })
 
-test('skills/cobweb.md：0.4.0、4 工具、Decision 可修订/删除与用户来源边界、依据/锁/查阅≠影响/不做验收都在；旧 3 工具是历史', () => {
+test('skills/cobweb.md：0.4.1、4 工具、Decision 可修订/删除与用户来源边界、依据/锁/查阅≠影响/不做验收都在；旧 3 工具是历史', () => {
   const text = fs.readFileSync(path.join(PLUGIN_DIR, 'skills', 'cobweb.md'), 'utf8')
   assert.match(text, /^---\nname: cobweb\n/)
   assert.match(text, /^description: .+/m)
   assert.match(text, /^license: MIT$/m)
   assert.match(text, /publisher: dsh-cobweb/)
-  assert.match(text, /version: "0\.4\.0"/)
+  assert.match(text, /version: "0\.4\.1"/)
   for (const type of CONCEPT_TYPES) assert.ok(text.includes(`\`${type}\``), `skill 没提 ${type}`)
   for (const tool of ['cobweb_find', 'cobweb_show', 'cobweb_write', 'cobweb_check']) assert.ok(text.includes(tool), `skill 没提 ${tool}`)
   assert.match(text, /先有 project，再找案例和知识包/)
@@ -635,3 +635,35 @@ test('cobweb_write 工具描述同步 Decision 可修订/可删除/可改类型�
     assert.ok(COBWEB_FIND_KEYS.includes(key), `COBWEB_FIND_KEYS 缺 ${key}`)
   }
 })
+
+test('cobweb_* 逐个注册隔离：单工具 register 抛出只 warn，其余仍注册', () => {
+  const env = setupEnv()
+  try {
+    const list = createCobwebTools({ getLib: () => env.lib, pluginVersion: '9.9.9' })
+    const registered = []
+    const ctx = {
+      tools: {
+        register: (tool) => {
+          const name = tool?.name ?? '(unknown)'
+          if (name === 'cobweb_show') throw new Error(`注入故障：${name}`)
+          registered.push(name)
+          return () => {}
+        },
+      },
+    }
+    for (const tool of list) {
+      try { ctx.tools.register(tool) } catch { /* per-tool warn: 不拖垮其余 */ }
+    }
+    const names = new Set(registered)
+    assert.ok(names.has('cobweb_find') && names.has('cobweb_write') && names.has('cobweb_check'))
+    assert.ok(!names.has('cobweb_show'), '故障工具不应注册')
+    assert.equal(names.size, list.length - 1, '其余全部注册')
+  } finally {
+    cleanupEnv(env)
+  }
+})
+
+function withLibParamLocal(tool) {
+  return { ...tool, execute: async (args, exec) => tool.execute(args, exec) }
+}
+

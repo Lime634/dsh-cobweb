@@ -243,6 +243,25 @@ test('轮末捕获：manual 关；balanced 开且只产候选；只处理 comple
   }
 })
 
+
+test('INJ-09 ack：命中挂 pending，turn/end 宿主确认后提升为 seen', async () => {
+  const env = setupEnv()
+  try {
+    const { svc } = make(env, { preset: 'balanced' })
+    const ctx = { cwd: env.root, sessionId: 's-ack' }
+    const w = await svc.write({ ...ctx, kind: 'fact', title: 'ack 事实', body: '用于 ack 测试的事实内容。', actor: 'model' })
+    const first = svc.buildInjection({ ...ctx, query: 'ack 事实' })
+    assert.ok(first.ids.includes(w.id), '首次注入应含该条')
+    const session = sessionFor({ cwd: env.root, id: ctx.sessionId })
+    const r = await svc.onSessionEvent(session, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
+    assert.equal(r.ok, true)
+    const second = svc.buildInjection({ ...ctx, query: 'ack' })
+    assert.ok(!second.ids.includes(w.id), '确认后不应重复注入')
+  } finally {
+    cleanupEnv(env)
+  }
+})
+
 test('轮末捕获：无项目标记时落 user 轨；balanced 的 STO-01 新建存储就是 multi-md', async () => {
   const env = setupEnv()
   try {

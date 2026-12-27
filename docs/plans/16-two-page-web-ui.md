@@ -1,6 +1,6 @@
-# 两页 UI（蛛网/设置）与按需条目 HTML 页：设计与实现记录（2026-12-26，未发版）
+# 两页 UI（蛛网/设置）与按需条目 HTML 页：设计与实现记录（2026-12-26，已随 0.4.0 发布）
 
-> 状态：**两页壳、蛛网按需加载/搜索与只读条目页 `/okf/entry` 已落地**（未发版；版本仍是 `0.3.1`）。面板从六页整合为「蛛网」「设置」两页：蛛网默认只加载当前项目根的状态与 ego 图（深度 2、上限 80），搜索按需（20 起、每次 +20、上限 100）；节点与搜索结果统一在新标签打开只读服务端 HTML 页 `/okf/entry`；设置页分「记忆 / 知识库 / 项目」三子区，默认记忆，只挂载当前子区。
+> 状态：**两页壳、蛛网按需加载/搜索与只读条目页 `/okf/entry` 已落地**（随 `0.4.0` 发布；0.4.0 于 2026-12-26 发布到 GitHub 与个人索引、2026-12-27 补发 npm）。面板从六页整合为「蛛网」「设置」两页：蛛网默认只加载当前项目根的状态与 ego 图（深度 2、上限 80），搜索按需（20 起、每次 +20、上限 100）；节点与搜索结果统一在新标签打开只读服务端 HTML 页 `/okf/entry`；设置页分「记忆 / 知识库 / 项目」三子区，默认记忆，只挂载当前子区。**2026-12-27 未发版更新：** 记忆面板文案与渐进披露见 [18](./18-memory-panel-copy-and-disclosure.md)；蛛网页按容器宽自适应（窄栏列表 + 1–2 层，全宽/全屏图 + 1–4 层；推断/个人边与路径/边清单/手工补边收进「高级关系与边类型」）见 [19](./19-spider-web-adaptive-disclosure.md)。
 > 依据：[15 记忆面板首期](./15-memory-panel.md) 已把 `/memory` 设置/候选确认接进面板；本次只做已确认的范围——两页壳、条目详情出面板、搜索按需分页（范围 1/4/5）；**缓存（2）与虚拟滚动（3）未做**。`/okf/entry` 是 `index.js` 新注册的独立只读路由，不走 `/okf/net/*`，也不改 `/okf/net`、`/okf/lib` 的既有契约。
 > 历史：[14](./14-memory-first-slice.md)、[15](./15-memory-panel.md) 与 `CHANGELOG.md` 旧条目保留原文；其中「六页」「第 6 页『记忆』」「原五页」是当时状态，当前页面结构以本文与 [cobweb/](../../cobweb/) 为准。旧六页的组件（`ProjectPage`、`CaseDetail`、`CasesPage`、`TheoryPage`、`SearchPage` 等）仍留在 `client.js` 里，但已不挂到导航；2026-12-26 的面板切片决定（[记忆面板按键](../../cobweb/decisions/2026-12-26-memory-panel-buttons.md)）已标 superseded，`/okf/net/memory` 子集与 11 个 WIRED 控件本身仍有效。
 > 运行状态：`/okf/entry` 需要 3080 后端重启后才会加载（client-only 的蛛网/设置改动刷新页面即可）；重启与实测结果见 §4，未实测到的不写成已验证。本页是**实现记录**，不是验收/签字，也不证明内容正确或用户好用。
@@ -10,7 +10,7 @@
 | 块 | 本次做 | 不做 / 边界 |
 |---|---|---|
 | 面板结构 | 两页：`web`（蛛网，默认）与 `settings`（设置）；保留 roving tablist（←/→/Home/End）、访问过才挂载、面板 `hidden` 切换、标题焦点 | 不再是六页；不保留旧页面的导航入口；旧组件不删除 |
-| 蛛网页 | 当前项目根 ego 图（深度 2、limit 80、边默认 `evidence`）；节点 `+`/`−` 展开决定/锚点；高级关系工具（路径、边清单、复制、删/加 overlay 边）；搜索按需分页；点节点/结果/「以此为中心」 | 不预载 project/case/theory 整表；无全局力导向/全库根；缓存、虚拟滚动未做；搜索无 offset/cursor |
+| 蛛网页 | 当前项目根 ego 图（深度 2、limit 80、边默认 `evidence`）；节点 `+`/`−` 展开决定/锚点；高级关系与边类型（推断/个人边、路径、边清单、复制、删/加 overlay 边）；搜索按需分页；点节点/结果/「以此为中心」 | 不预载 project/case/theory 整表；无全局力导向/全库根；缓存、虚拟滚动未做；搜索无 offset/cursor |
 | 设置页 | 记忆 / 知识库 / 项目三子区，默认记忆；只渲染当前子区；记忆仍是 `MemoryPage` 原有的 11 个 WIRED 控件等能力；知识库仍是 `LibraryManager`；项目含当前项目卡、打开项目页、AgentAsk、Picker | 不是 91/80 全量设置页；不新增写入入口/模型工具；知识库/项目行为沿用原组件 |
 | 条目页 | `GET /okf/entry`：项目总览/项目概念/决定/锚点、案例/决定/锚点、理论包/节点；只读服务端 HTML；安全 Markdown、结构化字段、关系区；内部链接保留 `ref`/`project`/`library`；400/404 友好错误页；严格 CSP、无外部资源；不记 activity、不写文件、不要求 `x-scribe` | 不做编辑/评论/审批/收藏；不替代 `cobweb_*`、`/cobweb` 或面板；无客户端数据加载（关掉 JS 也能读） |
 | 搜索分页 | 提交/浏览时 `top=20`；「再看 20 条」重发 `top+20`，上限 100；空查询 + `all` 不发请求并提示；按范围浏览 | `/okf/net/search` 无 offset；加载更多是扩大 `top` 重查，不是稳定游标分页 |
@@ -38,7 +38,7 @@
 
 ### 3.2 蛛网页（`WebPage`）
 
-- **默认图**：`api.graph({ root: rootSel || undefined, depth: depth || '2', edges: edgeKey || 'evidence', expand, from, to, limit: 80 })`；`enabled = rootSel || current`。`edgesOn` 初始 `{ evidence: true, refs: false, inferred: false, personal: false }`；深度 1–3 可选。根：当前项目（默认）、搜索「以此为中心」归一后的 `case:<id>` / `theory:<pack>` / `project:<pid>`；`extraRoot` 与根选择器承接非当前根。
+- **默认图**：`api.graph({ root: rootSel || undefined, depth: depth || '2', edges: edgeKey || 'evidence', expand, from, to, limit: 80 })`；`enabled = rootSel || current`。`edgesOn` 初始 `{ evidence: true, refs: false, inferred: false, personal: false }`；深度 1–4 可选（2026-12-27 未发版后：窄栏 1–2 层，全宽/全屏 1–4 层；见 19）。根：当前项目（默认）、搜索「以此为中心」归一后的 `case:<id>` / `theory:<pack>` / `project:<pid>`；`extraRoot` 与根选择器承接非当前根。
 - **图交互**：节点点击 → 新标签条目页；节点 `+`/`−` 展开/收起内部决定/锚点（`expand` 参数）；窄屏分层列表不重复画 `contains` 边（结构已由层级表达；SVG 与高级边清单仍保留）；分层列 + 简化 SVG 沿用。**不做**全局力导向/全库根。
 - **窄面板**：`.net-app` 是 inline-size 容器；内容宽 < 600px 时隐藏图列、显示关系列表与「窄面板显示关系列表；点右上角「全屏」或拉宽面板可看关系图。」提示；≥ 600px 时显示分层列与简化 SVG。右栏默认 600px 内容宽，故默认即显示图（内容宽按 padding 内计算：`.net-app` 624px − 左右 12px = 600px）；320–350px 窄栏走列表。
 - **高级关系工具**（`advOpen` 折叠）：路径（from/to → `graph.path`，未找到给 `graph.noPath`）、边清单（分组标签、推断标、选中看详情、复制 `from -> to`、推断 overlay 边可删、`op: 'remove_edge'`）、手工补边（`aligns_with` 必填证据、`related` 可选；`POST /okf/net/overlay`）。失败在 `role="alert"` 的 notice 显示；推断/个人边默认关闭，打开时仍带「推断·非事实·不进证据」提示。

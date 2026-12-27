@@ -482,8 +482,8 @@ test('记忆页：只接 /okf/net/memory（session+cwd）；11 项按 control.ki
 })
 
 test('记忆页文案边界：产品文案只描述可做的操作（总闸/预设/方法/会话/候选与争议），不出现内部完成度与首期用语；无效果承诺', () => {
-  assert.match(src, /'memory\.lead': '管理通用记忆：总闸、预设、可单独调整的方法、本会话模式，以及候选与争议的确认。提示只说明依赖或冲突，不改值；本页不发模型调用，不写 cobweb\/。'/)
-  assert.match(src, /'memory\.lead': 'Manage general memory: master switch, presets, individually adjustable methods, session mode, and candidate\/dispute review\. Notices only flag dependencies or conflicts and change nothing; this page makes no model calls and never writes cobweb\/\.'/)
+  assert.match(src, /'memory\.lead': '管理通用记忆：总闸、预设、本会话模式、可单独调整的方法，以及候选与争议的确认。提示只说明依赖或冲突；本页不发模型调用，不写 cobweb\/。'/)
+  assert.match(src, /'memory\.lead': 'Manage general memory: master switch, presets, session mode, individually adjustable methods, and candidate\/dispute review\. Notices only flag dependencies or conflicts; this page makes no model calls and never writes cobweb\/\.'/)
   assert.match(src, /'memory\.notices\.hint': '[^']*只说明已生效配置的依赖或冲突[^']*不改值[^']*不阻塞保存/)
   assert.match(src, /'memory\.review\.hint': '[^']*actor 服务端固定[^']*本页不传/)
   assert.match(src, /'memory\.switch\.offConfirm': '[^']*不删数据/)
@@ -496,6 +496,35 @@ test('记忆页文案边界：产品文案只描述可做的操作（总闸/预�
   const m1 = src.indexOf('旧库管理里的只读包列表')
   const area = src.slice(m0, m1)
   assert.doesNotMatch(area, /首期|已实现|部分实现|未接线|首期偏差|验收|签字|通过率|效果提升|acceptance|sign-?off|\d+\s*%/)
+})
+
+test('记忆面板文案与渐进披露：中文选项标签、每项说明、预设短描述、折叠取舍与状态；不删预设或方法', () => {
+  const memBlock = src.slice(src.indexOf('function MemoryPage'), src.indexOf('旧库管理里的只读包列表'))
+  // 11 项方法说明与常用选项中文标签进中英字典（前端按 id 查表，不在 MemoryPage 写死方法 ID）
+  for (const id of ['CAP-01', 'CAP-02', 'STO-01', 'STO-02', 'INJ-01', 'INJ-04', 'INJ-05', 'INJ-06', 'INJ-08', 'LIF-01', 'WRT-01']) {
+    assert.match(src, new RegExp(`'memory\\.hint\\.${id}':`), `缺 ${id} 的方法说明`)
+  }
+  for (const oid of ['single-md', 'multi-md', 'okf', 'session', 'project', 'user', 'global', 'turn-end', 'map+snippet', 'direct', 'candidate', 'off', 'ask']) {
+    assert.match(src, new RegExp(`'memory\\.opt\\.${oid.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}':`), `缺选项中文标签 ${oid}`)
+  }
+  assert.match(memBlock, /const descKey = 'memory\.preset\.desc\.' \+ String\(p\.id\)/)
+  assert.match(memBlock, /t\('memory\.presets\.more'\)/)
+  assert.match(memBlock, /memOptLabel\(t, oid\)/)
+  // 暂不可用的选项默认收进可展开二级列表；当前不支持的触发时机仍可显式移除
+  assert.match(memBlock, /const trgUnsupported = trgs\.filter\(\(o\) => !memOptOk\(o\)\)/)
+  assert.match(memBlock, /const unsupOpts = opts\.filter\(\(o\) => !memOptOk\(o\)\)/)
+  assert.match(memBlock, /t\('memory\.unsupportedMore', \{ n: trgUnsupported\.length \}\)/)
+  assert.match(memBlock, /t\('memory\.removeUnsupported', \{ n: unsupportedCur\.length \}\)/)
+  // 预设卡不直接铺默认/推荐标签；取舍细节与状态/重置折叠
+  assert.doesNotMatch(memBlock, /p\.default \? h\('span'/)
+  assert.doesNotMatch(memBlock, /p\.recommended \? h\('span'/)
+  assert.match(memBlock, /'details',\s*\{ className: 'net-mem-details' \},\s*h\('summary', null, t\('memory\.presets\.more'\)\)/)
+  assert.match(memBlock, /const statusCard = h\(\s*'details',\s*\{ className: 'net-mem-details' \},\s*h\('summary', \{ id: 'net-mem-status-title' \}/)
+  // 主操作在前：总闸/预设/会话/方法 → 状态与重置 → 提示/候选
+  assert.match(memBlock, /switchCard,\s+presetsCard,\s+sessionCard,\s+methodsCard,\s+statusCard,\s+noticesCard,/)
+  // 默认不删方法/预设：仍按服务端数组渲染 11 项与 5 预设
+  assert.match(memBlock, /const methods = controls && Array\.isArray\(controls\.methods\) \? controls\.methods : \[\]/)
+  assert.match(memBlock, /const presets = controls && Array\.isArray\(controls\.presets\) \? controls\.presets : \[\]/)
 })
 
 test('蛛网优先：默认两页（web/settings）；无当前项目给选择器/建网卡；搜索与图仍可用；旧项目/案例/理论页面已移除', () => {
@@ -618,6 +647,39 @@ test('案例/理论/检索/关系页与能答边界：只读、同问题不排�
   assert.match(src, /op: 'remove_edge'/)
   // 无全局力导向
   assert.doesNotMatch(src, /forceSimulation|forceLayout|\bd3\.|\bd3\b/)
+})
+
+test('蛛网页窄栏适配与渐进披露：窄栏最多 2 层、全宽 4 层；主栏只放证据/引用边，推断/个人边与路径/边清单/补边收在高级关系', () => {
+  const webBlock = src.slice(src.indexOf('function WebPage('), src.indexOf('function SettingsPage('))
+  // 面板容器宽 < 600px 判为窄栏（与 CSS container query 同阈值）
+  assert.match(src, /const \[narrow, setNarrow\] = React\.useState\(false\)/)
+  assert.match(src, /const wrapRef = React\.useRef\(null\)/)
+  assert.match(src, /typeof ResizeObserver === 'undefined'/)
+  assert.match(src, /el\.clientWidth > 0 && el\.clientWidth < 600/)
+  assert.match(src, /className: 'net-wrap', ref: wrapRef/)
+  assert.match(src, /current,\s+narrow,\s*\}\s*const pages = PAGES\.map/)
+  // 层数自适应：窄栏 1–2 层，全宽/全屏 1–4 层；超限降回 2 层且取数同用 depthShown
+  assert.match(webBlock, /const depthOpts = narrow \? \['1', '2'\] : \['1', '2', '3', '4'\]/)
+  assert.match(webBlock, /const depthShown = depthOpts\.includes\(depth\) \? depth : '2'/)
+  assert.match(webBlock, /depth: depthShown/)
+  assert.match(webBlock, /depthOpts\.map\(\(d\) => h\('option'/)
+  // 主栏：根/层数 + 证据/引用边；推断/个人边收进高级关系
+  assert.match(webBlock, /const edgeToggle = \(k\) => h\(/)
+  assert.match(webBlock, /\['evidence', 'refs'\]\.map\(edgeToggle\)/)
+  assert.match(webBlock, /\['inferred', 'personal'\]\.map\(edgeToggle\)/)
+  assert.match(webBlock, /web\.extraEdgesOn/)
+  assert.match(src, /'graph\.edgeKind\.informed_by': '依据'/)
+  assert.match(src, /'graph\.edgeKind\.superseded_by': '取代'/)
+  const mainFilter = webBlock.slice(webBlock.indexOf("className: 'net-filterrow'"), webBlock.indexOf("t('graph.note')"))
+  assert.doesNotMatch(mainFilter, /\['inferred', 'personal'\]/)
+  // 高级关系：更多边类型 + 路径 + 边清单 + 手工补边
+  const advIdx = webBlock.indexOf("id: 'net-web-advanced'")
+  assert.ok(advIdx > 0)
+  const adv = webBlock.slice(advIdx)
+  assert.match(adv, /graph\.moreEdges/)
+  assert.match(adv, /graph\.path/)
+  assert.match(adv, /edgeListEl/)
+  assert.match(adv, /addForm/)
 })
 
 test('旧库动作在理论页库管理里可达：查看库/源/体检/自检/召回/看图/收进库/采用/删除/对账/停用/启用/添加源/看示例/打开目录', () => {

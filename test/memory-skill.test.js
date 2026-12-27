@@ -17,7 +17,7 @@ test('skills/memory.md：frontmatter 与正文结构', () => {
   assert.match(fm[1], /^name: memory$/m)
   assert.match(fm[1], /^description: .*通用记忆.*$/m)
   assert.match(fm[1], /^license: MIT$/m)
-  assert.match(fm[1], /^\s+version: "0\.4\.0"$/m)
+  assert.match(fm[1], /^\s+version: "0\.4\.1"$/m)
   assert.match(fm[1], /^\s+publisher: dsh-cobweb$/m)
   assert.match(body, /^# 通用记忆（memory）/)
   assert.ok(body.length >= 2500 && body.length <= 6000, `正文长度应在 2500–6000 字符，实际 ${body.length}`)

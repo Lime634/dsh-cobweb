@@ -1027,6 +1027,11 @@ export function createMemoryService({
     const nowMs = now().getTime()
     const pending = rows.filter((r) => ['candidate', 'disputed'].includes(r.entry.status))
     const injections = readInjections(dataDir, { limit: 1 })
+    const pendingInj = (() => {
+      const key = sessionKeyOf(ctx.sessionId)
+      const st = injectionState.get(key)
+      return st && st.pending instanceof Map ? st.pending.size : 0
+    })()
     const audit = readAudit(dataDir, { limit: 5 })
     const stores = scopeDirs(ctx, resolved).map((s) => {
       const st = readStore(s.dir)
@@ -1065,7 +1070,7 @@ export function createMemoryService({
         capture: resolved.capture,
         note: '数字是候选值，未实测；INJ-06 的 800 为 token 估算（不是 fish 的 800 字）',
       },
-      lastInjection: injections[0] ?? null,
+      lastInjection: injections[0] ? { ...injections[0], pending: pendingInj } : null,
       recentAudit: audit,
       issues,
     }
@@ -1421,8 +1426,9 @@ export function createMemoryService({
   function markCompaction(sessionId) {
     if (!isOn(resolveFor(sessionId), 'INJ-04')) return
     const key = sessionKeyOf(sessionId)
-    const st = injectionState.get(key) ?? { seen: new Set(), version: null, text: '', query: null, ids: [], tokens: 0, first: true }
+    const st = injectionState.get(key) ?? { seen: new Set(), pending: new Map(), version: null, text: '', query: null, ids: [], tokens: 0, first: true }
     st.reinject = true
+    st.pending = new Map()
     injectionState.set(key, st)
   }
 
@@ -1467,7 +1473,7 @@ export function createMemoryService({
     const depth = Number(agent?.session?.header?.delegationDepth ?? agent?.session?.delegationDepth ?? 0) || 0
     if (depth > 0) return { text: '', skip: 'subagent' }
     const key = sessionKeyOf(ctx.sessionId)
-    const state = injectionState.get(key) ?? { seen: new Set(), version: null, text: '', query: null, ids: [], tokens: 0, first: true }
+    const state = injectionState.get(key) ?? { seen: new Set(), pending: new Map(), version: null, text: '', query: null, ids: [], tokens: 0, first: true }
     const q = String(query ?? '').trim()
     const qKey = q ? `${sha12(q)}:${q.length}` : ''
     // 同一查询 + 同一配置 + 缓存存在：直接复用（稳定前缀，不重复审计）。
@@ -1509,8 +1515,18 @@ export function createMemoryService({
     const qTokens = new Set(tokens(q.toLowerCase()).filter((w) => w.length >= 1))
     const scored = []
     if (wantHits && qTokens.size) {
+      // 超时兜底：pending 超过 5 分钟仍未确认的，提升为 seen（避免无限重注入）。
+      if (state.pending instanceof Map) {
+        for (const [pid, ts] of [...state.pending.entries()]) {
+          if (nowMs - Number(ts) >= 5 * 60 * 1000) { state.seen.add(pid); state.pending.delete(pid) }
+        }
+      }
       for (const row of active) {
         if (!fresh && state.seen?.has(row.entry.id)) continue
+        if (!fresh && state.pending instanceof Map) {
+          const ts = state.pending.get(row.entry.id)
+          if (ts != null && (nowMs - Number(ts)) < 5 * 60 * 1000) continue
+        }
         const score = scoreOf(row.entry, qTokens, nowMs, resolved, { decay: true })
         if (score == null) continue
         scored.push({ row, score })
@@ -1550,14 +1566,20 @@ export function createMemoryService({
       }
       used += t
       hits.push({ ...card, snippet: clip(row.entry.body ?? '', 260) })
-      if (!fresh) state.seen.add(row.entry.id)
+      // 不立即标记 seen：先挂 pending，等宿主确认（turn/end）或超时再提升。
+      if (!fresh) {
+        if (!(state.pending instanceof Map)) state.pending = new Map()
+        state.pending.set(row.entry.id, nowMs)
+      }
     }
     // 重注入/首次构建后，把命中的 id 加入已见；地图标题不算已见（否则后续片段永远不出现）。
     if (fresh) {
       state.seen = new Set(hits.map((h) => h.id))
+      state.pending = new Map()
       state.reinject = false
     }
     if (!state.seen) state.seen = new Set(hits.map((h) => h.id))
+    if (!(state.pending instanceof Map)) state.pending = new Map()
     const text = renderInjection({ map, hits, budget, dropped })
     // 地图型（如 okf 的 map+summary）在后续 query 时不重建地图；保留上次注入文本，不要清空。
     // 含 snippet 的模式下，没有新命中且不重建地图时返回空（不重复旧命中）。
@@ -1669,6 +1691,14 @@ export function createMemoryService({
       return { ok: true, action: 'compaction' }
     }
     if (event.type === 'turn/end') {
+      // 宿主确认：本轮注入已进入会话日志，把 pending 提升为 seen（INJ-09 ack）。
+      const key = sessionKeyOf(sid)
+      const st = injectionState.get(key)
+      if (st && st.pending instanceof Map && st.pending.size) {
+        for (const pid of st.pending.keys()) st.seen.add(pid)
+        st.pending = new Map()
+        injectionState.set(key, st)
+      }
       if (event.data?.reason?.kind !== 'completed') return { ok: true, skipped: true, reason: 'turn-not-completed' }
       return captureTurn({ session, event, sessionId: sid, turn: event.data?.turn, cwd: session?.header?.cwd })
     }

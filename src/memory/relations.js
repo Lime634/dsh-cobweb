@@ -52,7 +52,7 @@ export function deriveNotices(resolved) {
       'dependency',
       'warn',
       ['INJ-04', 'INJ-01'],
-      'INJ-04 压缩边界依赖 INJ-01；INJ-01 关时压缩后不会重注入，INJ-04 首期不生效。',
+      '「压缩后恢复记忆」依赖「自动带入记忆」；后者关闭时，压缩后不会重新带入记忆。',
     )
   }
 
@@ -63,7 +63,7 @@ export function deriveNotices(resolved) {
       'dependency',
       'info',
       ['INJ-01', 'INJ-08'],
-      'INJ-08 关只撤下 memory_* 工具；INJ-01 自动注入与 /memory 仍生效（关工具≠关记忆；13 §6 写的 INJ-08 读取依赖在首期由内置检索承担）。',
+      '「主动检索记忆」关闭只会撤回 memory_* 工具；「自动带入记忆」与 /memory 仍然生效（关闭工具不等于关闭记忆；读取由内置检索承担）。',
     )
   }
 
@@ -80,7 +80,7 @@ export function deriveNotices(resolved) {
           'conflict',
           'warn',
           ['INJ-01'],
-          `INJ-01.trigger 不含首期支持的触发点（session-start / turn / step / explicit / compaction；当前：${join(triggers)}）；自动注入不会发生。`,
+          `「自动带入记忆」未选择任何可用的触发时机（当前：${join(triggers)}）；不会发生自动带入。`,
         )
       } else {
         if (!firsts.length && supported.includes('compaction')) {
@@ -91,7 +91,7 @@ export function deriveNotices(resolved) {
               'first-slice',
               'info',
               ['INJ-01', 'INJ-04'],
-              'INJ-01.trigger 不含 session-start / turn / step / explicit，仅 compaction：首轮/后续不注入，只有压缩后会重新构建（之后沿缓存）。',
+              '「自动带入记忆」仅选择「压缩后」：首轮与后续轮次不自动带入，仅在压缩后重新构建（之后沿用缓存）。',
             )
           } else {
             push(
@@ -100,7 +100,7 @@ export function deriveNotices(resolved) {
               'conflict',
               'warn',
               ['INJ-01', 'INJ-04'],
-              'INJ-01.trigger 只有 compaction 且 INJ-04 关：首轮/后续不注入，也没有压缩后重注入，INJ-01 实际不会注入。',
+              '「自动带入记忆」仅选择「压缩后」，且「压缩后恢复记忆」关闭：首轮与后续轮次不自动带入，压缩后也不会重新带入，实际不会发生自动带入。',
             )
           }
         }
@@ -111,7 +111,7 @@ export function deriveNotices(resolved) {
             'first-slice',
             'info',
             ['INJ-01'],
-            `INJ-01.trigger 含首期未实现的触发点（${join(extras)}）；会被忽略。`,
+            `「自动带入记忆」含暂未支持的触发时机（${join(extras)}）；将被忽略。`,
           )
         }
       }
@@ -126,7 +126,7 @@ export function deriveNotices(resolved) {
       'first-slice',
       'info',
       ['CAP-02', 'LIF-07'],
-      'CAP-02 首期是同步轮末摘录，不使用 LIF-07 队列/后台（LIF-07 开关未接线）；无重试/失败封存；13 §6 的队列依赖在首期不成立。',
+      '「自动记录对话」目前采用同步轮末摘录，不使用后台队列（LIF-07 未接线）；无重试与失败封存。',
     )
   }
 
@@ -142,7 +142,7 @@ export function deriveNotices(resolved) {
           'conflict',
           'warn',
           ['CAP-02'],
-          `CAP-02.trigger 不含 turn-end（当前：${join(triggers)}）；首期只实现轮末捕获，不会产生候选。`,
+          `「自动记录对话」的触发时机不含「轮末总结」（当前：${join(triggers)}）；目前仅支持轮末记录，不会产生候选。`,
         )
       } else if (extras.length) {
         push(
@@ -151,7 +151,7 @@ export function deriveNotices(resolved) {
           'first-slice',
           'info',
           ['CAP-02'],
-          `CAP-02.trigger 含首期未实现的触发点（${join(extras)}）；只会处理 turn-end，其余忽略。`,
+          `「自动记录对话」含暂未支持的触发时机（${join(extras)}）；仅处理「轮末总结」，其余忽略。`,
         )
       }
     }
@@ -164,7 +164,7 @@ export function deriveNotices(resolved) {
       'conflict',
       'warn',
       ['CAP-02', 'WRT-01'],
-      'WRT-01.auto=off：自动捕获会被写入策略跳过，CAP-02 不会产生候选（显式写入仅受 WRT-01.explicit 约束）。',
+      '「写入规则与审批」将自动写入设为关闭：「自动记录对话」产生的内容会被跳过，不会生成候选（手动写入仅受手动写入规则约束）。',
     )
   }
 
@@ -175,7 +175,7 @@ export function deriveNotices(resolved) {
       'conflict',
       'warn',
       ['CAP-01', 'WRT-01'],
-      'WRT-01.explicit=off：显式写入会被拒绝，CAP-01 实际不可写（自动捕获仍按 WRT-01.auto）。',
+      '「写入规则与审批」将手动写入设为关闭：手动写入请求会被拒绝（自动记录仍按自动写入规则处理）。',
     )
   }
 
@@ -184,8 +184,8 @@ export function deriveNotices(resolved) {
     const ids = []
     if (injOn) ids.push('INJ-01')
     if (capOn) ids.push('CAP-02')
-    const what = injOn && capOn ? '自动注入没有数据源，自动捕获没有可写作用域' : injOn ? '自动注入没有数据源' : '自动捕获没有可写作用域'
-    push(notices, 'NO_SCOPE_ENABLED', 'conflict', 'warn', ids, `user / project / session 作用域全关：${what}（显式读写仍可用）。`)
+    const what = injOn && capOn ? '自动带入没有数据来源，自动记录没有可写范围' : injOn ? '自动带入没有数据来源' : '自动记录没有可写范围'
+    push(notices, 'NO_SCOPE_ENABLED', 'conflict', 'warn', ids, `生效范围全关：${what}（手动读写仍可用）。`)
   }
 
   if (capOn && anyScope) {
@@ -197,7 +197,7 @@ export function deriveNotices(resolved) {
         'first-slice',
         'info',
         ['CAP-02'],
-        `capture.scope=${cs} 但该作用域已关闭：自动捕获会回退到其他可用作用域（或无可用时失败）；要固定轨道请同时打开 ${cs}。`,
+        `自动记录选择的范围（${cs}）已关闭：将回退到其他可用范围（全部关闭时失败）；如需固定使用该范围，请同时开启它。`,
       )
     }
   }
@@ -212,7 +212,7 @@ export function deriveNotices(resolved) {
         'first-slice',
         'info',
         ['INJ-05', 'INJ-01'],
-        'INJ-05=map+summary：首期无摘要/索引，实际只注入地图，不给命中片段（需要命中请用 map+snippet 或 map+summary+snippet）。',
+        '「带入内容形式」为「地图 + 摘要」：目前不生成摘要与索引，实际只带入地图，不提供命中片段（需要命中片段时请选择「地图 + 片段」或「地图 + 摘要 + 片段」）。',
       )
     } else if (inj05 === 'map+summary+snippet') {
       push(
@@ -221,7 +221,7 @@ export function deriveNotices(resolved) {
         'first-slice',
         'info',
         ['INJ-05', 'INJ-01'],
-        'INJ-05=map+summary+snippet：首期无摘要，实际按地图+命中片段注入。',
+        '「带入内容形式」为「地图 + 摘要 + 片段」：目前不生成摘要，实际按地图与命中片段带入。',
       )
     } else if (inj05 === 'summary+index+few-snippets') {
       push(
@@ -230,7 +230,7 @@ export function deriveNotices(resolved) {
         'first-slice',
         'info',
         ['INJ-05', 'INJ-01'],
-        'INJ-05=summary+index+few-snippets：首期无摘要/索引，实际按地图+命中片段注入（片段条数受 INJ-06.maxEntries 限制）。',
+        '「带入内容形式」为「摘要 + 目录 + 少量片段」：目前不生成摘要与索引，实际按地图与命中片段带入（片段条数受「每轮带入上限」限制）。',
       )
     }
   }

@@ -108,7 +108,7 @@ const CONTROL_TEMPLATES = {
       { key: 'auto', options: options(['candidate', 'off'], ['candidate', 'off']) },
     ],
     readonly: ['risky'],
-    note: 'risky 保留原值；高风险写审批当前不支持在面板修改',
+    note: 'risky 字段保留原值；高风险写审批当前不支持在面板中修改，显示为只读。',
   },
 }
 

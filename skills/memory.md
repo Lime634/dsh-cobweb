@@ -3,7 +3,7 @@ name: memory
 description: 通用记忆（memory_* 与 /memory）：何时读写、怎么选条目/候选、人工确认与「设置 → 记忆」面板入口、当前限制与边界；不写 cobweb/。
 license: MIT
 metadata:
-  version: "0.4.0"
+  version: "0.4.1"
   publisher: dsh-cobweb
 ---
 

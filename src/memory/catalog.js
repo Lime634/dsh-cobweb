@@ -170,13 +170,13 @@ export const MEMORY_TOOL_GROUPS = [
 export const MEMORY_METHODS = [
   // ---------------------------------------------------------------- CAP 捕获与写入来源
   {
-    id: 'CAP-01', domain: 'CAP', name: '显式写入', type: 'M',
+    id: 'CAP-01', domain: 'CAP', name: '手动写入', type: 'M',
     baseline: true,
     presets: {},
     note: '显式写入：工具/命令/面板/人改；add/update/replace/remember/consolidate/导入单条；userRequested/来源角色。全预设保持开；关 CAP-02 仍可“记住这个”。',
   },
   {
-    id: 'CAP-02', domain: 'CAP', name: '对话自动捕获', type: 'M',
+    id: 'CAP-02', domain: 'CAP', name: '自动记录对话', type: 'M',
     baseline: { enabled: false, trigger: [] },
     presets: {
       compat: { enabled: true, trigger: ['turn-end'] },
@@ -213,13 +213,13 @@ export const MEMORY_METHODS = [
 
   // ---------------------------------------------------------------- STO 存储与形态
   {
-    id: 'STO-01', domain: 'STO', name: '主形态', type: 'O',
+    id: 'STO-01', domain: 'STO', name: '存储形态', type: 'O',
     baseline: 'single-md',
     presets: { balanced: 'multi-md', okf: 'okf' },
     note: 'single-md=单个完整 MD（frontmatter 可选）；multi-md=多个带标题 MD + MEMORY.md 索引；okf=typed OKF 图/碎片（cobweb/ 仍独立 typed OKF）。baseline=single-md；balanced=multi-md；okf=okf；compat/full 同基线（§5.1/§5.4 的“单 MD/少量文件”未改枚举，多文件作为兼容允许项不另列 delta）。每作用域一个主形态；切换需迁移/备份；默认预设不使用 JSON/SQLite 主形态。',
   },
   {
-    id: 'STO-02', domain: 'STO', name: '作用域与分层', type: 'O',
+    id: 'STO-02', domain: 'STO', name: '生效范围', type: 'O',
     baseline: ['session', 'project', 'user'],
     presets: { okf: ['session', 'project', 'user', 'global'] },
     note: '作用域/分层：session/project/user/global；baseline 会话/项目/用户；okf 增 global（项目/用户/全局 + 会话）；团队/agent 轨默认不含；跨项目/worktree 只读引用。',
@@ -315,7 +315,7 @@ export const MEMORY_METHODS = [
 
   // ---------------------------------------------------------------- INJ 注入与可见面
   {
-    id: 'INJ-01', domain: 'INJ', name: '自动召回 / 注入触发', type: 'M',
+    id: 'INJ-01', domain: 'INJ', name: '自动带入记忆', type: 'M',
     baseline: { enabled: false, trigger: [] },
     presets: {
       compat: { enabled: true, trigger: ['session-start', 'compaction'] },
@@ -343,13 +343,13 @@ export const MEMORY_METHODS = [
     note: 'enabled=快照开（供手动/后续）；freezeAt=session-start（会话开始冻结）|turn（轮次冻结）；baseline/compat/full=session-start；okf=turn；balanced 会话或轮次由实现定（按基线）；全预设 enabled=true。快照版本/退役/保留与空则 0 由引擎按 STO-03/INJ-04 实现。',
   },
   {
-    id: 'INJ-04', domain: 'INJ', name: '压缩边界', type: 'M',
+    id: 'INJ-04', domain: 'INJ', name: '压缩后恢复记忆', type: 'M',
     baseline: false,
     presets: { compat: true, balanced: true, okf: true, full: true },
     note: '压缩边界：压缩前剥离瞬态记忆、压缩后重注入/重召回、checkpoint、压缩摘要提案；依赖 INJ-01 与压缩钩子；触发=compaction（语义自带）。基线关；compat/balanced/okf/full 开。',
   },
   {
-    id: 'INJ-05', domain: 'INJ', name: '内容形态', type: 'O',
+    id: 'INJ-05', domain: 'INJ', name: '带入内容形式', type: 'O',
     baseline: 'map+snippet',
     presets: {
       compat: 'summary+index+few-snippets',
@@ -360,7 +360,7 @@ export const MEMORY_METHODS = [
     note: '内容形态字符串（+ 连接多选）：map=地图；snippet=命中片段；summary=摘要；index=索引/入口；few-snippets=少量片段；full-or-near-full=全量/近全量。baseline=map+snippet；compat=summary+index+few-snippets；balanced=map+summary+snippet；okf=map+summary；full=full-or-near-full。',
   },
   {
-    id: 'INJ-06', domain: 'INJ', name: '预算 / 截断 / 去重 / 优先级', type: 'O',
+    id: 'INJ-06', domain: 'INJ', name: '每轮带入上限', type: 'O',
     baseline: { maxTokensPerTurn: 800, maxEntries: 6, dedupe: true, repeatWindow: null, priority: 'none', overflow: 'truncate' },
     presets: {
       compat: { maxTokensPerTurn: 400, maxEntries: 3, dedupe: true, repeatWindow: null, priority: 'none', overflow: 'truncate' },
@@ -377,7 +377,7 @@ export const MEMORY_METHODS = [
     note: 'sourceLabels=来源标记；untrustedWrapper=不可信包裹；guide=静态指南/用法提示；externalNotice=外部记忆 notice（外部/团队默认关，见 WRT-05）；预设未改，继承基线。',
   },
   {
-    id: 'INJ-08', domain: 'INJ', name: '手动召回 / 工具拉取', type: 'M',
+    id: 'INJ-08', domain: 'INJ', name: '主动检索记忆', type: 'M',
     baseline: true,
     presets: {},
     note: '手动召回/工具拉取：memory_search/read、/recall、地图+工具；模型不调用就没有；INJ-01 关时仍可手动/工具召回；全预设开。',
@@ -397,7 +397,7 @@ export const MEMORY_METHODS = [
 
   // ---------------------------------------------------------------- WRT 写入治理与信任
   {
-    id: 'WRT-01', domain: 'WRT', name: '写入策略 / 审批', type: 'O',
+    id: 'WRT-01', domain: 'WRT', name: '写入规则与审批', type: 'O',
     baseline: { explicit: 'direct', auto: 'candidate', risky: 'ask' },
     presets: {},
     note: '按来源分：explicit=direct（显式直写）、auto=candidate（自动写→候选）、risky=ask（高风险写走审批）；审批不可绕过；全预设继承；WRT-01=off 时读仍可用、写请求明确拒绝；direct 与 candidate 不全局矛盾（显式 vs 自动按来源分开）。',
@@ -447,7 +447,7 @@ export const MEMORY_METHODS = [
 
   // ---------------------------------------------------------------- LIF 生命周期与整理
   {
-    id: 'LIF-01', domain: 'LIF', name: '时间衰减 / 新鲜度', type: 'O',
+    id: 'LIF-01', domain: 'LIF', name: '时效衰减', type: 'O',
     baseline: { enabled: false, halfLifeDays: 30, floor: 0.5 },
     presets: {
       balanced: { enabled: true, halfLifeDays: 30, floor: 0.5 },

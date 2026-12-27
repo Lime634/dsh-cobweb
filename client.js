@@ -391,63 +391,64 @@ window.__ModuleLoader__.load({
       'search.roles': 'role',
       'search.version': '版本',
       'graph.title': '关系',
-      'graph.note': '派生视图（不是第四种存储；无全局力导向图）。',
-      'graph.root': '根',
+      'graph.note': '关系视图由项目、案例与理论数据实时推导，不是额外存储；不提供全局力导向图。',
+      'graph.root': '关系中心',
       'graph.rootCurrent': '当前项目：{name}',
       'graph.rootCase': '案例：{title}',
       'graph.rootTheory': '理论包：{name}',
-      'graph.depth': '深度',
+      'graph.depth': '层数',
+      'graph.depthOption': '{d} 层',
       'graph.edges': '边',
       'graph.edge.evidence': '证据',
       'graph.edge.refs': '引用/导航',
       'graph.edge.inferred': '推断',
       'graph.edge.personal': '个人',
-      'graph.from': '从',
-      'graph.to': '到',
-      'graph.findPath': '找路径',
-      'graph.path': '路径',
+      'graph.from': '起点',
+      'graph.to': '终点',
+      'graph.findPath': '查找路径',
+      'graph.path': '路径查询',
       'graph.pathNodes': '节点',
       'graph.pathEdges': '边',
-      'graph.noPath': '在当前边开关下没有路径；打开引用/导航/推断边再试。',
+      'graph.noPath': '当前边类型下没有路径；请打开引用或推断边后重试。',
       'graph.nodes': '节点 {n}',
       'graph.edgesCount': '边 {n}',
       'graph.truncated': '已截断：省略 {nodes} 节点 / {edges} 边（用过滤或展开收窄；不画毛球）',
-      'graph.edgeList': '边清单（键盘/读屏走这里）',
-      'graph.noEdges': '还没有声明边：让 agent 写决策 influences；或打开引用/推断边；或看案例/理论页。',
-      'graph.noRoot': '没有当前项目：先选择项目，或从案例/理论页「在关系页看」进入。',
+      'graph.edgeList': '边清单（键盘与读屏也可用）',
+      'graph.noEdges': '还没有声明边：可让 agent 在决策中写入 influences；或在「高级关系与边类型」中打开引用、推断边；也可在搜索中查看案例与理论条目。',
+      'graph.noRoot': '没有当前项目：请先选择项目，或在搜索结果中使用「以此为中心」进入。',
       'graph.nodeDetail': '节点详情',
       'graph.edgeDetail': '边详情',
       'graph.backToSource': '回源',
       'graph.openInPage': '去项目/案例/理论页',
       'graph.expandAnchors': '展开锚点',
       'graph.expandCase': '展开决定/锚点',
-      'graph.addEdge': '添加推断/个人边（写 overlay）',
-      'graph.addEdgeNote': '只写 $STATE/overlay/；至少一端在当前根对象内；by 由服务端填 human:local。',
-      'graph.kind.aligns_with': '对齐 aligns_with',
-      'graph.kind.related': '个人 related',
-      'graph.kind.label': 'kind',
+      'graph.addEdge': '添加推断或个人边',
+      'graph.addEdgeNote': '仅写入 $STATE/overlay/；至少一端需位于当前根对象内；作者由服务端记录为 human:local。',
+      'graph.kind.aligns_with': '对齐（aligns_with）',
+      'graph.kind.related': '个人关联（related）',
+      'graph.kind.label': '关系类型',
       'graph.note.label': '说明',
-      'graph.evidence.label': '证据（对齐必填；一行一条）',
+      'graph.evidence.label': '证据（对齐类型必填；每行一条）',
       'graph.evidenceRequired': '对齐（aligns_with）必须填证据',
       'graph.add': '添加',
       'graph.delete': '删除',
       'graph.inferredTag': '推断·非事实',
-      'graph.by': 'by',
-      'graph.at': 'at',
+      'graph.by': '记录者',
+      'graph.at': '时间',
       'graph.group.contains': '包含',
       'graph.group.evidence': '证据',
       'graph.group.refs': '引用/导航',
       'graph.group.inferred': '推断',
       'graph.group.personal': '个人',
       'graph.edgeKind.contains': '包含',
-      'graph.edgeKind.informed_by': 'informed_by',
-      'graph.edgeKind.implements': 'implements',
-      'graph.edgeKind.based_on': 'based_on',
-      'graph.edgeKind.superseded_by': 'superseded_by',
-      'graph.edgeKind.cites': 'cites',
-      'graph.edgeKind.related': 'related',
-      'graph.edgeKind.same_question': 'same_question',
-      'graph.edgeKind.aligns_with': 'aligns_with',
+      'graph.edgeKind.informed_by': '依据',
+      'graph.edgeKind.implements': '实现',
+      'graph.edgeKind.based_on': '基于',
+      'graph.edgeKind.superseded_by': '取代',
+      'graph.edgeKind.cites': '引用',
+      'graph.edgeKind.related': '相关',
+      'graph.edgeKind.same_question': '同问题',
+      'graph.edgeKind.aligns_with': '对齐',
       'graph.layer.project.0': '项目',
       'graph.layer.project.1': '决策/方法',
       'graph.layer.project.2': '理论/案例/锚点',
@@ -459,8 +460,10 @@ window.__ModuleLoader__.load({
       'graph.layer.theory.1': '被采纳概念',
       'graph.layer.theory.2': '决定',
       'graph.overlayError': '写 overlay 失败：{message}',
-      'graph.pickNodes': '先选节点',
-      'graph.sameQuestionNote': '同问题边（same_question）只在打开引用/导航边时出现。',
+      'graph.pickNodes': '请选择节点',
+      'graph.sameQuestionNote': '同问题边（same_question）只在打开引用边时出现。',
+      'graph.moreEdges': '更多边类型',
+      'graph.moreEdgesHint': '推断边与个人边来自推断层或个人笔记，默认关闭；打开后参与关系图、路径查询与边清单。',
       'library.title': '库管理',
       'library.open': '展开库管理',
       'library.close': '收起库管理',
@@ -517,7 +520,7 @@ window.__ModuleLoader__.load({
       'page.web': '蛛网',
       'page.settings': '设置',
       'project.askKeysUnknown': '未逐条加载（请先读 cobweb/decisions/ 的 question_key）',
-      'web.lead': '只从这里看关系：项目、案例、理论按角色连成一张可展开的网；点节点在新标签打开该条目的 HTML 详情页。',
+      'web.lead': '查看项目、案例与理论之间的关系；点击节点会在新标签打开对应条目的 HTML 详情页。',
       'web.search': '查条目',
       'web.searchPlaceholder': '关键词 / 引用（如 case:…、theory:…）；留空 + 选范围 = 按范围浏览',
       'web.scope': '范围',
@@ -538,10 +541,11 @@ window.__ModuleLoader__.load({
       'web.noResults': '没有命中；换一个词或换范围。',
       'web.browseEmpty': '该范围里暂时没有条目。',
       'web.openFailed': '无法打开这个节点：{ref}（未解析的引用）',
-      'web.graphHint': '点节点在新标签读详情；节点右侧 + 展开内部决定/锚点。边默认只开「证据」，引用/推断/个人边按需打开；路径、边清单与手工补边在「高级关系工具」里。',
-      'web.narrowHint': '窄面板显示关系列表；点右上角「全屏」或拉宽面板可看关系图。',
-      'web.advanced': '高级关系工具（路径 / 边清单 / 手工补边）',
-      'web.advancedClose': '收起高级关系工具',
+      'web.graphHint': '点击节点在新标签打开详情；节点右侧 + 展开内部决定与锚点。默认只显示证据边；引用、推断、个人边与路径查询在「高级关系与边类型」中。',
+      'web.narrowHint': '面板较窄时显示关系列表，层数最多 2 层；使用右上角全屏或拉宽面板可查看关系图与 1–4 层。',
+      'web.advanced': '高级关系与边类型',
+      'web.advancedClose': '收起高级关系与边类型',
+      'web.extraEdgesOn': '已开启推断或个人边（见高级关系）',
       'web.counts': '项目 {p} · 案例 {c} · 理论包 {th}',
       'settings.lead': '记忆、知识库与项目都在这里；只加载当前打开的子区。',
       'settings.tab.memory': '记忆',
@@ -553,31 +557,31 @@ window.__ModuleLoader__.load({
       'settings.currentProject': '当前项目',
       'settings.noCurrent': '还没有当前项目：在下面选择一个，或让 agent 先初始化项目知识网。',
       'settings.switchProject': '切换 / 选择项目',
-      // ── 记忆页：首期只拨 11 项已接线方法；其余只读，不做假开关 ──
+      // ── 记忆页：只列出 11 项可单独调整的已接线方法；其余只读，不显示假控件 ──
       'page.memory': '记忆',
       'memory.title': '记忆',
-      'memory.lead': '管理通用记忆：总闸、预设、可单独调整的方法、本会话模式，以及候选与争议的确认。提示只说明依赖或冲突，不改值；本页不发模型调用，不写 cobweb/。',
+      'memory.lead': '管理通用记忆：总闸、预设、本会话模式、可单独调整的方法，以及候选与争议的确认。提示只说明依赖或冲突；本页不发模型调用，不写 cobweb/。',
       'memory.working': '正在应用…',
-      'memory.status.title': '当前状态',
-      'memory.status.enabled': '记忆总闸',
+      'memory.status.title': '当前状态与重置',
+      'memory.status.enabled': '总闸',
       'memory.status.preset': '当前预设',
       'memory.status.sessionMode': '本会话模式',
       'memory.status.project': '当前项目',
       'memory.status.projectKnown': '已识别',
-      'memory.status.projectUnknown': '未识别（user/session 轨仍可用）',
+      'memory.status.projectUnknown': '未识别（本机用户与本会话范围仍可用）',
       'memory.status.projectKey': '项目键',
       'memory.status.dataDir': '数据目录',
       'memory.status.settings': '运行时设置',
       'memory.status.requestedPreset': '请求的预设：{name}',
-      'memory.status.custom': '自定义（custom）',
-      'memory.status.customHint': '当前配置不是 5 个预设之一；下面按实际生效值展示。',
+      'memory.status.custom': '自定义',
+      'memory.status.customHint': '当前配置不属于 5 个预设之一；下面按实际生效值显示。',
       'memory.status.overrides': '自定义覆盖（{n}）：{ids}',
       'memory.status.diff': '与当前预设的差异（{n} 项）',
       'memory.status.settingsIssues': '设置文件问题（{n} 条）',
-      'memory.switch.title': '记忆总闸',
-      'memory.switch.hint': '关 = 撤下记忆工具、停止自动注入与捕获；不删除数据，可随时重新打开。',
-      'memory.switch.aria': '记忆总闸：当前{state}，点击切换',
-      'memory.switch.offConfirm': '关闭总闸会撤下记忆工具、停自动注入与捕获（不删数据）。确认关闭？',
+      'memory.switch.title': '总闸',
+      'memory.switch.hint': '关闭后停用记忆工具，并停止自动注入与自动记录；不删除数据，可随时重新开启。',
+      'memory.switch.aria': '总闸：当前{state}，点击切换',
+      'memory.switch.offConfirm': '关闭总闸将停用记忆工具并停止自动注入与自动记录（不删数据）。确认关闭？',
       'memory.confirm.yes': '确认',
       'memory.confirm.no': '取消',
       'memory.confirm.off': '确认关闭',
@@ -586,71 +590,89 @@ window.__ModuleLoader__.load({
       'memory.on': '开',
       'memory.off': '关',
       'memory.toggleAria': '{id} {name}：当前{state}，点击切换',
-      'memory.toggleHint': '点击切换；失败会保留旧状态并报错。',
+      'memory.toggleHint': '点击切换；失败时保留原状态并显示错误。',
       'memory.reset': '重置为 config 默认',
-      'memory.reset.hint': '清除运行时覆盖：总闸、预设与自定义方法值回到 config 默认。',
-      'memory.reset.confirm': '重置会清除运行时覆盖并回到 config 默认。确认重置？',
+      'memory.reset.hint': '清除运行时覆盖：总闸、预设与自定义方法值恢复为 config 默认。',
+      'memory.reset.confirm': '重置将清除运行时覆盖并恢复为 config 默认。确认重置？',
       'memory.presets.title': '预设',
-      'memory.presets.hint': '点预设立即应用（无需确认）；成功后显示结果与提示，失败保留旧状态并报错。',
+      'memory.presets.hint': '点击预设立即应用，无需确认；成功后显示结果与提示，失败时保留原状态并报错。',
       'memory.presets.empty': '服务端未返回预设。',
-      'memory.presets.customHint': '当前是自定义配置（custom）：没有预设被选中；点任一预设可回到预设。',
-      'memory.presets.diff': '与当前预设的差异 {n} 项；切预设会清空自定义覆盖。',
+      'memory.presets.customHint': '当前为自定义配置，未选中任何预设；点击任一预设可恢复为预设。',
+      'memory.presets.diff': '与当前预设的差异 {n} 项；切换预设会清空自定义覆盖。',
+      'memory.presets.more': '查看各预设的适用场景与取舍',
       'memory.preset.current': '当前',
       'memory.preset.default': '默认',
       'memory.preset.recommended': '推荐',
-      'memory.preset.suitable': '适合：{text}',
+      'memory.preset.suitable': '适用：{text}',
       'memory.preset.givesUp': '放弃：{text}',
       'memory.preset.cost': '代价：{text}',
       'memory.preset.note': '说明：{text}',
+      'memory.preset.desc.manual': '仅在你明确要求时写入与检索，不自动带入或记录。',
+      'memory.preset.desc.compat': '轻量：单个文件与轮末总结，适合初步使用。',
+      'memory.preset.desc.balanced': '日常折中：多个文件、自动记录候选与自动带入。',
+      'memory.preset.desc.okf': '记忆与关系较多时：按主题组织，自动带入较为克制。',
+      'memory.preset.desc.full': '关键记忆较少且依赖上下文时：尽量每轮带入。',
       'memory.session.title': '本会话模式',
-      'memory.session.hint': '只影响当前会话的自动面（自动注入/自动捕获）；显式写入与检索不受影响。',
+      'memory.session.hint': '只影响当前会话的自动行为（自动带入与自动记录）；手动写入与检索不受影响。',
       'memory.sessionMode.auto': '自动',
       'memory.sessionMode.write-only': '只写',
       'memory.sessionMode.off': '关',
       'memory.methods.title': '可单独调整的方法（{n} 项）',
-      'memory.methods.wiredNoteFallback': '这里只列出当前能单独调整的方法；其他记忆行为按内置默认生效。',
-      'memory.methods.hint': '每个控件只保存这一项；当前不可选的选项不会生效；失败会保留旧状态并显示错误。',
+      'memory.methods.wiredNoteFallback': '此处只列出可单独调整的方法；其他记忆行为按内置默认值生效。',
+      'memory.methods.hint': '每个控件只保存对应方法；当前不可选的选项不会生效；失败时保留原状态并显示错误。',
       'memory.methods.empty': '当前没有可单独调整的方法。',
-      'memory.badShape': '记忆接口返回的结构不完整（缺 status.memory 或 controls）；本页不猜测、不展示假控件。',
-      'memory.method.controlUnsupported': '服务端返回的控件类型未识别；只读展示，不提供假控件。',
+      'memory.hint.CAP-01': '开启后，agent 可在工具、命令或面板中写入通用记忆。',
+      'memory.hint.CAP-02': '开启后，每轮对话结束时自动摘录并生成记忆候选。',
+      'memory.hint.STO-01': '通用记忆的存储形态：单个文件或多个文件。',
+      'memory.hint.STO-02': '通用记忆生效的范围：本会话、当前项目或本机用户。',
+      'memory.hint.INJ-01': '在对话中自动带入记忆的时机。',
+      'memory.hint.INJ-04': '上下文压缩后，是否重新带入已有关键记忆。',
+      'memory.hint.INJ-05': '自动带入记忆时提供地图、摘要或片段。',
+      'memory.hint.INJ-06': '每轮自动带入的 token 与条数上限。',
+      'memory.hint.INJ-08': 'agent 是否可调用工具主动检索记忆。',
+      'memory.hint.LIF-01': '旧记忆随时间衰减的速度与保留底线。',
+      'memory.hint.WRT-01': '手动写入与自动写入的处理方式，以及高风险写入的审批。',
+      'memory.badShape': '记忆接口返回的结构不完整（缺 status.memory 或 controls）；本页不猜测、不显示假控件。',
+      'memory.method.controlUnsupported': '服务端返回的控件类型未识别；只读显示，不提供假控件。',
       'memory.unsupported': '暂不可用',
       'memory.unsupportedTitle': '暂不可用，不可选',
+      'memory.unsupportedMore': '暂不可用的选项（{n}）',
       'memory.valueCurrent': '当前值',
       'memory.options.group': '{id} {name} 选项',
       'memory.triggers.enable': '触发开关',
-      'memory.triggers.hint': '当前不支持的触发点会保留原值且不可选；需要时可用「移除不支持的触发点」。',
-      'memory.removeUnsupported': '移除不支持的触发点（{n}）',
-      'memory.multi.hint': '可多选；至少保留一个作用域才有内容可读写。',
-      'memory.multi.none': '未选任何作用域：不会读取或写入任何轨。',
+      'memory.triggers.hint': '当前不支持的触发时机保留原值且不可选；需要时可使用「移除不支持的触发时机」。',
+      'memory.removeUnsupported': '移除不支持的触发时机（{n}）',
+      'memory.multi.hint': '可多选；至少保留一个范围才有内容可读写。',
+      'memory.multi.none': '未选择任何范围：不会读取或写入任何范围。',
       'memory.range': '范围 {range}',
-      'memory.num.invalid': '{key} 需要是数字',
+      'memory.num.invalid': '{key} 必须为数字',
       'memory.num.outOfRange': '{key} 超出范围（{range}）',
       'memory.save': '保存',
       'memory.saveFor': '保存 {id}',
       'memory.dirty': '未保存',
-      'memory.object.hint': '开/关立即生效；数字改动后点「保存」提交（同时保留当前开关值）。',
-      'memory.selects.hint': '保存时提交各选项与只读字段的原值；只读字段不会改。',
-      'memory.selects.needSupported': '当前值不在可选范围内；请为每个下拉选择一个可用值后再保存。',
-      'memory.wrt.riskyNote': '高风险写审批当前不支持在面板修改：只读展示并保留原值。',
+      'memory.object.hint': '开关立即生效；数值修改后点击「保存」提交（同时保留当前开关状态）。',
+      'memory.selects.hint': '保存时提交各选项与只读字段的原值；只读字段不会被修改。',
+      'memory.selects.needSupported': '当前值不在可用范围内；请为每个下拉选择可用值后再保存。',
+      'memory.wrt.riskyNote': '高风险写入的审批当前不支持在面板中修改：只读显示并保留原值。',
       'memory.readonlyField': '{label}：{value}（只读，提交时保留原值）',
-      'memory.field.maxTokensPerTurn': '每轮注入 token 上限',
-      'memory.field.maxEntries': '每轮条数上限',
+      'memory.field.maxTokensPerTurn': '每轮带入 token 上限',
+      'memory.field.maxEntries': '每轮带入条数上限',
       'memory.field.halfLifeDays': '半衰期（天）',
-      'memory.field.floor': '衰减地板（0–1）',
-      'memory.field.explicit': '显式写入',
+      'memory.field.floor': '衰减底线（0–1）',
+      'memory.field.explicit': '手动写入',
       'memory.field.auto': '自动写入',
-      'memory.field.risky': '高风险写审批',
+      'memory.field.risky': '高风险写入审批',
       'memory.notices.title': '提示（notices，{n}）',
-      'memory.notices.hint': '提示只说明已生效配置的依赖或冲突，不改值、不阻塞保存；看到提示不等于配置被拒绝。',
+      'memory.notices.hint': '提示只说明已生效配置的依赖或冲突，不改值、不阻塞保存；出现提示不代表配置被拒绝。',
       'memory.notices.severity.warn': '警告',
       'memory.notices.severity.info': '提示',
       'memory.notices.kind.dependency': '依赖',
       'memory.notices.kind.conflict': '冲突',
       'memory.notices.ids': '相关：{ids}',
       'memory.review.title': '候选与争议（待处理 {n}）',
-      'memory.review.hint': '忽略立即提交；通过需一次确认后提交（由服务端记为人确认，actor 服务端固定、本页不传）；完成后显示最新状态。',
+      'memory.review.hint': '忽略立即提交；通过需一次确认后提交（由服务端记为人确认；actor 服务端固定，本页不传）。',
       'memory.review.empty': '没有待处理的候选或争议。',
-      'memory.review.more': '还有 {n} 条未显示（服务端最多返回 20 条）。',
+      'memory.review.more': '另有 {n} 条未显示（服务端最多返回 20 条）。',
       'memory.review.status.candidate': '候选',
       'memory.review.status.disputed': '争议',
       'memory.review.kind': '类型 {kind}',
@@ -660,14 +682,14 @@ window.__ModuleLoader__.load({
       'memory.review.dismiss': '忽略',
       'memory.review.approveAria': '通过：{title}',
       'memory.review.dismissAria': '忽略：{title}',
-      'memory.review.approveConfirm': '通过「{title}」后，它会成为 active 并由服务端记为人确认。确认通过？',
+      'memory.review.approveConfirm': '通过「{title}」后，该条目将变为 active，并由服务端记为人确认。确认通过？',
       'memory.review.supersedes': '取代：{ref}',
       'memory.conflicts.title': '同标题冲突（只读，{n}）',
-      'memory.conflicts.hint': '同作用域同 kind 同标题的 active 多条；只读展示，请人决定保留或取代，本页不自动裁决。',
+      'memory.conflicts.hint': '同范围、同类型、同标题的 active 条目存在多条；此处只读显示，由人决定保留或取代，本页不自动裁决。',
       'memory.conflicts.ids': '条目：{ids}',
       'memory.conflicts.none': '没有同标题冲突。',
       'memory.expired.title': '已过期（只读，{n}）',
-      'memory.expired.hint': '过期条目不会自动注入；只读展示，本页不改状态。',
+      'memory.expired.hint': '过期条目不会自动带入；此处只读显示，本页不修改其状态。',
       'memory.expired.none': '没有已过期的条目。',
       'memory.review.until': '有效期至 {time}',
       'memory.review.issues': 'review 问题（{n}）',
@@ -681,6 +703,43 @@ window.__ModuleLoader__.load({
       'memory.done.saved': '已应用；显示的是服务端返回的最新状态。',
       'memory.actionFailed': '操作失败：{message}；服务端状态未变（旧状态仍在，未保存的输入保留在表单里，可修正或刷新丢弃）。',
       'memory.localInvalid': '未提交：{message}；请修正后再保存。',
+      'memory.opt.single-md': '单个文件',
+      'memory.opt.multi-md': '多个文件',
+      'memory.opt.okf': '知识网（OKF）',
+      'memory.opt.session': '本会话',
+      'memory.opt.project': '当前项目',
+      'memory.opt.user': '本机用户',
+      'memory.opt.global': '全局共享',
+      'memory.opt.map+snippet': '地图 + 片段',
+      'memory.opt.summary+index+few-snippets': '摘要 + 目录 + 少量片段',
+      'memory.opt.map+summary+snippet': '地图 + 摘要 + 片段',
+      'memory.opt.map+summary': '地图 + 摘要',
+      'memory.opt.full-or-near-full': '全量/近全量',
+      'memory.opt.turn-end': '轮末总结',
+      'memory.opt.decision': '作出决策时',
+      'memory.opt.event': '关键事件',
+      'memory.opt.turn-start': '轮次开始',
+      'memory.opt.compaction': '压缩后',
+      'memory.opt.per-turn': '每轮',
+      'memory.opt.session-start': '会话开始',
+      'memory.opt.turn': '每轮提问',
+      'memory.opt.step': '每一步',
+      'memory.opt.explicit': '明确要求时',
+      'memory.opt.pre-action': '动作前',
+      'memory.opt.failure': '失败时',
+      'memory.opt.direct': '直接生效',
+      'memory.opt.candidate': '生成候选',
+      'memory.opt.off': '关闭',
+      'memory.opt.ask': '需要审批',
+      'memory.kind.fact': '事实',
+      'memory.kind.preference': '偏好',
+      'memory.kind.decision': '决定',
+      'memory.kind.lesson': '经验',
+      'memory.kind.handoff': '交接',
+      'memory.kind.project': '项目备忘',
+      'memory.kind.procedure': '做法',
+      'memory.kind.note': '笔记',
+      'memory.kind.summary': '摘要',
       'unused.key': '—',
     }
 
@@ -1043,63 +1102,64 @@ window.__ModuleLoader__.load({
       'search.roles': 'Roles',
       'search.version': 'Version',
       'graph.title': 'Relations',
-      'graph.note': 'Derived view (not a fourth store; no global force-directed graph).',
-      'graph.root': 'Root',
+      'graph.note': 'The relation view is derived live from project, case, and theory data; it is not another store, and there is no global force-directed graph.',
+      'graph.root': 'Relation center',
       'graph.rootCurrent': 'Current project: {name}',
       'graph.rootCase': 'Case: {title}',
       'graph.rootTheory': 'Theory pack: {name}',
-      'graph.depth': 'Depth',
+      'graph.depth': 'Layers',
+      'graph.depthOption': '{d} layer',
       'graph.edges': 'Edges',
       'graph.edge.evidence': 'Evidence',
       'graph.edge.refs': 'Citations/nav',
       'graph.edge.inferred': 'Inferred',
       'graph.edge.personal': 'Personal',
-      'graph.from': 'From',
-      'graph.to': 'To',
+      'graph.from': 'Start',
+      'graph.to': 'End',
       'graph.findPath': 'Find path',
-      'graph.path': 'Path',
+      'graph.path': 'Path query',
       'graph.pathNodes': 'nodes',
       'graph.pathEdges': 'edges',
-      'graph.noPath': 'No path under the current edge switches; turn on citation/inferred edges and retry.',
+      'graph.noPath': 'No path under the current edge types; enable citation or inferred edges and retry.',
       'graph.nodes': 'Nodes {n}',
       'graph.edgesCount': 'Edges {n}',
       'graph.truncated': 'Truncated: omitted {nodes} node(s) / {edges} edge(s) (narrow with filters or expand; no hairball)',
-      'graph.edgeList': 'Edge list (keyboard/screen-reader path)',
-      'graph.noEdges': 'No declared edges yet: ask the agent to write decision influences; or enable citation/inferred edges; or browse cases/theory.',
-      'graph.noRoot': 'No current project: choose one, or enter from a case/theory page via "View in Relations".',
+      'graph.edgeList': 'Edge list (also usable with keyboard and screen reader)',
+      'graph.noEdges': 'No declared edges yet: ask the agent to write decision influences; or enable citation and inferred edges under Advanced relations and edge types; or browse cases and theory entries in Search.',
+      'graph.noRoot': 'No current project: select one first, or use "Center on this" from a search result.',
       'graph.nodeDetail': 'Node detail',
       'graph.edgeDetail': 'Edge detail',
       'graph.backToSource': 'Back to source',
       'graph.openInPage': 'Open project/case/theory page',
       'graph.expandAnchors': 'Expand anchors',
       'graph.expandCase': 'Expand decisions/anchors',
-      'graph.addEdge': 'Add inferred/personal edge (writes overlay)',
-      'graph.addEdgeNote': 'Writes only $STATE/overlay/; at least one end must be inside the current root scope; by is filled as human:local by the server.',
-      'graph.kind.aligns_with': 'align aligns_with',
-      'graph.kind.related': 'personal related',
-      'graph.kind.label': 'Kind',
+      'graph.addEdge': 'Add inferred or personal edge',
+      'graph.addEdgeNote': 'Writes only to $STATE/overlay/; at least one endpoint must be inside the current root scope; the author is recorded server-side as human:local.',
+      'graph.kind.aligns_with': 'Aligns with (aligns_with)',
+      'graph.kind.related': 'Personal relation (related)',
+      'graph.kind.label': 'Relation type',
       'graph.note.label': 'Note',
       'graph.evidence.label': 'Evidence (required for aligns_with; one per line)',
       'graph.evidenceRequired': 'aligns_with requires evidence',
       'graph.add': 'Add',
       'graph.delete': 'Delete',
       'graph.inferredTag': 'inferred · not a fact',
-      'graph.by': 'by',
-      'graph.at': 'at',
+      'graph.by': 'By',
+      'graph.at': 'At',
       'graph.group.contains': 'contains',
       'graph.group.evidence': 'evidence',
       'graph.group.refs': 'citations/nav',
       'graph.group.inferred': 'inferred',
       'graph.group.personal': 'personal',
       'graph.edgeKind.contains': 'contains',
-      'graph.edgeKind.informed_by': 'informed_by',
+      'graph.edgeKind.informed_by': 'informed by',
       'graph.edgeKind.implements': 'implements',
-      'graph.edgeKind.based_on': 'based_on',
-      'graph.edgeKind.superseded_by': 'superseded_by',
+      'graph.edgeKind.based_on': 'based on',
+      'graph.edgeKind.superseded_by': 'superseded by',
       'graph.edgeKind.cites': 'cites',
-      'graph.edgeKind.related': 'related',
-      'graph.edgeKind.same_question': 'same_question',
-      'graph.edgeKind.aligns_with': 'aligns_with',
+      'graph.edgeKind.related': 'related to',
+      'graph.edgeKind.same_question': 'same question',
+      'graph.edgeKind.aligns_with': 'aligns with',
       'graph.layer.project.0': 'Project',
       'graph.layer.project.1': 'Decisions/methods',
       'graph.layer.project.2': 'Theory/cases/anchors',
@@ -1111,8 +1171,10 @@ window.__ModuleLoader__.load({
       'graph.layer.theory.1': 'Adopted concepts',
       'graph.layer.theory.2': 'Decisions',
       'graph.overlayError': 'Failed to write overlay: {message}',
-      'graph.pickNodes': 'Pick nodes first',
-      'graph.sameQuestionNote': 'same_question edges appear only when citation/nav edges are enabled.',
+      'graph.pickNodes': 'select a node',
+      'graph.sameQuestionNote': 'same_question edges appear only when citation edges are enabled.',
+      'graph.moreEdges': 'More edge types',
+      'graph.moreEdgesHint': 'Inferred and personal edges come from the inference layer or personal notes and are off by default; when enabled they participate in the graph, path queries, and the edge list.',
       'library.title': 'Library management',
       'library.open': 'Show library management',
       'library.close': 'Hide library management',
@@ -1169,7 +1231,7 @@ window.__ModuleLoader__.load({
       'page.web': 'Web',
       'page.settings': 'Settings',
       'project.askKeysUnknown': 'not loaded item by item (read question_key in cobweb/decisions/ first)',
-      'web.lead': 'Relations only: project, case, and theory nodes in one expandable web; click a node to open its HTML entry page in a new tab.',
+      'web.lead': 'View relations among projects, cases, and theory; clicking a node opens its HTML detail page in a new tab.',
       'web.search': 'Find entries',
       'web.searchPlaceholder': 'Keyword / reference (e.g. case:…, theory:…); empty + scope = browse by scope',
       'web.scope': 'Scope',
@@ -1190,10 +1252,11 @@ window.__ModuleLoader__.load({
       'web.noResults': 'No hits; try another word or scope.',
       'web.browseEmpty': 'No entries in this scope yet.',
       'web.openFailed': 'Cannot open this node: {ref} (unresolved reference)',
-      'web.graphHint': 'Click a node to read its entry in a new tab; use + on a node to expand inner decisions/anchors. Edges start with evidence only; turn on citation/inferred/personal as needed. Path, edge list, and manual edges live under Advanced relations.',
-      'web.narrowHint': 'A narrow panel shows the relation list; click Fullscreen (top right) or widen the panel to see the graph.',
-      'web.advanced': 'Advanced relations (path / edge list / manual edge)',
-      'web.advancedClose': 'Close advanced relations',
+      'web.graphHint': 'Click a node to open its details in a new tab; use + on a node to expand inner decisions and anchors. Evidence edges are shown by default; citation, inferred, and personal edges plus path queries are under Advanced relations and edge types.',
+      'web.narrowHint': 'In a narrow panel, the relation list is shown with up to 2 layers; use Fullscreen (top right) or widen the panel to see the graph and 1–4 layers.',
+      'web.extraEdgesOn': 'Inferred or personal edges are on (see Advanced relations)',
+      'web.advanced': 'Advanced relations and edge types',
+      'web.advancedClose': 'Close advanced relations and edge types',
       'web.counts': 'Project {p} · Case {c} · Theory packs {th}',
       'settings.lead': 'Memory, library, and project all live here; only the open section loads.',
       'settings.tab.memory': 'Memory',
@@ -1205,31 +1268,31 @@ window.__ModuleLoader__.load({
       'settings.currentProject': 'Current project',
       'settings.noCurrent': 'No current project yet: pick one below, or ask the agent to initialize the project knowledge web first.',
       'settings.switchProject': 'Switch / choose project',
-      // ── Memory page: only the 11 wired methods are toggleable; the rest stay read-only ──
+      // ── Memory page: only the 11 wired methods are individually adjustable; the rest stay read-only ──
       'page.memory': 'Memory',
       'memory.title': 'Memory',
-      'memory.lead': 'Manage general memory: master switch, presets, individually adjustable methods, session mode, and candidate/dispute review. Notices only flag dependencies or conflicts and change nothing; this page makes no model calls and never writes cobweb/.',
+      'memory.lead': 'Manage general memory: master switch, presets, session mode, individually adjustable methods, and candidate/dispute review. Notices only flag dependencies or conflicts; this page makes no model calls and never writes cobweb/.',
       'memory.working': 'Applying…',
-      'memory.status.title': 'Current status',
+      'memory.status.title': 'Status & reset',
       'memory.status.enabled': 'Master switch',
       'memory.status.preset': 'Current preset',
       'memory.status.sessionMode': 'Session mode',
       'memory.status.project': 'Current project',
-      'memory.status.projectKnown': 'known',
-      'memory.status.projectUnknown': 'not known (user/session scopes still work)',
+      'memory.status.projectKnown': 'recognized',
+      'memory.status.projectUnknown': 'not recognized (local user and session scopes still available)',
       'memory.status.projectKey': 'Project key',
       'memory.status.dataDir': 'Data directory',
       'memory.status.settings': 'Runtime settings',
       'memory.status.requestedPreset': 'Requested preset: {name}',
-      'memory.status.custom': 'Custom (custom)',
-      'memory.status.customHint': 'The current config is not one of the five presets; values below reflect what is actually in effect.',
+      'memory.status.custom': 'Custom',
+      'memory.status.customHint': 'The current configuration is not one of the five presets; values below reflect what is actually in effect.',
       'memory.status.overrides': 'Custom overrides ({n}): {ids}',
-      'memory.status.diff': 'Diffs from the current preset ({n})',
+      'memory.status.diff': 'Differences from the current preset ({n})',
       'memory.status.settingsIssues': 'Settings file issues ({n})',
-      'memory.switch.title': 'Memory master switch',
-      'memory.switch.hint': 'Off = withdraw memory tools and stop automatic injection/capture; data is not deleted and it can be turned back on.',
-      'memory.switch.aria': 'Memory master switch: currently {state}; activate to toggle',
-      'memory.switch.offConfirm': 'Turning the master switch off withdraws memory tools and stops automatic injection/capture (data is kept). Turn it off?',
+      'memory.switch.title': 'Master switch',
+      'memory.switch.hint': 'When off, memory tools and automatic injection/capture are disabled; data is kept and the switch can be turned on again.',
+      'memory.switch.aria': 'Master switch: currently {state}; click to toggle',
+      'memory.switch.offConfirm': 'Turning the master switch off disables memory tools and stops automatic injection and capture (data is kept). Turn off?',
       'memory.confirm.yes': 'Confirm',
       'memory.confirm.no': 'Cancel',
       'memory.confirm.off': 'Turn off',
@@ -1237,16 +1300,17 @@ window.__ModuleLoader__.load({
       'memory.confirm.reset': 'Reset',
       'memory.on': 'On',
       'memory.off': 'Off',
-      'memory.toggleAria': '{id} {name}: currently {state}; activate to toggle',
-      'memory.toggleHint': 'Click to toggle; on failure the old state is kept and an error is shown.',
+      'memory.toggleAria': '{id} {name}: currently {state}; click to toggle',
+      'memory.toggleHint': 'Click to toggle; on failure the previous state is kept and an error is shown.',
       'memory.reset': 'Reset to config defaults',
-      'memory.reset.hint': 'Clears runtime overrides: master switch, preset and custom method values return to config defaults.',
+      'memory.reset.hint': 'Clears runtime overrides: master switch, preset, and custom method values return to config defaults.',
       'memory.reset.confirm': 'Reset clears runtime overrides and returns to config defaults. Reset?',
       'memory.presets.title': 'Presets',
-      'memory.presets.hint': 'Selecting a preset applies it immediately (no confirmation); the result and hints appear on success, and on failure the old state is kept with an error.',
+      'memory.presets.hint': 'Selecting a preset applies it immediately without confirmation; the result and notices are shown on success, and on failure the previous state is kept with an error.',
       'memory.presets.empty': 'No presets returned by the server.',
-      'memory.presets.customHint': 'The config is custom: no preset is selected; pick any preset to return to one.',
-      'memory.presets.diff': 'Diffs from the current preset: {n}; switching presets clears custom overrides.',
+      'memory.presets.customHint': 'The configuration is custom and no preset is selected; select any preset to return to one.',
+      'memory.presets.diff': 'Differences from the current preset: {n}; switching presets clears custom overrides.',
+      'memory.presets.more': 'What each preset is for and what it trades off',
       'memory.preset.current': 'Current',
       'memory.preset.default': 'Default',
       'memory.preset.recommended': 'Recommended',
@@ -1254,19 +1318,36 @@ window.__ModuleLoader__.load({
       'memory.preset.givesUp': 'Gives up: {text}',
       'memory.preset.cost': 'Cost: {text}',
       'memory.preset.note': 'Note: {text}',
+      'memory.preset.desc.manual': 'Writes and searches only when you explicitly ask; no automatic recall or capture.',
+      'memory.preset.desc.compat': 'Lightweight: a single file and end-of-turn summaries; suitable as a starting point.',
+      'memory.preset.desc.balanced': 'Everyday compromise: multiple files, automatic candidates, and automatic recall.',
+      'memory.preset.desc.okf': 'For many memories and relations: organized by topic, with more restrained automatic recall.',
+      'memory.preset.desc.full': 'For few critical memories with strong context dependence: recall as much as possible every turn.',
       'memory.session.title': "This session's mode",
-      'memory.session.hint': 'Only affects the automatic side of this session (auto-injection/capture); explicit writes and search are unaffected.',
+      'memory.session.hint': 'Only affects the automatic side of this session (automatic recall and capture); manual writes and search are unaffected.',
       'memory.sessionMode.auto': 'Auto',
       'memory.sessionMode.write-only': 'Write-only',
       'memory.sessionMode.off': 'Off',
       'memory.methods.title': 'Individually adjustable methods ({n})',
       'memory.methods.wiredNoteFallback': 'Only methods that can be adjusted individually are listed here; other memory behavior follows built-in defaults.',
-      'memory.methods.hint': 'Each control saves only that method; unavailable options will not take effect; failures keep the old state and show an error.',
+      'memory.methods.hint': 'Each control saves only its own method; options that are currently unavailable do not take effect; on failure the previous state is kept and an error is shown.',
       'memory.methods.empty': 'No individually adjustable methods are available.',
+      'memory.hint.CAP-01': 'When on, the agent can write general memory through tools, commands, or the panel.',
+      'memory.hint.CAP-02': 'When on, each turn end automatically extracts a summary and creates memory candidates.',
+      'memory.hint.STO-01': 'Storage form of general memory: a single file or multiple files.',
+      'memory.hint.STO-02': 'Scopes in which general memory takes effect: this session, the current project, or the local user.',
+      'memory.hint.INJ-01': 'When memory is automatically recalled during a conversation.',
+      'memory.hint.INJ-04': 'Whether key memory is recalled again after context compaction.',
+      'memory.hint.INJ-05': 'What automatic recall provides: map, summary, or snippets.',
+      'memory.hint.INJ-06': 'Per-turn limits for automatically recalled tokens and entries.',
+      'memory.hint.INJ-08': 'Whether the agent can call tools to search memory actively.',
+      'memory.hint.LIF-01': 'How quickly old memory decays over time and its retention floor.',
+      'memory.hint.WRT-01': 'How manual and automatic writes are handled, and how high-risk writes are approved.',
       'memory.badShape': 'The memory response is incomplete (missing status.memory or controls); this page does not guess or show fake controls.',
       'memory.method.controlUnsupported': 'Unrecognized control kind from the server; shown read-only with no fake control.',
       'memory.unsupported': 'Unavailable',
       'memory.unsupportedTitle': 'Unavailable; cannot be selected',
+      'memory.unsupportedMore': 'Unavailable options ({n})',
       'memory.valueCurrent': 'current value',
       'memory.options.group': '{id} {name} options',
       'memory.triggers.enable': 'Trigger switch',
@@ -1289,9 +1370,9 @@ window.__ModuleLoader__.load({
       'memory.field.maxEntries': 'Max entries per turn',
       'memory.field.halfLifeDays': 'Half-life (days)',
       'memory.field.floor': 'Decay floor (0–1)',
-      'memory.field.explicit': 'Explicit writes',
+      'memory.field.explicit': 'Manual writes',
       'memory.field.auto': 'Automatic writes',
-      'memory.field.risky': 'Risky write approval',
+      'memory.field.risky': 'High-risk write approval',
       'memory.notices.title': 'Notices ({n})',
       'memory.notices.hint': 'Notices only flag dependencies or conflicts in the active configuration; they change nothing and do not block saving. A notice does not mean the configuration was rejected.',
       'memory.notices.severity.warn': 'Warning',
@@ -1300,7 +1381,7 @@ window.__ModuleLoader__.load({
       'memory.notices.kind.conflict': 'Conflict',
       'memory.notices.ids': 'Related: {ids}',
       'memory.review.title': 'Candidates and disputed (pending: {n})',
-      'memory.review.hint': 'Dismiss submits immediately; approve asks for one confirmation first (recorded server-side as human confirmation; the actor is fixed there and is not sent by this page). The latest state is shown afterwards.',
+      'memory.review.hint': 'Dismiss submits immediately; approve asks for one confirmation first (recorded server-side as human confirmation; the actor is fixed server-side and is not sent by this page). The latest state is shown afterwards.',
       'memory.review.empty': 'No pending candidates or disputed entries.',
       'memory.review.more': '{n} more not shown (the server returns at most 20).',
       'memory.review.status.candidate': 'candidate',
@@ -1315,11 +1396,11 @@ window.__ModuleLoader__.load({
       'memory.review.approveConfirm': 'Approving "{title}" makes it active and records human confirmation server-side. Approve?',
       'memory.review.supersedes': 'Supersedes: {ref}',
       'memory.conflicts.title': 'Same-title conflicts (read-only, {n})',
-      'memory.conflicts.hint': 'Multiple active entries share scope, kind and title; shown read-only for a human to keep or supersede—this page does not auto-resolve.',
+      'memory.conflicts.hint': 'Multiple active entries share scope, kind, and title; shown read-only for a human to keep or supersede; this page does not auto-resolve.',
       'memory.conflicts.ids': 'Entries: {ids}',
       'memory.conflicts.none': 'No same-title conflicts.',
       'memory.expired.title': 'Expired (read-only, {n})',
-      'memory.expired.hint': 'Expired entries are not auto-injected; shown read-only, and this page does not change their status.',
+      'memory.expired.hint': 'Expired entries are not automatically recalled; shown read-only, and this page does not change their status.',
       'memory.expired.none': 'No expired entries.',
       'memory.review.until': 'Valid until {time}',
       'memory.review.issues': 'Review issues ({n})',
@@ -1333,6 +1414,43 @@ window.__ModuleLoader__.load({
       'memory.done.saved': 'Applied; the latest server state is shown.',
       'memory.actionFailed': 'Action failed: {message}; the server state is unchanged (the old state is still shown, and unsaved input stays in the form — fix it or refresh to discard).',
       'memory.localInvalid': 'Not submitted: {message}; fix it and save again.',
+      'memory.opt.single-md': 'Single file',
+      'memory.opt.multi-md': 'Multiple files',
+      'memory.opt.okf': 'Knowledge web (OKF)',
+      'memory.opt.session': 'This session',
+      'memory.opt.project': 'Current project',
+      'memory.opt.user': 'Local user',
+      'memory.opt.global': 'Global',
+      'memory.opt.map+snippet': 'Map + snippets',
+      'memory.opt.summary+index+few-snippets': 'Summary + index + a few snippets',
+      'memory.opt.map+summary+snippet': 'Map + summary + snippets',
+      'memory.opt.map+summary': 'Map + summary',
+      'memory.opt.full-or-near-full': 'Full / near-full',
+      'memory.opt.turn-end': 'End of turn',
+      'memory.opt.decision': 'When a decision is made',
+      'memory.opt.event': 'Key events',
+      'memory.opt.turn-start': 'Start of turn',
+      'memory.opt.compaction': 'After compaction',
+      'memory.opt.per-turn': 'Every turn',
+      'memory.opt.session-start': 'Session start',
+      'memory.opt.turn': 'Each question',
+      'memory.opt.step': 'Each step',
+      'memory.opt.explicit': 'When explicitly requested',
+      'memory.opt.pre-action': 'Before an action',
+      'memory.opt.failure': 'On failure',
+      'memory.opt.direct': 'Apply directly',
+      'memory.opt.candidate': 'Create a candidate',
+      'memory.opt.off': 'Off',
+      'memory.opt.ask': 'Requires approval',
+      'memory.kind.fact': 'Fact',
+      'memory.kind.preference': 'Preference',
+      'memory.kind.decision': 'Decision',
+      'memory.kind.lesson': 'Lesson',
+      'memory.kind.handoff': 'Handoff',
+      'memory.kind.project': 'Project note',
+      'memory.kind.procedure': 'Procedure',
+      'memory.kind.note': 'Note',
+      'memory.kind.summary': 'Summary',
       'unused.key': '—',
     }
 
@@ -1596,20 +1714,29 @@ window.__ModuleLoader__.load({
     // ── 布局样式（只用 --sb-* 令牌；不含字面色） ─────────────────────
     const NET_CSS = `
       .net-app{container-type:inline-size;box-sizing:border-box;padding:var(--sb-pad) var(--sb-pad) 24px;font-size:var(--sb-fs-body);line-height:1.55;color:var(--sb-text);min-width:0}
-      .net-app[data-layout="panel"]{flex:1 1 auto;height:100%;min-height:0;overflow-y:auto;overflow-x:auto;overscroll-behavior:contain}
+      .net-app[data-layout="panel"]{flex:1 1 auto;height:100%;min-height:0;overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;scroll-behavior:smooth}
+      .net-app[data-layout="panel"]::-webkit-scrollbar{width:6px;height:6px}
+      .net-app[data-layout="panel"]::-webkit-scrollbar-track{background:transparent}
+      .net-app[data-layout="panel"]::-webkit-scrollbar-thumb{background:var(--sb-border);border-radius:3px}
+      .net-app[data-layout="panel"]::-webkit-scrollbar-thumb:hover{background:var(--sb-text-2)}
       .net-app[data-layout="panel"] .net-head{top:calc(-1 * var(--sb-pad))}
       .net-app [hidden]{display:none!important}
-      .net-wrap{width:100%;min-width:0}
+      .net-wrap{width:100%;min-width:0;padding:0 2px}
       .net-full .net-wrap{max-width:1040px;margin:0 auto}
-      .net-head{position:sticky;top:0;z-index:4;background:var(--sb-bg);padding:4px 0 8px;border-bottom:1px solid var(--sb-border-soft);margin-bottom:8px}
-      .net-headrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-      .net-h1{font-size:var(--sb-fs-title);font-weight:600;margin:0}
-      .net-h2{font-size:var(--sb-fs-sect);font-weight:600;margin:10px 0 6px;color:var(--sb-text)}
+      .net-page{min-width:0;animation:net-fadein 120ms ease}
+      @keyframes net-fadein{from{opacity:.6}to{opacity:1}}
+      @media (prefers-reduced-motion:reduce){.net-page{animation:none}}
+      .net-head{position:sticky;top:0;z-index:4;background:var(--sb-bg);padding:6px 0 10px;border-bottom:1px solid var(--sb-border-soft);margin-bottom:10px;backdrop-filter:blur(8px)}
+      .net-headrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+      .net-h1{font-size:var(--sb-fs-title);font-weight:600;margin:0;letter-spacing:-0.01em}
+      .net-h2{font-size:var(--sb-fs-sect);font-weight:600;margin:12px 0 6px;color:var(--sb-text);border-bottom:1px solid var(--sb-border-soft);padding-bottom:4px}
       .net-h3{font-size:var(--sb-fs-body);font-weight:600;margin:0;color:var(--sb-text)}
-      .net-tablist{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0 2px;min-width:0}
-      .net-tab{display:inline-flex;align-items:center;gap:5px;min-height:var(--sb-target);padding:4px 7px;border:0;border-radius:var(--sb-radius-sm);background:transparent;color:var(--sb-muted);font:inherit;font-size:var(--sb-fs-body);cursor:pointer;white-space:nowrap}
+      .net-tablist{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 4px;min-width:0;padding:2px 0;border-bottom:1px solid var(--sb-border-soft)}
+      .net-tab{display:inline-flex;align-items:center;gap:5px;min-height:var(--sb-target);padding:6px 10px;border:0;border-radius:var(--sb-radius-sm) var(--sb-radius-sm) 0 0;background:transparent;color:var(--sb-muted);font:inherit;font-size:var(--sb-fs-body);cursor:pointer;white-space:nowrap;position:relative;transition:background 100ms ease,color 100ms ease}
       .net-tab:hover{background:var(--sb-surface-2);color:var(--sb-text)}
-      .net-tab[aria-selected="true"]{background:var(--sb-surface);color:var(--sb-text);font-weight:600;box-shadow:inset 0 -2px 0 var(--sb-text-2)}
+      .net-tab:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:2px}
+      .net-tab[aria-selected="true"]{background:var(--sb-surface);color:var(--sb-text);font-weight:600}
+      .net-tab[aria-selected="true"]::after{content:'';position:absolute;left:6px;right:6px;bottom:-3px;height:2px;border-radius:1px;background:var(--sb-text-2)}
       .net-bar{display:inline-block;width:4px;height:14px;border-radius:2px;flex:none}
       .net-bar-project{background:var(--sb-role-project)}
       .net-bar-case{background:var(--sb-role-case)}
@@ -1617,26 +1744,37 @@ window.__ModuleLoader__.load({
       .net-count{font-size:var(--sb-fs-meta);color:var(--sb-muted);font-variant-numeric:tabular-nums}
       .net-roleword{font-size:var(--sb-fs-meta);color:var(--sb-muted)}
       .net-legend{font-size:var(--sb-fs-meta);color:var(--sb-muted);margin:2px 0 0}
-      .net-projrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:var(--sb-fs-meta);color:var(--sb-text-2);min-width:0}
+      .net-projrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:6px;padding-bottom:6px;border-top:1px solid var(--sb-border-soft);font-size:var(--sb-fs-meta);color:var(--sb-text-2);min-width:0}
       .net-projrow select{max-width:100%}
+      .net-projrow select:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:-2px;border-color:var(--sb-text-2)}
       .net-select{height:var(--sb-ctl-h);border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:var(--sb-text);font:inherit;font-size:var(--sb-fs-meta);min-height:var(--sb-target);max-width:100%}
+      .net-select:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:-2px;border-color:var(--sb-text-2)}
       .net-input{height:var(--sb-ctl-h);min-height:var(--sb-target);width:100%;box-sizing:border-box;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:var(--sb-text);padding:0 8px;font:inherit;font-size:var(--sb-fs-body)}
+      .net-input:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:-2px;border-color:var(--sb-text-2)}
       .net-textarea{width:100%;box-sizing:border-box;min-height:52px;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:var(--sb-text);padding:6px 8px;font:inherit;font-size:var(--sb-fs-body);resize:vertical}
+      .net-textarea:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:-2px;border-color:var(--sb-text-2)}
       .net-app button,.net-app a,.net-app summary,.net-app [role="button"]{min-height:var(--sb-target)}
       .net-app a{color:var(--sb-link)}
-      .net-btn{display:inline-flex;align-items:center;gap:4px;min-height:var(--sb-target);padding:2px 8px;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:var(--sb-text);font:inherit;font-size:var(--sb-fs-meta);cursor:pointer;white-space:nowrap}
+      .net-btn{display:inline-flex;align-items:center;gap:4px;min-height:var(--sb-target);padding:2px 8px;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:var(--sb-text);font:inherit;font-size:var(--sb-fs-meta);cursor:pointer;white-space:nowrap;position:relative}
       .net-btn:hover{border-color:var(--sb-text-2)}
+      .net-btn:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:2px}
       .net-btn[disabled]{opacity:.55;cursor:default}
-      .net-btn-quiet{border-color:transparent;background:transparent;color:var(--sb-text-2)}
-      .net-btn-quiet:hover{background:var(--sb-surface-2)}
+      .net-btn-quiet{border-color:transparent;background:transparent;color:var(--sb-text-2);transition:background 120ms ease,color 120ms ease}
+      .net-btn-quiet:hover{background:var(--sb-surface-2);color:var(--sb-text)}
+      .net-btn-quiet:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:2px}
       .net-btn[aria-pressed="true"]{background:var(--sb-surface-2);border-color:var(--sb-text-2);color:var(--sb-text);font-weight:600}
       .net-btn[aria-pressed="true"]::before{content:"✓ "}
       .net-btn[aria-expanded="true"]{border-color:var(--sb-text-2);color:var(--sb-text)}
       .net-btn-primary{background:var(--sb-accent-strong);border-color:var(--sb-accent-strong);color:var(--sb-on-accent)}
       .net-btn-primary:hover{filter:brightness(1.05)}
-      .net-card{background:var(--sb-surface);border:1px solid var(--sb-border);border-radius:var(--sb-radius);padding:var(--sb-card-pad);min-width:0;margin:0 0 var(--sb-gap)}
+      .net-btn-primary:active{transform:scale(0.975)}
+      .net-card{background:var(--sb-surface);border:1px solid var(--sb-border);border-radius:var(--sb-radius);padding:var(--sb-card-pad);min-width:0;margin:0 0 var(--sb-gap);box-shadow:0 1px 2px var(--sb-shadow)}
       .net-card-quiet{background:var(--sb-surface-2)}
-      .net-tag{display:inline-flex;align-items:center;gap:3px;font-size:var(--sb-fs-meta);line-height:18px;min-height:18px;padding:0 6px;border-radius:var(--sb-radius-sm);background:var(--sb-soft);color:var(--sb-text-2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+      .net-card-quiet:hover{background:var(--sb-surface-3)}
+      .net-card:hover{box-shadow:0 4px 6px var(--sb-shadow-hover)}
+      .net-tag{display:inline-flex;align-items:center;gap:3px;font-size:var(--sb-fs-meta);line-height:18px;min-height:18px;padding:0 6px;border-radius:var(--sb-radius-sm);background:var(--sb-soft);color:var(--sb-text-2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;transition:background 120ms ease,color 120ms ease}
+      .net-tag:hover{background:var(--sb-surface-2);color:var(--sb-text)}
+      .net-tag:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:-2px}
       .net-tag-project{background:var(--sb-role-project-soft);color:var(--sb-role-project-ink)}
       .net-tag-case{background:var(--sb-role-case-soft);color:var(--sb-role-case-ink)}
       .net-tag-theory{background:var(--sb-role-theory-soft);color:var(--sb-role-theory-ink)}
@@ -1648,51 +1786,58 @@ window.__ModuleLoader__.load({
       .net-dot-project{background:var(--sb-role-project)}
       .net-dot-case{background:var(--sb-role-case)}
       .net-dot-theory{background:var(--sb-role-theory)}
-      .net-row{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;box-sizing:border-box;text-align:left;border:0;border-radius:var(--sb-radius-sm);background:transparent;color:inherit;font:inherit;padding:6px 8px;cursor:pointer;min-width:0}
+      .net-row{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;box-sizing:border-box;text-align:left;border:0;border-radius:var(--sb-radius-sm);background:transparent;color:inherit;font:inherit;padding:6px 8px;cursor:pointer;min-width:0;transition:background 120ms ease}
       .net-row:hover{background:var(--sb-surface-2)}
+      .net-row:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:-2px;background:var(--sb-surface-2)}
       .net-row[aria-current="location"]{background:var(--sb-surface-2);box-shadow:inset 2px 0 0 var(--sb-text-2)}
-      .net-rowline{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+      .net-rowline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
       .net-grow{flex:1 1 60px;min-width:0}
       .net-ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
       .net-mono{font-family:var(--sb-mono);font-size:var(--sb-fs-meta);word-break:break-all}
       .net-muted{color:var(--sb-muted);font-size:var(--sb-fs-meta)}
       .net-text2{color:var(--sb-text-2)}
-      .net-muted-block{color:var(--sb-muted);font-size:var(--sb-fs-meta);margin:3px 0}
-      .net-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--sb-mono);font-size:var(--sb-fs-meta);line-height:1.5;background:var(--sb-surface-2);border:1px solid var(--sb-border-soft);border-radius:var(--sb-radius-sm);padding:8px;margin:5px 0;max-height:280px;overflow:auto;color:var(--sb-text-2)}
-      .net-alert{background:var(--sb-danger-soft);border:1px solid var(--sb-danger);color:var(--sb-danger);border-radius:var(--sb-radius-sm);padding:8px 10px;margin:6px 0;font-size:var(--sb-fs-body)}
-      .net-notice{background:var(--sb-ok-soft);border:1px solid var(--sb-ok);color:var(--sb-ok);border-radius:var(--sb-radius-sm);padding:6px 10px;margin:6px 0;font-size:var(--sb-fs-meta);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-      .net-degrade{background:var(--sb-warn-soft);border:1px solid var(--sb-warn);color:var(--sb-warn);border-radius:var(--sb-radius-sm);padding:6px 10px;margin:6px 0;font-size:var(--sb-fs-meta)}
-      .net-loading{color:var(--sb-muted);font-size:var(--sb-fs-body);padding:10px 0}
-      .net-busy{color:var(--sb-muted);font-size:var(--sb-fs-meta);margin:2px 0}
-      .net-empty{border:1px dashed var(--sb-border);border-radius:var(--sb-radius);padding:12px;color:var(--sb-text-2);font-size:var(--sb-fs-body);margin:6px 0}
+      .net-muted-block{color:var(--sb-muted);font-size:var(--sb-fs-meta);margin:4px 0}
+      .net-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--sb-mono);font-size:var(--sb-fs-meta);line-height:1.5;background:var(--sb-surface-2);border:1px solid var(--sb-border-soft);border-radius:var(--sb-radius-sm);padding:12px 14px;margin:10px 0;max-height:280px;overflow:auto;color:var(--sb-text-2)}
+      .net-alert{background:var(--sb-danger-soft);border:1px solid var(--sb-danger);color:var(--sb-danger);border-radius:var(--sb-radius-sm);padding:12px 14px;margin:10px 0;font-size:var(--sb-fs-body)}
+      .net-notice{background:var(--sb-ok-soft);border:1px solid var(--sb-ok);color:var(--sb-ok);border-radius:var(--sb-radius-sm);padding:8px 12px;margin:8px 0;font-size:var(--sb-fs-meta);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+      .net-degrade{background:var(--sb-warn-soft);border:1px solid var(--sb-warn);color:var(--sb-warn);border-radius:var(--sb-radius-sm);padding:8px 12px;margin:8px 0;font-size:var(--sb-fs-meta)}
+      .net-loading{color:var(--sb-muted);font-size:var(--sb-fs-body);padding:16px 0;text-align:center;opacity:.85}
+      .net-busy{color:var(--sb-muted);font-size:var(--sb-fs-meta);margin:4px 0}
+      .net-empty{border:1px dashed var(--sb-border);border-radius:var(--sb-radius);padding:16px 12px;color:var(--sb-text-2);font-size:var(--sb-fs-body);margin:8px 0;text-align:center}
       .net-empty p{margin:0 0 6px}
-      .net-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+      .net-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;padding-top:4px;border-top:1px solid var(--sb-border-soft)}
+      .net-actions .net-btn{transition:background 120ms ease,border-color 120ms ease}
       .net-ask{display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:min(760px,100%)}
       .net-settings-project .net-ask{align-items:flex-start}
       .net-ask-fallback{width:min(720px,76vw);max-width:100%;display:flex;flex-direction:column;gap:4px}
       .net-ask-fallback textarea{width:100%;box-sizing:border-box;font:inherit;font-size:11px;line-height:1.5;color:var(--sb-text);background:var(--sb-surface);border:1px solid var(--sb-border);border-radius:6px;padding:8px;resize:vertical}
       .net-picker{max-width:560px}
-      .net-picker-row{display:flex;flex-direction:column;gap:2px;width:100%;box-sizing:border-box;text-align:left;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:inherit;font:inherit;padding:8px 10px;margin:6px 0;cursor:pointer}
-      .net-picker-row:hover{border-color:var(--sb-text-2)}
+      .net-picker-row{display:flex;flex-direction:column;gap:2px;width:100%;box-sizing:border-box;text-align:left;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:inherit;font:inherit;padding:8px 10px;margin:6px 0;cursor:pointer;transition:border-color 120ms ease,background 120ms ease}
+      .net-picker-row:hover{border-color:var(--sb-text-2);background:var(--sb-surface-2)}
+      .net-picker-row:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:-2px}
       .net-picker-row[disabled]{opacity:.6;cursor:default}
-      .net-picker-row[aria-current="true"]{border-color:var(--sb-role-project);background:var(--sb-role-project-soft)}
-      .net-searchbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+      .net-picker-row[aria-current="true"]{border-color:var(--sb-role-project);background:var(--sb-role-project-soft);box-shadow:inset 3px 0 0 var(--sb-role-project)}
+      .net-searchbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;padding:6px 0;border-bottom:1px solid var(--sb-border-soft)}
       .net-searchbar .net-input{flex:1 1 160px;width:220px;min-width:0}
-      .net-web-head{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:2px 0 8px}
+      .net-web-head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:4px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--sb-border-soft)}
       .net-web-head .net-h2{margin:0}
       .net-websearch .net-searchform{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
       .net-websearch .net-searchform .net-input{flex:1 1 220px;width:auto;min-width:0}
-      .net-webresults{margin-top:8px}
-      .net-searchlist{display:flex;flex-direction:column;gap:2px;margin-top:6px}
-      .net-searchrow{padding:7px 0;border-top:1px solid var(--sb-border);min-width:0}
+      .net-webresults{margin-top:10px}
+      .net-searchlist{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+      .net-searchrow{padding:9px 0;border-top:1px solid var(--sb-border);min-width:0}
       .net-searchrow:first-child{border-top:0}
+      .net-searchrow:hover{background:var(--sb-surface-2)}
       .net-searchopen{flex:1 1 auto;background:transparent;border:0;padding:2px 4px;text-align:left;min-width:0}
       .net-searchopen:hover{text-decoration:underline}
       .net-searchsnippet{font-size:var(--sb-fs-meta);color:var(--sb-text-2);margin:2px 0 2px 4px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       .net-searchref{font-size:var(--sb-fs-meta);margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
-      .net-subnav{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
-      .net-subnav .net-btn[aria-pressed="true"]{background:var(--sb-surface-2);border-color:var(--sb-text-2);color:var(--sb-text);font-weight:600}
+      .net-subnav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px;padding:2px 0;border-bottom:1px solid var(--sb-border-soft)}
+      .net-subnav .net-btn[aria-pressed="true"]{background:var(--sb-surface);color:var(--sb-text);font-weight:600;border-color:var(--sb-text-2)}
       .net-subnav .net-btn[aria-pressed="true"]::before{content:none}
+      .net-subnav .net-btn[aria-pressed="true"]::after{content:'';position:absolute;left:8px;right:8px;bottom:-3px;height:2px;border-radius:1px;background:var(--sb-text-2)}
+      .net-subnav .net-btn:hover:not([aria-pressed="true"]){background:var(--sb-surface-2);color:var(--sb-text)}
+      .net-subnav .net-btn:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:2px}
       .net-gslot{gap:4px}
       .net-gnode{flex:1 1 auto;width:auto}
       .net-app .net-gexpand{flex:none;width:28px;min-width:28px;min-height:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:var(--sb-text-2);font:inherit;font-size:var(--sb-fs-meta);cursor:pointer;line-height:1}
@@ -1733,8 +1878,13 @@ window.__ModuleLoader__.load({
       .net-overlayform .net-select,.net-overlayform .net-input{width:100%;box-sizing:border-box}
       .net-mem-sec{margin:10px 0}
       .net-mem-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:6px 0}
-      .net-mem-method{border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);padding:8px 10px;min-width:0}
-      .net-mem-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+      .net-mem-method{border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);padding:8px 10px;min-width:0;transition:border-color 120ms ease,background 120ms ease}
+      .net-mem-method:hover{border-color:var(--sb-text-2);background:var(--sb-surface-2)}
+      .net-mem-method:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:-2px;border-color:var(--sb-text-2)}
+      .net-mem-method[aria-pressed="true"]{background:var(--sb-surface-2);border-color:var(--sb-text-2);color:var(--sb-text);font-weight:600}
+      .net-mem-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;padding-bottom:6px;border-bottom:1px solid var(--sb-border-soft)}
+      .net-mem-head-wrap{min-width:0}
+      .net-mem-head-wrap .net-mem-note{margin:6px 0 2px}
       .net-mem-note{font-size:var(--sb-fs-meta);color:var(--sb-text-2);margin:4px 0;overflow-wrap:anywhere}
       .net-mem-opts{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0;min-width:0}
       .net-mem-opts .net-btn{white-space:normal;text-align:left}
@@ -1743,13 +1893,14 @@ window.__ModuleLoader__.load({
       .net-mem-num{width:112px;max-width:100%;box-sizing:border-box;height:var(--sb-ctl-h);min-height:var(--sb-target);border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:var(--sb-text);padding:0 6px;font:inherit;font-size:var(--sb-fs-meta)}
       .net-mem-presets{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:6px 0}
       .net-mem-preset{display:block;width:100%;box-sizing:border-box;text-align:left;border:1px solid var(--sb-border);border-radius:var(--sb-radius-sm);background:var(--sb-surface);color:var(--sb-text);font:inherit;font-size:var(--sb-fs-body);padding:8px 10px;cursor:pointer;min-width:0;min-height:var(--sb-target)}
-      .net-mem-preset:hover{border-color:var(--sb-text-2)}
+      .net-mem-preset:hover{border-color:var(--sb-text-2);background:var(--sb-surface-2)}
+      .net-mem-preset:focus-visible{outline:2px solid var(--sb-text-2);outline-offset:-2px;border-color:var(--sb-text-2)}
       .net-mem-preset[aria-pressed="true"]{border-color:var(--sb-text-2);background:var(--sb-surface-2);box-shadow:inset 3px 0 0 var(--sb-text-2)}
       .net-mem-preset[aria-pressed="true"]::before{content:"✓ ";font-weight:600}
       .net-mem-preset[disabled]{opacity:.6;cursor:default}
       .net-mem-preset-name{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;min-width:0}
       .net-mem-preset .net-mem-note{margin:2px 0}
-      .net-mem-ro{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;padding:4px 0;border-bottom:1px dashed var(--sb-border-soft);font-size:var(--sb-fs-meta);min-width:0}
+      .net-mem-ro{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 12px;padding:6px 0;border-bottom:1px dashed var(--sb-border-soft);font-size:var(--sb-fs-meta);min-width:0}
       .net-mem-ro:last-child{border-bottom:0}
       .net-mem-ro-title{font-weight:600;color:var(--sb-text);overflow-wrap:anywhere}
       .net-mem-ro-note{color:var(--sb-text-2);overflow-wrap:anywhere;flex:1 1 220px;min-width:0}
@@ -1758,6 +1909,10 @@ window.__ModuleLoader__.load({
       .net-mem-value{font-family:var(--sb-mono);font-size:var(--sb-fs-meta);overflow-wrap:anywhere;min-width:0;max-width:100%}
       .net-mem-details{margin:6px 0;min-width:0}
       .net-mem-details summary{cursor:pointer;padding:3px 0;color:var(--sb-text)}
+      .net-mem-details-name{font-weight:600;color:var(--sb-text);margin:2px 0}
+      .net-mem-details-row{border-bottom:1px dashed var(--sb-border-soft);padding:6px 0}
+      .net-mem-details-row:last-child{border-bottom:0}
+      .net-mem-status-body{margin-top:6px}
       .net-mem-confirm{display:flex;flex-direction:column;gap:4px;min-width:0}
       .net-mem-confirm .net-actions{margin:2px 0 0}
       .net-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -1847,6 +2002,18 @@ window.__ModuleLoader__.load({
       const t = useT(tProp)
       const full = layout === 'full'
       const [epoch, setEpoch] = React.useState(0)
+      // 窄栏适配：容器宽 < 600px 时关系页用列表 + 最多 2 层；与 CSS container query 同一阈值。
+      const [narrow, setNarrow] = React.useState(false)
+      const wrapRef = React.useRef(null)
+      React.useEffect(() => {
+        const el = wrapRef.current
+        if (!el || typeof ResizeObserver === 'undefined') return undefined
+        const apply = () => setNarrow(el.clientWidth > 0 && el.clientWidth < 600)
+        apply()
+        const ro = new ResizeObserver(apply)
+        ro.observe(el)
+        return () => ro.disconnect()
+      }, [])
       const [projectChoice, setProjectChoice] = React.useState(() => readSessionProject(sessionId))
       // 两页：蛛网（默认，关系图 + 按需搜索）与设置（记忆 / 知识库 / 项目）。
       // 案例、理论、项目内容不再在面板里预载整表；条目详情由 /okf/entry 新标签页读取。
@@ -2094,6 +2261,7 @@ window.__ModuleLoader__.load({
         projects: (data && data.projects) || [],
         binding,
         current,
+        narrow,
       }
       const pages = PAGES.map((p) => {
         if (!visited[p.id]) return null
@@ -2125,7 +2293,7 @@ window.__ModuleLoader__.load({
         h('a', { className: 'net-skiplink', href: '#net-content' }, t('nav.title')),
         h(
           'div',
-          { className: 'net-wrap' },
+          { className: 'net-wrap', ref: wrapRef },
           header,
           noticeBar,
           st.status === 'error' && data ? h(StaleError, { t, message: st.error, onRetry: reloadSt, scope: '/okf/net/state' }) : null,
@@ -2585,7 +2753,7 @@ window.__ModuleLoader__.load({
     // ── 蛛网：只加载关系图 + 按需搜索；条目详情在新标签的 /okf/entry 页 ──
     // 数据：state（轻量）+ /okf/net/graph（默认当前项目根、深度 2、limit 80）；
     // 搜索按需 /okf/net/search（每次 20 条，最多 100 条）；不预载案例/理论/项目整表。
-    function WebPage({ api, state, t, counts, onOpenEntry, onNotice, resolution, stale, projects, binding, onSelectProject, onClearProject }) {
+    function WebPage({ api, state, t, counts, onOpenEntry, onNotice, resolution, stale, projects, binding, onSelectProject, onClearProject, narrow }) {
       const current = state && state.current ? state.current : null
       const currentPid = current ? current.project_id : ''
       const [extraRoot, setExtraRoot] = React.useState('')
@@ -2665,6 +2833,12 @@ window.__ModuleLoader__.load({
         }
       }
 
+      // 窄栏只展开 1–2 层（最多 3 列，贴合面板宽）；全宽/全屏可到 1–4 层。
+      const depthOpts = narrow ? ['1', '2'] : ['1', '2', '3', '4']
+      const depthShown = depthOpts.includes(depth) ? depth : '2'
+      React.useEffect(() => {
+        if (depthShown !== depth) setDepth(depthShown)
+      }, [depthShown, depth])
       const edgeKey = Object.keys(edgesOn).filter((k) => edgesOn[k]).join(',')
       const expandKey = expand.join(',')
       const rootParam = rootSel || ''
@@ -2673,14 +2847,14 @@ window.__ModuleLoader__.load({
         () =>
           api.graph({
             root: rootParam || undefined,
-            depth: depth || '2',
+            depth: depthShown,
             edges: edgeKey || 'evidence',
             expand: expandKey || undefined,
             from: pathQuery.from || undefined,
             to: pathQuery.to || undefined,
             limit: 80,
           }),
-        [api, rootSel, depth, edgeKey, expandKey, pathQuery.from, pathQuery.to],
+        [api, rootSel, depthShown, edgeKey, expandKey, pathQuery.from, pathQuery.to],
         { enabled },
       )
 
@@ -3226,6 +3400,11 @@ window.__ModuleLoader__.load({
           )
         : null
       const notes = (data.notes || []).filter((n) => String(n).includes('overlay'))
+      const edgeToggle = (k) => h(
+        'button',
+        { key: k, type: 'button', className: 'net-btn', 'aria-pressed': edgesOn[k] ? 'true' : 'false', onClick: () => toggleEdge(k) },
+        t('graph.edge.' + k),
+      )
       return h(
         'div',
         { 'aria-busy': g.busy ? 'true' : undefined },
@@ -3266,12 +3445,15 @@ window.__ModuleLoader__.load({
               h('span', { className: 'net-muted' }, t('graph.depth')),
               h(
                 'select',
-                { className: 'net-select', value: depth, 'aria-label': t('graph.depth'), onChange: (e) => setDepth(e.currentTarget.value) },
-                ['1', '2', '3'].map((d) => h('option', { key: d, value: d }, d)),
+                { className: 'net-select', value: depthShown, 'aria-label': t('graph.depth'), onChange: (e) => setDepth(e.currentTarget.value) },
+                depthOpts.map((d) => h('option', { key: d, value: d }, t('graph.depthOption', { d }))),
               ),
             ),
             h('span', { className: 'net-muted' }, t('graph.edges')),
-            ['evidence', 'refs', 'inferred', 'personal'].map((k) => h('button', { key: k, type: 'button', className: 'net-btn', 'aria-pressed': edgesOn[k] ? 'true' : 'false', onClick: () => toggleEdge(k) }, t('graph.edge.' + k))),
+            ['evidence', 'refs'].map(edgeToggle),
+            edgesOn.inferred || edgesOn.personal
+              ? h('button', { type: 'button', className: 'net-btn net-btn-quiet', onClick: () => setAdvOpen(true) }, t('web.extraEdgesOn'))
+              : null,
             h('span', { className: 'net-tag net-tag-muted' }, t('graph.nodes', { n: nodes.length })),
             h('span', { className: 'net-tag net-tag-muted' }, t('graph.edgesCount', { n: edges.length })),
           ),
@@ -3299,6 +3481,13 @@ window.__ModuleLoader__.load({
           ? h(
               'div',
               { id: 'net-web-advanced' },
+              h(
+                'div',
+                { className: 'net-card' },
+                h('h3', { className: 'net-h3' }, t('graph.moreEdges')),
+                h('p', { className: 'net-muted' }, t('graph.moreEdgesHint')),
+                h('div', { className: 'net-filterrow' }, ['inferred', 'personal'].map(edgeToggle)),
+              ),
               h(
                 'div',
                 { className: 'net-card' },
@@ -3421,6 +3610,16 @@ window.__ModuleLoader__.load({
     }
     function memOptOk(o) {
       return typeof o === 'string' ? true : !(o && o.supported === false)
+    }
+    function memOptLabel(t, oid) {
+      const k = 'memory.opt.' + oid
+      const s = t(k)
+      return s === k ? String(oid) : s
+    }
+    function memKindLabel(t, kind) {
+      const k = 'memory.kind.' + kind
+      const s = t(k)
+      return s === k ? String(kind) : s
     }
     function memRange(f) {
       const lo = f && f.min !== undefined && f.min !== null ? f.min : null
@@ -3614,38 +3813,42 @@ window.__ModuleLoader__.load({
         extra || null,
       )
       const statusCard = h(
-        'section',
-        { className: 'net-card', 'aria-labelledby': 'net-mem-status-title' },
-        h('h3', { className: 'net-h3', id: 'net-mem-status-title' }, t('memory.status.title')),
-        statusRow(t('memory.status.enabled'), mem.enabled ? t('memory.on') : t('memory.off')),
-        statusRow(
-          t('memory.status.preset'),
-          presetLabel,
-          mem.preset === 'custom' ? h('span', { className: 'net-muted' }, t('memory.status.customHint')) : null,
-        ),
-        mem.requestedPreset && mem.requestedPreset !== mem.preset
-          ? h('div', { className: 'net-mem-note' }, t('memory.status.requestedPreset', { name: mem.requestedPreset === 'custom' ? t('memory.status.custom') : presetName(mem.requestedPreset) }))
-          : null,
-        statusRow(t('memory.status.sessionMode'), modeLabel(mem.sessionMode)),
-        statusRow(
-          t('memory.status.project'),
-          projectKnown ? t('memory.status.projectKnown') : t('memory.status.projectUnknown'),
-        ),
-        mem.projectKey ? statusRow(t('memory.status.projectKey'), String(mem.projectKey)) : null,
-        mem.dataDir ? statusRow(t('memory.status.dataDir'), String(mem.dataDir)) : null,
-        mem.settings ? statusRow(t('memory.status.settings'), String(mem.settings)) : null,
-        overrideIds.length ? h('div', { className: 'net-mem-note' }, t('memory.status.overrides', { n: overrideIds.length, ids: overrideIds.join(', ') })) : null,
-        diff.length ? h('div', { className: 'net-mem-note' }, t('memory.status.diff', { n: diff.length }), ' · ', diff.map((d) => d && d.id).filter(Boolean).join(', ')) : null,
-        settingsIssues.length
-          ? h('div', { className: 'net-degrade' }, t('memory.status.settingsIssues', { n: settingsIssues.length }), ' · ', settingsIssues.map((x) => String(x)).join('; '))
-          : null,
-        h('p', { className: 'net-muted' }, t('memory.reset.hint')),
+        'details',
+        { className: 'net-mem-details' },
+        h('summary', { id: 'net-mem-status-title' }, t('memory.status.title')),
         h(
           'div',
-          { className: 'net-actions' },
-          h('button', { type: 'button', className: 'net-btn', disabled: blocked, onClick: () => { if (!blocked) setConfirm({ kind: 'reset' }) } }, t('memory.reset')),
+          { className: 'net-card net-mem-status-body' },
+          statusRow(t('memory.status.enabled'), mem.enabled ? t('memory.on') : t('memory.off')),
+          statusRow(
+            t('memory.status.preset'),
+            presetLabel,
+            mem.preset === 'custom' ? h('span', { className: 'net-muted' }, t('memory.status.customHint')) : null,
+          ),
+          mem.requestedPreset && mem.requestedPreset !== mem.preset
+            ? h('div', { className: 'net-mem-note' }, t('memory.status.requestedPreset', { name: mem.requestedPreset === 'custom' ? t('memory.status.custom') : presetName(mem.requestedPreset) }))
+            : null,
+          statusRow(t('memory.status.sessionMode'), modeLabel(mem.sessionMode)),
+          statusRow(
+            t('memory.status.project'),
+            projectKnown ? t('memory.status.projectKnown') : t('memory.status.projectUnknown'),
+          ),
+          mem.projectKey ? statusRow(t('memory.status.projectKey'), String(mem.projectKey)) : null,
+          mem.dataDir ? statusRow(t('memory.status.dataDir'), String(mem.dataDir)) : null,
+          mem.settings ? statusRow(t('memory.status.settings'), String(mem.settings)) : null,
+          overrideIds.length ? h('div', { className: 'net-mem-note' }, t('memory.status.overrides', { n: overrideIds.length, ids: overrideIds.join(', ') })) : null,
+          diff.length ? h('div', { className: 'net-mem-note' }, t('memory.status.diff', { n: diff.length }), ' · ', diff.map((d) => d && d.id).filter(Boolean).join(', ')) : null,
+          settingsIssues.length
+            ? h('div', { className: 'net-degrade' }, t('memory.status.settingsIssues', { n: settingsIssues.length }), ' · ', settingsIssues.map((x) => String(x)).join('; '))
+            : null,
+          h('p', { className: 'net-muted' }, t('memory.reset.hint')),
+          h(
+            'div',
+            { className: 'net-actions' },
+            h('button', { type: 'button', className: 'net-btn', disabled: blocked, onClick: () => { if (!blocked) setConfirm({ kind: 'reset' }) } }, t('memory.reset')),
+          ),
+          confirmRow('reset', '', t('memory.reset.confirm'), t('memory.confirm.reset'), () => runAction('reset', { action: 'reset' })),
         ),
-        confirmRow('reset', '', t('memory.reset.confirm'), t('memory.confirm.reset'), () => runAction('reset', { action: 'reset' })),
       )
 
       // ── 总闸 ────────────────────────────────────────────────────────
@@ -3693,6 +3896,8 @@ window.__ModuleLoader__.load({
                 if (!p || !p.id) return null
                 const cur = p.id === mem.preset || Boolean(p.current)
                 const name = p.name ? String(p.name) : String(p.id)
+                const descKey = 'memory.preset.desc.' + String(p.id)
+                const desc = t(descKey)
                 return h(
                   'button',
                   {
@@ -3711,10 +3916,25 @@ window.__ModuleLoader__.load({
                     { className: 'net-mem-preset-name' },
                     h('span', null, name),
                     cur ? h('span', { className: 'net-tag net-tag-ok' }, t('memory.preset.current')) : null,
-                    p.default ? h('span', { className: 'net-tag net-tag-muted' }, t('memory.preset.default')) : null,
-                    p.recommended ? h('span', { className: 'net-tag net-tag-ok' }, t('memory.preset.recommended')) : null,
                   ),
-                  p.summary ? h('div', { className: 'net-mem-note' }, String(p.summary)) : null,
+                  desc !== descKey
+                    ? h('div', { className: 'net-mem-note' }, desc)
+                    : p.summary ? h('div', { className: 'net-mem-note' }, String(p.summary)) : null,
+                )
+              }),
+            )
+          : h('div', { className: 'net-empty' }, t('memory.presets.empty')),
+        presets.some((p) => p && (p.suitable || p.givesUp || p.cost || p.note))
+          ? h(
+              'details',
+              { className: 'net-mem-details' },
+              h('summary', null, t('memory.presets.more')),
+              presets.map((p) => {
+                if (!p || !p.id) return null
+                return h(
+                  'div',
+                  { key: 'pd:' + String(p.id), className: 'net-mem-details-row' },
+                  h('div', { className: 'net-mem-details-name' }, p.name ? String(p.name) : String(p.id)),
                   p.suitable ? h('div', { className: 'net-mem-note' }, t('memory.preset.suitable', { text: String(p.suitable) })) : null,
                   p.givesUp ? h('div', { className: 'net-mem-note' }, t('memory.preset.givesUp', { text: String(p.givesUp) })) : null,
                   p.cost ? h('div', { className: 'net-mem-note' }, t('memory.preset.cost', { text: String(p.cost) })) : null,
@@ -3722,7 +3942,7 @@ window.__ModuleLoader__.load({
                 )
               }),
             )
-          : h('div', { className: 'net-empty' }, t('memory.presets.empty')),
+          : null,
       )
 
       // ── 会话模式：只影响当前会话自动面 ─────────────────────────────
@@ -3761,12 +3981,22 @@ window.__ModuleLoader__.load({
       )
 
       // ── 11 项已接线方法（按服务端 control.kind 渲染；未识别不造假控件） ──
-      const methodHead = (m) => h(
-        'div',
-        { className: 'net-mem-head' },
-        h('span', { className: 'net-tag net-tag-muted net-mono' }, String(m.id)),
-        h('span', { className: 'net-h3' }, m.name ? String(m.name) : String(m.id)),
-      )
+      const methodHead = (m) => {
+        const id = String(m.id)
+        const hintKey = 'memory.hint.' + id
+        const hint = t(hintKey)
+        return h(
+          'div',
+          { className: 'net-mem-head-wrap' },
+          h(
+            'div',
+            { className: 'net-mem-head' },
+            h('span', { className: 'net-tag net-tag-muted net-mono' }, id),
+            h('span', { className: 'net-h3' }, m.name ? String(m.name) : id),
+          ),
+          hint && hint !== hintKey ? h('div', { className: 'net-mem-note' }, hint) : null,
+        )
+      }
       const dirtyBadge = (id, value, fields) => (dirtyOf(id, value, fields) ? h('span', { className: 'net-tag net-tag-warn' }, t('memory.dirty')) : null)
       const renderMethod = (m) => {
         if (!m || !m.id) return null
@@ -3792,7 +4022,6 @@ window.__ModuleLoader__.load({
               disabled: blocked,
               onClick: () => runAction(id + ':toggle', { action: 'set', id, value: !on }),
             }, on ? t('memory.on') : t('memory.off')),
-            h('span', { className: 'net-muted' }, t('memory.toggleHint')),
           ))
         }
 
@@ -3803,6 +4032,27 @@ window.__ModuleLoader__.load({
           const supportedIds = trgs.filter(memOptOk).map(memOptId).filter(Boolean)
           const unsupportedCur = cur.filter((x) => !supportedIds.includes(x))
           const submitTrig = (nextOn, nextTrig) => runAction(id + ':trig', { action: 'set', id, value: { enabled: nextOn, trigger: nextTrig } })
+          const trigBtn = (o) => {
+            const oid = memOptId(o)
+            if (!oid) return null
+            const sup = memOptOk(o)
+            const checked = cur.includes(oid)
+            return h('button', {
+              key: oid,
+              type: 'button',
+              className: 'net-btn',
+              'aria-pressed': checked ? 'true' : 'false',
+              disabled: blocked || !sup,
+              title: sup ? undefined : t('memory.unsupportedTitle'),
+              onClick: () => {
+                if (!sup || blocked) return
+                const next = checked ? cur.filter((x) => x !== oid) : [...cur, oid]
+                submitTrig(on, next)
+              },
+            }, memOptLabel(t, oid) + (sup ? '' : ' · ' + t('memory.unsupported')))
+          }
+          const trgSupported = trgs.filter(memOptOk)
+          const trgUnsupported = trgs.filter((o) => !memOptOk(o))
           return card(
             h(
               'div',
@@ -3820,26 +4070,20 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'net-mem-opts', role: 'group', 'aria-label': t('memory.options.group', { id, name: m.name || id }) },
-              trgs.map((o) => {
-                const oid = memOptId(o)
-                if (!oid) return null
-                const sup = memOptOk(o)
-                const checked = cur.includes(oid)
-                return h('button', {
-                  key: oid,
-                  type: 'button',
-                  className: 'net-btn',
-                  'aria-pressed': checked ? 'true' : 'false',
-                  disabled: blocked || !sup,
-                  title: sup ? undefined : t('memory.unsupportedTitle'),
-                  onClick: () => {
-                    if (!sup || blocked) return
-                    const next = checked ? cur.filter((x) => x !== oid) : [...cur, oid]
-                    submitTrig(on, next)
-                  },
-                }, oid + (sup ? '' : ' · ' + t('memory.unsupported')))
-              }),
+              trgSupported.map(trigBtn),
             ),
+            trgUnsupported.length
+              ? h(
+                  'details',
+                  { className: 'net-mem-details' },
+                  h('summary', null, t('memory.unsupportedMore', { n: trgUnsupported.length })),
+                  h(
+                    'div',
+                    { className: 'net-mem-opts', role: 'group', 'aria-label': t('memory.options.group', { id, name: m.name || id }) },
+                    trgUnsupported.map(trigBtn),
+                  ),
+                )
+              : null,
             h('div', { className: 'net-muted-block' }, t('memory.triggers.hint')),
             unsupportedCur.length
               ? h(
@@ -3860,60 +4104,92 @@ window.__ModuleLoader__.load({
           const opts = Array.isArray(ctrl.options) ? ctrl.options : []
           const curVal = value === null || value === undefined ? '' : String(value)
           const optIds = opts.map(memOptId).filter(Boolean)
-          return card(h(
-            'div',
-            { className: 'net-mem-opts', role: 'group', 'aria-label': t('memory.options.group', { id, name: m.name || id }) },
-            curVal && !optIds.includes(curVal)
-              ? h('button', { key: '__current', type: 'button', className: 'net-btn', 'aria-pressed': 'true', disabled: true }, curVal + ' · ' + t('memory.valueCurrent'))
+          const enumBtn = (o) => {
+            const oid = memOptId(o)
+            if (!oid) return null
+            const sup = memOptOk(o)
+            const selected = oid === curVal
+            return h('button', {
+              key: oid,
+              type: 'button',
+              className: 'net-btn',
+              'aria-pressed': selected ? 'true' : 'false',
+              disabled: blocked || !sup || selected,
+              title: sup ? undefined : t('memory.unsupportedTitle'),
+              onClick: () => {
+                if (!sup || selected || blocked) return
+                runAction(id + ':opt', { action: 'set', id, value: oid })
+              },
+            }, memOptLabel(t, oid) + (sup ? '' : ' · ' + t('memory.unsupported')))
+          }
+          const supOpts = opts.filter(memOptOk)
+          const unsupOpts = opts.filter((o) => !memOptOk(o))
+          return card(
+            h(
+              'div',
+              { className: 'net-mem-opts', role: 'group', 'aria-label': t('memory.options.group', { id, name: m.name || id }) },
+              curVal && !optIds.includes(curVal)
+                ? h('button', { key: '__current', type: 'button', className: 'net-btn', 'aria-pressed': 'true', disabled: true }, memOptLabel(t, curVal) + ' · ' + t('memory.valueCurrent'))
+                : null,
+              supOpts.map(enumBtn),
+            ),
+            unsupOpts.length
+              ? h(
+                  'details',
+                  { className: 'net-mem-details' },
+                  h('summary', null, t('memory.unsupportedMore', { n: unsupOpts.length })),
+                  h(
+                    'div',
+                    { className: 'net-mem-opts', role: 'group', 'aria-label': t('memory.options.group', { id, name: m.name || id }) },
+                    unsupOpts.map(enumBtn),
+                  ),
+                )
               : null,
-            opts.map((o) => {
-              const oid = memOptId(o)
-              if (!oid) return null
-              const sup = memOptOk(o)
-              const selected = oid === curVal
-              return h('button', {
-                key: oid,
-                type: 'button',
-                className: 'net-btn',
-                'aria-pressed': selected ? 'true' : 'false',
-                disabled: blocked || !sup || selected,
-                title: sup ? undefined : t('memory.unsupportedTitle'),
-                onClick: () => {
-                  if (!sup || selected || blocked) return
-                  runAction(id + ':opt', { action: 'set', id, value: oid })
-                },
-              }, oid + (sup ? '' : ' · ' + t('memory.unsupported')))
-            }),
-          ))
+          )
         }
 
         if (kind === 'multi') {
           const arr = Array.isArray(value) ? value.filter((x) => typeof x === 'string') : []
           const opts = Array.isArray(ctrl.options) ? ctrl.options : []
+          const multiBtn = (o) => {
+            const oid = memOptId(o)
+            if (!oid) return null
+            const sup = memOptOk(o)
+            const checked = arr.includes(oid)
+            return h('button', {
+              key: oid,
+              type: 'button',
+              className: 'net-btn',
+              'aria-pressed': checked ? 'true' : 'false',
+              disabled: blocked || !sup,
+              title: sup ? undefined : t('memory.unsupportedTitle'),
+              onClick: () => {
+                if (!sup || blocked) return
+                const next = checked ? arr.filter((x) => x !== oid) : [...arr, oid]
+                runAction(id + ':multi', { action: 'set', id, value: next })
+              },
+            }, memOptLabel(t, oid) + (sup ? '' : ' · ' + t('memory.unsupported')))
+          }
+          const supOpts = opts.filter(memOptOk)
+          const unsupOpts = opts.filter((o) => !memOptOk(o))
           return card(
             h(
               'div',
               { className: 'net-mem-opts', role: 'group', 'aria-label': t('memory.options.group', { id, name: m.name || id }) },
-              opts.map((o) => {
-                const oid = memOptId(o)
-                if (!oid) return null
-                const sup = memOptOk(o)
-                const checked = arr.includes(oid)
-                return h('button', {
-                  key: oid,
-                  type: 'button',
-                  className: 'net-btn',
-                  'aria-pressed': checked ? 'true' : 'false',
-                  disabled: blocked || !sup,
-                  title: sup ? undefined : t('memory.unsupportedTitle'),
-                  onClick: () => {
-                    if (!sup || blocked) return
-                    const next = checked ? arr.filter((x) => x !== oid) : [...arr, oid]
-                    runAction(id + ':multi', { action: 'set', id, value: next })
-                  },
-                }, oid + (sup ? '' : ' · ' + t('memory.unsupported')))
-              }),
+              supOpts.map(multiBtn),
             ),
+            unsupOpts.length
+              ? h(
+                  'details',
+                  { className: 'net-mem-details' },
+                  h('summary', null, t('memory.unsupportedMore', { n: unsupOpts.length })),
+                  h(
+                    'div',
+                    { className: 'net-mem-opts', role: 'group', 'aria-label': t('memory.options.group', { id, name: m.name || id }) },
+                    unsupOpts.map(multiBtn),
+                  ),
+                )
+              : null,
             h('div', { className: 'net-muted-block' }, t('memory.multi.hint')),
             arr.length ? null : h('div', { className: 'net-degrade' }, t('memory.multi.none')),
           )
@@ -4082,12 +4358,12 @@ window.__ModuleLoader__.load({
                       disabled: blocked,
                       onChange: (e) => setDraft(id, f.key, e.currentTarget.value),
                     },
-                    stale ? h('option', { key: '__current', value: cur, disabled: true }, cur + ' · ' + t('memory.valueCurrent') + ' · ' + t('memory.unsupported')) : null,
+                    stale ? h('option', { key: '__current', value: cur, disabled: true }, memOptLabel(t, cur) + ' · ' + t('memory.valueCurrent') + ' · ' + t('memory.unsupported')) : null,
                     opts.map((o) => {
                       const oid = memOptId(o)
                       if (!oid) return null
                       const sup = memOptOk(o)
-                      return h('option', { key: oid, value: oid, disabled: !sup }, oid + (sup ? '' : ' · ' + t('memory.unsupported')))
+                      return h('option', { key: oid, value: oid, disabled: !sup }, memOptLabel(t, oid) + (sup ? '' : ' · ' + t('memory.unsupported')))
                     }),
                   ),
                 )
@@ -4097,7 +4373,7 @@ window.__ModuleLoader__.load({
             roKeys.map((k) => h(
               'div',
               { key: 'ro:' + k, className: 'net-mem-note' },
-              t('memory.readonlyField', { label: fieldLabel(k), value: value && value[k] !== undefined && value[k] !== null ? String(value[k]) : '—' }),
+              t('memory.readonlyField', { label: fieldLabel(k), value: value && value[k] !== undefined && value[k] !== null ? memOptLabel(t, String(value[k])) : '—' }),
             )),
             h('div', { className: 'net-mem-note' }, ctrl.note ? String(ctrl.note) : t('memory.wrt.riskyNote')),
             h(
@@ -4116,7 +4392,6 @@ window.__ModuleLoader__.load({
         'section',
         { className: 'net-card', 'aria-labelledby': 'net-mem-methods-title' },
         h('h3', { className: 'net-h3', id: 'net-mem-methods-title' }, t('memory.methods.title', { n: methods.length })),
-        h('div', { className: 'net-muted-block' }, t('memory.methods.wiredNoteFallback')),
         h('p', { className: 'net-muted' }, t('memory.methods.hint')),
         methods.length ? h('div', { className: 'net-mem-grid' }, methods.map(renderMethod)) : h('div', { className: 'net-empty' }, t('memory.methods.empty')),
       )
@@ -4170,8 +4445,8 @@ window.__ModuleLoader__.load({
                   { className: 'net-mem-head' },
                   h('span', { className: 'net-tag net-tag-muted net-mono' }, card.id ? String(card.id) : '—'),
                   h('span', { className: 'net-tag ' + (st === 'disputed' ? 'net-tag-danger' : 'net-tag-warn') }, t('memory.review.status.' + st)),
-                  h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.kind', { kind: card.kind ? String(card.kind) : '—' })),
-                  h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.scope', { scope: card.scope ? String(card.scope) : '—' })),
+                  h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.kind', { kind: card.kind ? memKindLabel(t, String(card.kind)) : '—' })),
+                  h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.scope', { scope: card.scope ? memOptLabel(t, String(card.scope)) : '—' })),
                   h('span', { className: 'net-grow' }),
                   h('span', { className: 'net-muted' }, t('memory.review.updated', { time: card.updated_at ? String(card.updated_at) : '—' })),
                 ),
@@ -4217,8 +4492,8 @@ window.__ModuleLoader__.load({
               'div',
               { key: 'cf:' + i, className: 'net-mem-ro' },
               h('span', { className: 'net-mem-ro-title' }, c && c.title ? String(c.title) : '—'),
-              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.scope', { scope: c && c.scope ? String(c.scope) : '—' })),
-              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.kind', { kind: c && c.kind ? String(c.kind) : '—' })),
+              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.scope', { scope: c && c.scope ? memOptLabel(t, String(c.scope)) : '—' })),
+              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.kind', { kind: c && c.kind ? memKindLabel(t, String(c.kind)) : '—' })),
               c && c.note ? h('span', { className: 'net-mem-ro-note' }, String(c.note)) : null,
               c && Array.isArray(c.ids) && c.ids.length ? h('span', { className: 'net-mem-value' }, t('memory.conflicts.ids', { ids: c.ids.map((x) => String(x)).join(', ') })) : null,
             ))
@@ -4237,8 +4512,8 @@ window.__ModuleLoader__.load({
               { key: 'ex:' + i, className: 'net-mem-ro' },
               h('span', { className: 'net-tag net-tag-muted net-mono' }, c && c.id ? String(c.id) : '—'),
               h('span', { className: 'net-mem-ro-title' }, c && c.title ? String(c.title) : '—'),
-              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.scope', { scope: c && c.scope ? String(c.scope) : '—' })),
-              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.kind', { kind: c && c.kind ? String(c.kind) : '—' })),
+              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.scope', { scope: c && c.scope ? memOptLabel(t, String(c.scope)) : '—' })),
+              h('span', { className: 'net-tag net-tag-muted' }, t('memory.review.kind', { kind: c && c.kind ? memKindLabel(t, String(c.kind)) : '—' })),
               c && c.valid_until ? h('span', { className: 'net-muted' }, t('memory.review.until', { time: String(c.valid_until) })) : null,
             ))
           : h('div', { className: 'net-muted-block' }, t('memory.expired.none')),
@@ -4256,7 +4531,7 @@ window.__ModuleLoader__.load({
               h('span', { className: 'net-tag net-tag-warn' }, it && it.level ? String(it.level) : 'WARN'),
               h('span', { className: 'net-mono' }, it && it.code ? String(it.code) : '—'),
               h('span', { className: 'net-mem-ro-note' }, it && it.message ? String(it.message) : ''),
-              it && it.scope ? h('span', { className: 'net-muted' }, t('memory.review.scope', { scope: String(it.scope) })) : null,
+              it && it.scope ? h('span', { className: 'net-muted' }, t('memory.review.scope', { scope: memOptLabel(t, String(it.scope)) })) : null,
             )),
           )
         : null
@@ -4276,11 +4551,11 @@ window.__ModuleLoader__.load({
         isBusy ? h('div', { className: 'net-busy', role: 'status', 'aria-busy': 'true' }, t('memory.working')) : null,
         actErr ? h('div', { className: 'net-alert', role: 'alert' }, actErrLocal ? t('memory.localInvalid', { message: actErrMsg }) : t('memory.actionFailed', { message: actErrMsg })) : null,
         actOk ? h('div', { className: 'net-notice', role: 'status', 'aria-live': 'polite' }, actOk) : null,
-        statusCard,
         switchCard,
         presetsCard,
         sessionCard,
         methodsCard,
+        statusCard,
         noticesCard,
         reviewCard,
         conflictsCard,

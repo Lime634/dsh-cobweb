@@ -162,7 +162,7 @@ function formatPending(res) {
   return lines.join('\n')
 }
 
-export function createMemoryCommand({ service, userName = 'owner', version = '0.4.0' } = {}) {
+export function createMemoryCommand({ service, userName = 'owner', version = '0.4.1' } = {}) {
   const actor = `human:${userName}`
   const cwdOf = (agent) => agent?.session?.header?.cwd
   const base = (agent) => ({ agent, cwd: cwdOf(agent), sessionId: agent?.session?.id ?? agent?.sessionId ?? 'default' })

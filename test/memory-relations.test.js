@@ -36,7 +36,7 @@ test('notices 是独立提示：manual 无；balanced/okf 如实给出首期偏�
   const extras = okf.notices.find((n) => n.code === 'CAP-02_TRIGGER_EXTRAS')
   assert.ok(extras, 'okf 的 CAP-02 trigger 含 decision/event，首期只处理 turn-end')
   assert.match(extras.message, /decision、event/)
-  assert.ok(okf.notices.some((n) => n.code === 'INJ-05_SUMMARY_NOT_IMPLEMENTED' && /只注入地图/.test(n.message)))
+  assert.ok(okf.notices.some((n) => n.code === 'INJ-05_SUMMARY_NOT_IMPLEMENTED' && /只带入地图/.test(n.message)))
 
   // full 的 INJ-05 请求值未实现 → pending:value；有效值退回 map+snippet，因此不出现“摘要”提示。
   const full = resolveMemoryConfig({ base: {}, runtime: { preset: 'full' } })
@@ -56,11 +56,11 @@ test('INJ-04 依赖 INJ-01：set/status 提示，补上 INJ-01 后消失；INJ-0
     let r = await run('set INJ-04 on')
     assert.equal(r.kind, 'success')
     assert.match(r.text, /依赖\/冲突\/首期偏差提示：1 条/)
-    assert.match(r.text, /INJ-04 压缩边界依赖 INJ-01/)
+    assert.match(r.text, /「压缩后恢复记忆」依赖「自动带入记忆」/)
     assert.equal(svc.resolveFor('sess-relations').methods['INJ-04'].enabled, true, '提示不阻塞保存')
     assert.equal(svc.resolveFor('sess-relations').notices.find((n) => n.code === 'INJ-04_REQUIRES_INJ-01').severity, 'warn')
 
-    assert.match((await run('status')).text, /INJ-04 压缩边界依赖 INJ-01/)
+    assert.match((await run('status')).text, /「压缩后恢复记忆」依赖「自动带入记忆」/)
     const st = JSON.parse((await run('status --json')).text)
     assert.equal(st.memory.notices.length, 1)
 
@@ -70,7 +70,7 @@ test('INJ-04 依赖 INJ-01：set/status 提示，补上 INJ-01 后消失；INJ-0
 
     r = await run('set INJ-08 off')
     assert.equal(r.kind, 'success')
-    assert.match(r.text, /关工具≠关记忆/)
+    assert.match(r.text, /关闭工具不等于关闭记忆/)
     const n = svc.resolveFor('sess-relations').notices.find((x) => x.code === 'INJ-01_WITHOUT_INJ-08')
     assert.ok(n)
     assert.equal(n.severity, 'info')
@@ -85,31 +85,31 @@ test('CAP-02：同步首期、trigger 无 turn-end、写策略 auto=off、作用
   try {
     const { svc, run } = local(env)
     let r = await run('set CAP-02 on')
-    assert.match(r.text, /CAP-02 首期是同步轮末摘录/)
+    assert.match(r.text, /目前采用同步轮末摘录/)
     assert.equal(svc.resolveFor('sess-relations').notices.some((n) => n.code === 'CAP-02_SYNC_FIRST_SLICE'), true)
 
     r = await run(`set CAP-02 '{"enabled":true,"trigger":["event"]}'`)
     assert.equal(r.kind, 'success')
-    assert.match(r.text, /不含 turn-end/)
+    assert.match(r.text, /不含「轮末总结」/)
     assert.equal(svc.resolveFor('sess-relations').notices.find((n) => n.code === 'CAP-02_TRIGGER_NO_TURN_END').severity, 'warn')
 
     r = await run(`set WRT-01 '{"explicit":"direct","auto":"off","risky":"ask"}'`)
     assert.equal(r.kind, 'success')
-    assert.match(r.text, /WRT-01\.auto=off/)
+    assert.match(r.text, /将自动写入设为关闭/)
     assert.equal(svc.resolveFor('sess-relations').notices.find((n) => n.code === 'CAP-02_WRITE_POLICY_OFF').severity, 'warn')
 
     // capture.scope 默认 project；只开 user 时，捕获会回退（提示，不阻止保存）。
     r = await run('set STO-02 \'["user"]\'')
     assert.equal(r.kind, 'success')
-    assert.match(r.text, /capture\.scope=project/)
+    assert.match(r.text, /自动记录选择的范围（project）已关闭/)
     assert.ok(svc.resolveFor('sess-relations').notices.some((n) => n.code === 'CAPTURE_SCOPE_FALLBACK'))
 
     r = await run('set STO-02 \'[]\'')
     assert.equal(r.kind, 'success')
     const noScope = svc.resolveFor('sess-relations').notices.find((n) => n.code === 'NO_SCOPE_ENABLED')
     assert.ok(noScope)
-    assert.match(noScope.message, /自动捕获没有可写作用域/)
-    assert.match((await run('status')).text, /作用域全关/)
+    assert.match(noScope.message, /自动记录没有可写范围/)
+    assert.match((await run('status')).text, /生效范围全关/)
   } finally {
     cleanupEnv(env)
   }
@@ -122,7 +122,7 @@ test('写策略/触发点/INJ-05 组合：显式写被关、只有 compaction、
     // CAP-01 仍开，但 WRT-01.explicit=off：显式写会被拒。
     let r = await run(`set WRT-01 '{"explicit":"off","auto":"candidate","risky":"ask"}'`)
     assert.equal(r.kind, 'success')
-    assert.match(r.text, /WRT-01\.explicit=off/)
+    assert.match(r.text, /将手动写入设为关闭/)
     assert.equal(svc.resolveFor('sess-relations').notices.find((n) => n.code === 'CAP-01_WRITE_POLICY_OFF').severity, 'warn')
     await run(`set WRT-01 '{"explicit":"direct","auto":"candidate","risky":"ask"}'`)
     assert.equal(svc.resolveFor('sess-relations').notices.some((n) => n.code === 'CAP-01_WRITE_POLICY_OFF'), false)
@@ -130,7 +130,7 @@ test('写策略/触发点/INJ-05 组合：显式写被关、只有 compaction、
     // INJ-01 只留 compaction，且 INJ-04 关：首轮/后续不注入，压缩后也不重注入 → 实际不会注入。
     r = await run(`set INJ-01 '{"enabled":true,"trigger":["compaction"]}'`)
     assert.equal(r.kind, 'success')
-    assert.match(r.text, /INJ-01 实际不会注入/)
+    assert.match(r.text, /实际不会发生自动带入/)
     let n = svc.resolveFor('sess-relations').notices.find((x) => x.code === 'INJ-01_TRIGGER_COMPACTION_ONLY')
     assert.equal(n.severity, 'warn')
 
@@ -138,21 +138,21 @@ test('写策略/触发点/INJ-05 组合：显式写被关、只有 compaction、
     await run('set INJ-04 on')
     n = svc.resolveFor('sess-relations').notices.find((x) => x.code === 'INJ-01_TRIGGER_COMPACTION_ONLY')
     assert.equal(n.severity, 'info')
-    assert.match(n.message, /只有压缩后会重新构建/)
+    assert.match(n.message, /仅在压缩后重新构建/)
 
     // 恢复普通触发；INJ-05=map+summary 首期实际只给地图。
     await run(`set INJ-01 '{"enabled":true,"trigger":["session-start","turn"]}'`)
     r = await run(`set INJ-05 'map+summary'`)
     assert.equal(r.kind, 'success')
-    assert.match(r.text, /实际只注入地图/)
+    assert.match(r.text, /实际只带入地图/)
     n = svc.resolveFor('sess-relations').notices.find((x) => x.code === 'INJ-05_SUMMARY_NOT_IMPLEMENTED')
     assert.ok(n)
-    assert.match(n.message, /不给命中片段/)
+    assert.match(n.message, /不提供命中片段/)
 
     // INJ-01 trigger 只含首期未实现的 pre-action：自动注入不会发生。
     r = await run(`set INJ-01 '{"enabled":true,"trigger":["pre-action"]}'`)
     assert.equal(r.kind, 'success')
-    assert.match(r.text, /自动注入不会发生/)
+    assert.match(r.text, /不会发生自动带入/)
     assert.equal(svc.resolveFor('sess-relations').notices.find((x) => x.code === 'INJ-01_TRIGGER_UNSUPPORTED').severity, 'warn')
   } finally {
     cleanupEnv(env)
@@ -166,8 +166,8 @@ test('preset/status 展示 balanced 的提示；提示不改变 preset/pending/�
     const r = await run('preset balanced')
     assert.equal(r.kind, 'success')
     assert.match(r.text, /依赖\/冲突\/首期偏差提示：2 条/)
-    assert.match(r.text, /CAP-02 首期是同步轮末摘录/)
-    assert.match(r.text, /INJ-05=map\+summary\+snippet/)
+    assert.match(r.text, /目前采用同步轮末摘录/)
+    assert.match(r.text, /「带入内容形式」为「地图 \+ 摘要 \+ 片段」/)
     assert.equal(svc.resolveFor('sess-relations').preset, 'balanced')
     assert.equal(svc.resolveFor('sess-relations').methods['CAP-02'].enabled, true)
     assert.equal(svc.resolveFor('sess-relations').methods['INJ-05'].value, 'map+summary+snippet')

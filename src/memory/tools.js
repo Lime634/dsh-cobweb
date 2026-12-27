@@ -59,7 +59,7 @@ const FORGET_KEYS = ['ref', 'action', 'reason']
 const STATUS_KEYS = ['include_entries', 'limit']
 const REVIEW_KEYS = ['action', 'ref', 'limit']
 
-export function createMemoryTools({ service, version = '0.4.0' } = {}) {
+export function createMemoryTools({ service, version = '0.4.1' } = {}) {
   if (!service) throw new Error('createMemoryTools 需要 service')
   const withCtx = (fn) => async (args, exec) => fn(args, execCtx(exec))
 

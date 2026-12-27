@@ -8,8 +8,8 @@
 
 ## 0. 读法与当前状态
 
-- **版本**：`package.json` 为 `0.4.0`（2026-12-26 发布到 GitHub 与个人索引；2026-12-27 补发 npm，现为 npm `latest`）；0.3.1 是包名/文档修正，0.3.0 曾以 scoped `@lime634/dsh-cobweb@0.3.0` 发布（现已 deprecated）。**已发布**：npm `dsh-cobweb@0.4.0`（2026-12-27 00:39 +08 补发，latest；0.3.1 为历史版本）、GitHub tag/Release `v0.4.0`（tag → 提交 `c550e33`；Release 附件 `dsh-cobweb-0.4.0.tgz` 已替换为与 npm 0.4.0 相同的 tarball）、个人 DSH 索引（0.4.0 为 npm 源；发布初期为 git 源 `commit c550e33`，`main` 提交 `17e0f4e` 修正索引，Pages 与 API 已核对）；DSH.SO 已提交 0.3.1 裸名条目（待审核，0.4.0 更新随发布说明跟进）。旧名 `@lime634/dsh-scribe`（0.2.1 / 0.0.0-stage）已 deprecated。生成署名取包版本（`dsh-cobweb/0.4.0`）；两个 bundled skill（`cobweb`、`memory`）的 frontmatter `metadata.version` 均为 `"0.4.0"`；代码回退值均为 `0.4.0`。
-- **发布渠道**：npm（`dsh-cobweb@0.4.0` 为 latest；`0.3.1` 为上一版；`@lime634/dsh-cobweb@0.3.0` 与 `@lime634/dsh-scribe` 已 deprecated）；GitHub Release `v0.4.0`（附件 `dsh-cobweb-0.4.0.tgz`；`v0.3.1`/`v0.3.0` 保留为历史）；个人 DSH 插件索引 `https://lime634.github.io/dsh-cobweb/market/index.json`（`0.4.0` 为 npm 源；`0.3.1` 为 npm 回退；发布初期 0.4.0 曾为 git 源、钉住 `v0.4.0` 提交 `c550e33`，`main` 提交 `17e0f4e` 写入，Pages 与 API 已核对；见 CHANGELOG 0.4.0 发布验证）；DSH.SO 已提交裸名 `dsh-cobweb@0.3.1` 条目（待审核合并；0.4.0 更新未单独提交，以维护者审核/自动同步为准；0.3.0 的 scoped 提交不作主条目；CDN 索引暂未收录，旧条目 `@lime634/dsh-scribe` 仍在）。
+- **版本**：`package.json` 为 `0.4.1`（2026-12-27 发布到 GitHub、npm 与个人索引；详见 CHANGELOG 0.4.1 发布核对与 `cobweb/decisions/2026-12-27-release-0-4-1.md`）；0.4.0 为上一版，0.3.1 是包名/文档修正，0.3.0 曾以 scoped `@lime634/dsh-cobweb@0.3.0` 发布（现已 deprecated）。**已发布**：npm `dsh-cobweb@0.4.1`（latest；0.4.0/0.3.1 为历史版本）、GitHub tag/Release `v0.4.1`、个人 DSH 索引（0.4.1 为 npm 源，0.4.0/0.3.1 保留）；DSH.SO 已提交 0.3.1 裸名条目（待审核，后续更新以维护者审核/自动同步为准）。旧名 `@lime634/dsh-scribe`（0.2.1 / 0.0.0-stage）已 deprecated。生成署名取包版本（`dsh-cobweb/0.4.1`）；两个 bundled skill（`cobweb`、`memory`）的 frontmatter `metadata.version` 均为 `"0.4.1"`；代码回退值均为 `0.4.1`。
+- **发布渠道**：npm（`dsh-cobweb@0.4.1` 为 latest；`0.4.0`、`0.3.1` 为历史版本；`@lime634/dsh-cobweb@0.3.0` 与 `@lime634/dsh-scribe` 已 deprecated）；GitHub Release `v0.4.1`（附件 `dsh-cobweb-0.4.1.tgz`；`v0.4.0`/`v0.3.1`/`v0.3.0` 保留为历史）；个人 DSH 插件索引 `https://lime634.github.io/dsh-cobweb/market/index.json`（`0.4.1`、`0.4.0`、`0.3.1` 为 npm 源；发布核对见 CHANGELOG 0.4.1）；DSH.SO 已提交裸名 `dsh-cobweb@0.3.1` 条目（待审核合并；0.4.x 更新未单独提交，以维护者审核/自动同步为准；0.3.0 的 scoped 提交不作主条目；CDN 索引暂未收录，旧条目 `@lime634/dsh-scribe` 仍在）。
 - **事实来源**：本文件描述**当前实现**；与代码冲突时以 `index.js`、`client.js`、`src/`、`skills/cobweb.md`、`test/` 为准。`docs/plans/` 是设计/契约细化与实测记录；`docs/NETWORK.md` 是提案（保留历史）；`dsh-cobweb/docs/` 是更早的历史设计记录。
 - **示例知识网**：`plugin/cobweb/` 是 `dsh-cobweb` 自己的项目知识网与格式示例。**I4b 迁移已完成**（2026-12-19 22:30 只读核对）：迁移前 25 概念 / 4 决策、无 `basis.json`；迁移后 27 概念 / 5 决策；`basis.json` 已生成（theory 1 / cases 0 / `public` 全 null）。**2026-12-20** 增至 30 概念 / 6 决策；**2026-12-23 去用户化后**为 29 概念 / 6 决策 / 6 约束；**2026-12-26** 随记忆首期、记忆面板、两页 UI、CTL-09、P0 清理与 0.4.0 发布决定扩充到 **47 概念 / 19 决策**（含 7 条 2026-12-26 决定与 1 条发布决定），`checkWeb(scope: project)` `ok:true`、0 issues / 0 warnings。旧“3 个工具”的 `cobweb-recall-and-tools.md` 保留作历史；项目 ID 不写进文档。
 - **测试**：**2026-12-26 0.4.0 工作区**全量实跑 `npm test` 为 **92 个测试文件、808 / 808 通过、0 fail、0 skip**（见 §11）；含锁/YAML/Decision 可修订与删除/案例入库续跑/检索与记忆/面板可访问性回归，以及 10 个 `memory-*.test.js`、`entry-page.test.js` 与两页/P0 面板断言。发布仓库缺 `examples/`、`research/` 夹具时 3 条夹具用例跳过（见 CHANGELOG 的发布验证）。测试全绿只证明行为断言，不是内容正确或效果证明。
@@ -367,7 +367,7 @@
 
 ### 5.7 通用记忆工具（0.4.0 首期）
 
-`src/memory/tools.js` 的 `createMemoryTools` 另注册 6 个工具：`memory_search`、`memory_read`、`memory_write`、`memory_forget`、`memory_status`、`memory_review`（`index.js` 在记忆启用时注册；默认 `enabled=true`、`preset=manual`，manual 下不自动捕获/注入）。工具**不能写 `verified`、批准候选、改状态或硬删**；硬删只走人执行的 `/memory purge <id> --yes`。写入受 WRT-01 约束（显式写入可走 direct/candidate；自动/高风险只产 candidate；`memory_write` 的 `mode` 与高风险限制见工具说明与 `skills/memory.md`）；候选通过/忽略只由人确认（`human:<userName>`）。通用记忆存 `$STATE/memory`，与项目 `cobweb/` 分离，不写案例/理论。`/memory status --json` 保留 91 项注册表与 40/34/17 台账；成品面板不显示该台账，只保留总闸/5 预设/11 WIRED 控件/本会话模式/候选与争议/冲突与过期。详见 README、[14](plans/14-memory-first-slice.md)、[15](plans/15-memory-panel.md)、[17](plans/17-memory-skill-and-panel-guide.md)。
+`src/memory/tools.js` 的 `createMemoryTools` 另注册 6 个工具：`memory_search`、`memory_read`、`memory_write`、`memory_forget`、`memory_status`、`memory_review`（`index.js` 在记忆启用时注册；默认 `enabled=true`、`preset=manual`，manual 下不自动捕获/注入）。工具**不能写 `verified`、批准候选、改状态或硬删**；硬删只走人执行的 `/memory purge <id> --yes`。写入受 WRT-01 约束（手动写入可走 direct/candidate；自动/高风险只产 candidate；`memory_write` 的 `mode` 与高风险限制见工具说明与 `skills/memory.md`）；候选通过/忽略只由人确认（`human:<userName>`）。通用记忆存 `$STATE/memory`，与项目 `cobweb/` 分离，不写案例/理论。`/memory status --json` 保留 91 项注册表与 40/34/17 台账；成品面板不显示该台账，只保留总闸/5 预设/11 WIRED 控件/本会话模式/候选与争议/冲突与过期。详见 README、[14](plans/14-memory-first-slice.md)、[15](plans/15-memory-panel.md)、[17](plans/17-memory-skill-and-panel-guide.md)。
 
 ## 6. 命令
 
@@ -388,7 +388,7 @@
 
 ## 7. 面板（`client.js`）
 
-> **2026-12-26 当前实现（0.4.0，以 README 与 [16](plans/16-two-page-web-ui.md)、[17](plans/17-memory-skill-and-panel-guide.md) 为准）：** 面板已从五页（后短暂六页）整合为两页——**蛛网**（默认；按需 ego 图 + 按需搜索 + 只读 `/okf/entry` 详情）与**设置**（记忆/知识库/项目，默认记忆）；设置 → 记忆走专用 `GET/POST /okf/net/memory`，保留总闸、5 预设、11 WIRED 控件、本会话模式、候选通过/忽略与冲突/过期只读卡，**不显示**内部完成度/覆盖会计、pending 清单、方法实现状态/来源或首期提示（台账留在 `/memory status --json`）。旧六页组件已按 P0-A 删除。本节以下的五页与各页描述是 2026-12-19 的实现记录，保留作历史。
+> **2026-12-26 当前实现（0.4.0，以 README 与 [16](plans/16-two-page-web-ui.md)、[17](plans/17-memory-skill-and-panel-guide.md) 为准）：** 面板已从五页（后短暂六页）整合为两页——**蛛网**（默认；按需 ego 图 + 按需搜索 + 只读 `/okf/entry` 详情）与**设置**（记忆/知识库/项目，默认记忆）；设置 → 记忆走专用 `GET/POST /okf/net/memory`，保留总闸、5 预设、11 WIRED 控件、本会话模式、候选通过/忽略与冲突/过期只读卡，**不显示**内部完成度/覆盖会计、pending 清单、方法实现状态/来源或首期提示（台账留在 `/memory status --json`）。旧六页组件已按 P0-A 删除。**2026-12-27 未发版：** 设置 → 记忆面板改为书面方法名/选项中文标签/每项一句说明，预设取舍与状态/重置折叠、暂不可用选项折叠（[18](plans/18-memory-panel-copy-and-disclosure.md)）；蛛网页按容器宽 < 600px 自适应为关系列表 + 1–2 层，全宽/全屏为关系图 + 1–4 层，推断/个人边与路径/边清单/手工补边收进「高级关系与边类型」（[19](plans/19-spider-web-adaptive-disclosure.md)）；中英 README 按 0.n.x 整体重构规则重写（[20](plans/20-readme-restructure.md)、[README 维护规则](../cobweb/procedures/readme-minor-release.md)）。本节以下的五页与各页描述是 2026-12-19 的实现记录，保留作历史。
 
 单文件手写浏览器模块（`window.__ModuleLoader__.load` + `factory(require)` + `React.createElement`；无 JSX/无构建），P0-A 后约 4.4k 行。宿主注入 `['slots','sidebarRight','sidebarRightTabs','locale']`；注册右侧面板标签、会话视图 `conversation.view`（`scribe-knowledge`，全宽原生页）、输入框 chip；**旧 iframe 仪表盘与旧三栏已移除；客户端不再引用 `/okf/dash`**。
 
@@ -513,8 +513,8 @@
 - `docs/plans/00-independent-plan.md`：独立初步方案（问题判断、结构、工具面、面板、拆分、待测假设）。
 - `docs/plans/01`–`06`：P1 schema/身份、P2 案例/理论、P3 项目/影响/overlay、P4 工具/并发、P5 面板、P6 验证与落地（各含查库记录与只读实测；`docs/plans/fixtures/`、`docs/plans/eval/`）。
 - `docs/DESIGN.md`：v0.2 项目网重构（历史）+ v0.3 网络层落地记录（关键决定、落地/偏离/未做、查库记录）；末尾 2026-12-23 后记（加固 + 去用户化定稿）与 2026-12-26 0.4.0 后记（记忆首期、面板、两页 UI、P0 清理）说明哪些旧句子被取代。
-- `docs/plans/14`–`17`、`docs/plans/memory-coverage/`：记忆首期/面板/两页 UI/面板指南与 91 项覆盖调研；`docs/plans/12`–`13` 为记忆覆盖与开关方案。
+- `docs/plans/14`–`20`、`docs/plans/memory-coverage/`：记忆首期/面板/两页 UI/面板指南、面板文案与蛛网自适应、README 重构与 91 项覆盖调研；`docs/plans/12`–`13` 为记忆覆盖与开关方案。
 - `docs/NETWORK.md`：v0.2 设计提案；顶部为 0.3.0 落地状态/差异/未做，以及 2026-12-23 当前状态注记（提案里的 append-only/复盘等不等于现状）。
-- `CHANGELOG.md` 的 `[0.4.0]`：2026-12-23 加固 + 去用户化减法，以及 2026-12-26 记忆首期/面板/两页 UI/P0 清理/CTL-09 的修复、新增、移除、测试与发布验证；`docs/DETAIL.md` 的 §1.4/§1.9/§5/§6/§7/§8/§11 与 `test/{core,cases-ingest,integration,retrieval-memory}-hardening.test.js`、`test/memory-*.test.js`、`test/entry-page.test.js` 是当前依据。
+- `CHANGELOG.md` 的 `[0.4.1]`（记忆面板文案与渐进披露、蛛网页自适应、README 重构与 0.n.x 规则）与 `[0.4.0]`（2026-12-23 加固 + 去用户化减法，以及 2026-12-26 记忆首期/面板/两页 UI/P0 清理/CTL-09 的修复、新增、移除、测试与发布验证）；`docs/DETAIL.md` 的 §1.4/§1.9/§5/§6/§7/§8/§11 与 `test/{core,cases-ingest,integration,retrieval-memory}-hardening.test.js`、`test/memory-*.test.js`、`test/entry-page.test.js` 是当前依据。
 - `skills/cobweb.md`：项目知识网与 OKF/Decision/依据/并发的操作规范（模型与人都读）；`plugin/cobweb/` 是随包示例。
 - 旧 `dsh-cobweb/docs/`：上一轮历史设计记录，不描述当前实现。

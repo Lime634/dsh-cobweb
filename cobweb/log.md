@@ -1,4 +1,13 @@
+## 2026-12-27
+- 更新「README 维护：每个 0.n.x 小版本整体重构中英 README」procedures/readme-minor-release.md（字段 ~description/~paths/~body）
+- 更新「dsh-cobweb 项目知识网」overview.md（字段 ~description/~paths/~body）
+- 新增「发布 0.4.1：记忆面板文案、蛛网页自适应与 README 重构作为补丁版本发布」decisions/2026-12-27-release-0-4-1.md
+- 新增「README 维护：每个 0.n.x 小版本整体重构中英 README」procedures/readme-minor-release.md
+- 新增「蛛网页自适应与渐进披露：窄栏列表与 1–2 层，推断/个人边与关系工具收进高级关系」decisions/2026-12-27-spider-web-adaptive-disclosure.md
+- 新增「记忆面板文案与渐进披露：书面方法名、中文选项标签、折叠取舍与状态」decisions/2026-12-27-memory-panel-copy-disclosure.md
+
 ## 2026-12-26
+- 新增「网络读模型 readBase 跨请求缓存与写入失效」decisions/2026-12-27-net-readbase-cache.md
 - 更新「发布 0.4.0：记忆首期、记忆面板、两页 UI 与 P0 清理作为功能版本发布（npm/GitHub/个人索引）」decisions/2026-12-26-release-0-4-0.md（字段 ~outcome）
 - 更新「测试、体检与打包发布（0.4.0）」procedures/test-lint-release.md
 - 更新「dsh-cobweb 项目知识网」overview.md

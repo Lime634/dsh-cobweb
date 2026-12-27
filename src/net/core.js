@@ -4,6 +4,7 @@
 // appendOverlayOp（在 model.js 的 applyOverlay 里）。所有返回字段是 P5 派生显示字段，不回写文件。
 
 import path from 'node:path'
+import fs from 'node:fs'
 
 import {
   loadProject,
@@ -16,7 +17,7 @@ import {
   appendOverlayOp,
 } from '../cobweb/projects.js'
 import { discoverCases, loadCase, readAnnotations, collectTheoryDocs, theorySummary, packMetaOf } from '../cobweb/cases.js'
-import { readRegistry, readBindings, readCasesRegistry, appendActivity } from '../cobweb/state.js'
+import { readRegistry, readBindings, readCasesRegistry, appendActivity, stateDir } from '../cobweb/state.js'
 import { parseRef, isProjectId, isCaseId, isPackName } from '../cobweb/ids.js'
 import { resolveAnchorRef, inspectAt } from '../cobweb/anchors.js'
 import { computeReadiness } from '../cobweb/readiness.js'
@@ -112,10 +113,34 @@ export function sessionIdOf(session) {
   return null
 }
 
+// ── 跨请求读取缓存（进程级 TTL + 文件 mtime 自动失效；同步不改调用方）──
+const NET_READ_CACHE_TTL_MS = 5000
+const NET_READ_CACHE_MAX = 8
+const _netReadCache = new Map()
+export function invalidateNetCache() { _netReadCache.clear() }
+function _netReadKey(e, lib) {
+  let cfg = ''
+  try { if (typeof e?.getConfig === 'function') cfg = JSON.stringify(e.getConfig() ?? {}) } catch { cfg = '' }
+  let mt = ''
+  const stateFiles = ['projects.json', 'bindings.json', 'cases.json']
+  for (const f of stateFiles) {
+    try { mt += fs.statSync(path.join(stateDir(), f)).mtimeMs + '|' } catch { mt += '0|' }
+  }
+  if (lib) {
+    try { mt += fs.statSync(path.join(path.resolve(lib), 'cases', 'annotations.json')).mtimeMs + '|' } catch { mt += '0|' }
+  }
+  return `${lib || ''}|${cfg}|${mt}`
+}
+
 // 读一次状态目录 + 库内 annotations；坏文件不抛（记 note/issues），空集合继续。
 export function readBase(env) {
   const e = env && typeof env === 'object' ? env : {}
   const lib = resolveLib(e)
+  const key = _netReadKey(e, lib)
+  const hit = _netReadCache.get(key)
+  if (hit && hit.expiresAt > Date.now()) {
+    return { ...hit.value, notes: [...(hit.value.notes || [])], env: e }
+  }
   const notes = []
   let projectsRegistry = { schema: 'dsh-cobweb/projects@1', projects: [] }
   try {
@@ -149,7 +174,13 @@ export function readBase(env) {
       /* annotations 只是推断来源，读不到继续 */
     }
   }
-  return { env: e, lib, projectsRegistry, casesRegistry, bindings, annotations, notes }
+  const _base = { env: e, lib, projectsRegistry, casesRegistry, bindings, annotations, notes }
+  _netReadCache.set(key, { value: _base, expiresAt: Date.now() + NET_READ_CACHE_TTL_MS })
+  while (_netReadCache.size > NET_READ_CACHE_MAX) {
+    const first = _netReadCache.keys().next().value
+    _netReadCache.delete(first)
+  }
+  return { ..._base, notes: [...notes] }
 }
 
 // 项目解析：显式 ?project= 只接受 p-…；顺序 explicit > session > default；stale 不回落。

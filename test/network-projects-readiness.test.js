@@ -731,12 +731,12 @@ test('真实数据只读核对：库 12 旧案例 + 64 插件案例 + 试点 / 3
   // 库侧（只读、稳定事实）：旧 12 个案例 + 可能存在的 <lib>/cases 新式试点。
   // 旧 12 是稳定基线；新式试点由 I4 数据步骤加入，不把总数硬编码成 12，避免数据一加就误判回归。
   const extraCases = r.cases.total - 12
-  assert.equal(extraCases, 65) // 64 个新式插件案例 + 1 个试点；旧 12 是稳定基线
+  assert.equal(extraCases, 67) // 64 个新式插件案例 + 1 个试点 + 2 个 dsh-cobweb 自身设计案例（2026-12-27 新增，draft/unverified）；旧 12 是稳定基线
   assert.equal(r.decisions.case.total, 358) // 旧 6 条 + 新式 352 条
   assert.equal(r.cases.declared.decisions, 68) // 旧 4 个案例有决定 + 64 个新式案例有决定
   assert.equal(r.cases.declared.question_keys, 64) // 新式 64 个案例各声明 question_key；旧案例只在 annotated
-  assert.equal(r.cases.declared.snapshot, 65) // 64 个新式案例 + 试点有 snapshot；旧 12 没有
-  assert.equal(r.cases.declared.anchors, 65) // 声明 anchors 按“有锚点的案例数”计；旧 12 为 0
+  assert.equal(r.cases.declared.snapshot, 67) // 64 个新式案例 + 试点 + 2 个 dsh-cobweb 自身设计案例有 snapshot；旧 12 没有
+  assert.equal(r.cases.declared.anchors, 65) // 声明 anchors 按“有锚点的案例数”计；旧 12 为 0（dsh-cobweb 自身设计案例不声明 anchors）
   assert.equal(r.decisions.case.declared.question_key, 352) // 旧 6 条没有声明 question_key；新式 352 条有
   assert.equal(r.decisions.case.declared.choice, 358)
   assert.equal(r.decisions.case.declared.why, 358)

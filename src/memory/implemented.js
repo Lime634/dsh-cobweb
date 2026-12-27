@@ -37,7 +37,7 @@ export const IMPLEMENTED = {
   'INJ-06': ['implemented', 'maxTokensPerTurn / maxEntries / 会话去重 / 来源标记'],
   'INJ-07': ['partial', '来源与参考指南、untrusted 包裹；外部记忆 notice 未实现'],
   'INJ-08': ['implemented', '6 个 memory_* 工具 + /memory search|read'],
-  'INJ-09': ['partial', 'fail-open、注入/失败审计；ack/未调用回退提示未实现'],
+  'INJ-09': ['partial', 'fail-open、注入/失败审计；turn/end 宿主确认后提升 pending→seen（已测）；5 分钟超时兜底；未调用回退提示未实现'],
   'INJ-10': ['partial', 'off / write-only / auto 会话模式 + 子 agent 跳过；chat/work 未实现'],
   // WRT
   'WRT-01': ['partial', 'explicit direct/candidate/off、auto→candidate；risky ask 审批未实现'],

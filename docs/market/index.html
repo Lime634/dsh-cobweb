@@ -39,32 +39,33 @@
 
   <div class="links">
     <a href="https://github.com/Lime634/dsh-cobweb">GitHub</a>
-    <a href="https://www.npmjs.com/package/dsh-cobweb">npm（0.4.0）</a>
-    <a href="https://github.com/Lime634/dsh-cobweb/releases/tag/v0.4.0">Release v0.4.0</a>
+    <a href="https://www.npmjs.com/package/dsh-cobweb">npm（0.4.1）</a>
+    <a href="https://github.com/Lime634/dsh-cobweb/releases/tag/v0.4.1">Release v0.4.1</a>
     <a href="https://dsh.so/">DSH.SO 插件市场</a> <span class="note">（已提交，待审核）</span>
     <a href="index.json">插件索引 index.json</a>
   </div>
 
   <h2>安装</h2>
-  <p><strong>0.4.0 已发布到 npm、GitHub 与个人索引</strong>（npm <code>latest</code> 为 <code>0.4.0</code>；0.3.1 为上一版）。</p>
+  <p><strong>0.4.1 已发布到 npm、GitHub 与个人索引</strong>（npm <code>latest</code> 为 <code>0.4.1</code>；0.4.0 与 0.3.1 为历史版本）。</p>
   <p>推荐直接装 npm 最新版：</p>
-  <pre><code>dsh-cobweb@0.4.0</code></pre>
-  <p>或通过个人索引/固定版本安装：在 <strong>插件 → 发现</strong> 添加本索引源；索引含 <code>0.4.0</code>（npm 源）与 <code>0.3.1</code>（npm 回退）。也可钉 GitHub tag / 下载 Release 附件：</p>
-  <pre><code>github:Lime634/dsh-cobweb#v0.4.0
-file:/绝对路径/dsh-cobweb-0.4.0.tgz</code></pre>
+  <pre><code>dsh-cobweb@0.4.1</code></pre>
+  <p>或通过个人索引/固定版本安装：在 <strong>插件 → 发现</strong> 添加本索引源；索引含 <code>0.4.1</code>、<code>0.4.0</code> 与 <code>0.3.1</code>（均为 npm 源）。也可钉 GitHub tag / 下载 Release 附件：</p>
+  <pre><code>github:Lime634/dsh-cobweb#v0.4.1
+file:/绝对路径/dsh-cobweb-0.4.1.tgz</code></pre>
 
   <h2>它做什么</h2>
   <ul>
     <li><strong>项目知识网</strong>：<code>&lt;项目根&gt;/cobweb/</code> 记录项目是什么、契约、做法、约束与决定；4 个 <code>cobweb_*</code> 工具读写，<code>cobweb_check</code> 做结构/一致性体检。</li>
     <li><strong>决策网络</strong>：理论（OKF 包 + digest）、只读案例（旧 12 + 新式 OKF 案例包 + 推断侧车）、项目 <code>basis</code>/Decision/锚点/<code>influences</code> 由同一个检索与面板连起来。</li>
     <li><strong>两页面板</strong>：<strong>蛛网</strong>（按需 ego 图/搜索）与<strong>设置</strong>（记忆/知识库/项目）；条目详情走只读服务端 HTML <code>/okf/entry</code>。旧五页已按 P0 删除。</li>
-    <li><strong>通用记忆（0.4.0 首期）</strong>：<code>memory_search/read/write/forget/status/review</code> 6 工具 + <code>/memory</code> + 设置 → 记忆；默认 <code>manual</code>，5 预设，11 个可单独拨的 WIRED 控件；91 项台账（40 implemented / 34 partial / 17 design）留在 <code>/memory status --json</code>，成品面板不展示内部会计与首期提示。不是全量记忆系统：无自动捕获/注入（除非选预设）、无审批瀑布、无语义/图/因果/外部/同步/云/自更新，12 项本期不做。</li>
+    <li><strong>通用记忆</strong>：<code>memory_search/read/write/forget/status/review</code> 6 工具 + <code>/memory</code> + 设置 → 记忆；默认 <code>manual</code>，5 预设，11 个可单独调整的方法；面板以书面名称、选项中文标签与每项说明呈现，预设取舍与状态折叠，不展示内部完成度台账。不是全量记忆系统：未做审批瀑布、模型总结捕获、语义/图/因果、外部/同步/云与条目编辑 UI。</li>
+    <li><strong>0.4.1</strong>：记忆面板文案与渐进披露；蛛网页窄栏显示关系列表与最多 2 层、全宽/全屏显示关系图与 1–4 层，推断/个人边与路径/边清单/手工补边收进高级关系；中英 README 整体重构。</li>
     <li><strong>案例冻结</strong>：<code>/cobweb case freeze|add</code>；<code>/cobweb</code> 为主命令，<code>/scribe</code> 保留一版别名。</li>
     <li><strong>不设计验收</strong>：没有门、报告、签字、评分；工具只校形状不校真假，不自动排序“更好”。测试/检查全绿不是效果证明。</li>
   </ul>
 
   <h2>旧包</h2>
-  <p>旧 scoped 包 <code>@lime634/dsh-cobweb@0.3.0</code> 与旧名 <code>@lime634/dsh-scribe</code>（0.2.1 / 0.0.0-stage）均已弃用（npm 标记 deprecated），请迁移到裸名 <code>dsh-cobweb</code>（npm 当前 0.4.0）。</p>
+  <p>旧 scoped 包 <code>@lime634/dsh-cobweb@0.3.0</code> 与旧名 <code>@lime634/dsh-scribe</code>（0.2.1 / 0.0.0-stage）均已弃用（npm 标记 deprecated），请迁移到裸名 <code>dsh-cobweb</code>（npm 当前 0.4.1）。</p>
 
   <footer>
     <p>完整说明见 <a href="https://github.com/Lime634/dsh-cobweb#readme">README</a> 与 <a href="https://github.com/Lime634/dsh-cobweb/blob/main/CHANGELOG.md">CHANGELOG</a>。本页是静态索引说明；插件索引格式见 <a href="index.json">index.json</a>。</p>

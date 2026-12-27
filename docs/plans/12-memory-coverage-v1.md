@@ -65,8 +65,8 @@
 
 | ID | 方法 | 类型 | 包含 / 可选项 | 来源示例 | 归属 |
 |---|---|---|---|---|---|
-| CAP-01 | 显式写入 | M | 工具/命令/面板/人改；add/update/replace/remember/consolidate/导入单条；`userRequested`/来源角色 | memento `memory`、auto `memory_write`、fish `remember`、meow `memory_remember/update`、prime `memory_write/add/update`、mnemon `mnemon_remember/runtime_memory/document_create`、memoir `memoir_record/update`、project-memory `remember`、projects_memory、Dot `remember/correct_memory`、causal `record_*`、OKF `cobweb_write` | MEM-1 |
-| CAP-02 | 对话自动捕获 | M | 触发：轮首 / 轮末 / 事件（决策、错误、偏好、工具结果、压缩摘要）/ 每轮；入队/同步；每会话/每工作区；写前候选 | memos `turn/end` 串行队列、memento `compaction/*` 提案、prime `session/event` L0 + `turn/end`、auto `autoSummarize`、meow `reflect`/dream、Dot 夜间 dreaming、deja 自动召回（读，不是写） | MEM-1 |
+| CAP-01 | 手动写入 | M | 工具/命令/面板/人改；add/update/replace/remember/consolidate/导入单条；`userRequested`/来源角色 | memento `memory`、auto `memory_write`、fish `remember`、meow `memory_remember/update`、prime `memory_write/add/update`、mnemon `mnemon_remember/runtime_memory/document_create`、memoir `memoir_record/update`、project-memory `remember`、projects_memory、Dot `remember/correct_memory`、causal `record_*`、OKF `cobweb_write` | MEM-1 |
+| CAP-02 | 自动记录对话 | M | 触发：轮首 / 轮末 / 事件（决策、错误、偏好、工具结果、压缩摘要）/ 每轮；入队/同步；每会话/每工作区；写前候选 | memos `turn/end` 串行队列、memento `compaction/*` 提案、prime `session/event` L0 + `turn/end`、auto `autoSummarize`、meow `reflect`/dream、Dot 夜间 dreaming、deja 自动召回（读，不是写） | MEM-1 |
 | CAP-03 | 存量索引 | M | 会话日志 / 项目文档 / 仓库代码 / 外部来源目录；懒索引 / 全扫；路径+行号 | deja 零捕获日志索引、prime `conversation_search`/L0 历史读面、project-memory `index_doc/index_repo/watch_repo`（读时懒索引）、projects/项目文档、Dot `.agent/memory/*` 只读、OKF 无 | MEM-1（+MEM-6） |
 | CAP-04 | 后台蒸馏 / 整理 | M | 自动总结 / L0→L3 / dream / ruminate / reflect / idle review / consolidate / 睡眠整理；手动/定时；模型预算 | auto `autoSummarize`（默认关）、prime L0→L3、meow dream/reflect、memos full-memory L2/L3/skill、memoir 自动蒸馏（AND 门 + followup）、Dot dreaming、mnemon idle review、causal `consolidate` | MEM-1（+MEM-5/7） |
 | CAP-05 | 写入内容与门槛 | O | 写什么：原话/事实/偏好/决策/过程/摘要/经验/目标/blocker；最小重要度/消息数/价值门/证据门；每日配额、冷却、重复窗口；写前查重/去重/事实键；网络工具守卫 | auto 4 类型 + `minImportance` + web-tool guard、fish 事实键/配额/重复强化、prime `extract.minMessages`/`minImportance`、meow 0.8 合并、memento 提案、mnemon 写入纪律、Dot `userRequested` | MEM-1/2 |
@@ -76,8 +76,8 @@
 
 | ID | 方法 | 类型 | 包含 / 可选项 | 来源示例 | 归属 |
 |---|---|---|---|---|---|
-| STO-01 | 主形态 | O | 单文件 MD / 多文件 MD / typed OKF / JSON / JSONL / SQLite / 哈希分片（JSON/SQLite/分片为显式 backend，须可导出 MD）；Markdown 共同底座；每作用域一个主真源；其他为派生/导出；默认预设不使用 JSON/SQLite 主形态 | auto 单条 MD + `MEMORY.md`；memoir JSON 事实源 + MD 投影；OKF typed OKF；fish 每会话/工作区 JSON；memento SQLite；meow 7 层 SQLite；prime SQLite + JSONL；project-memory 32KB 分片；mnemon 运行时 MD + 文档 MD + Provider | MEM-2 |
-| STO-02 | 作用域与分层 | O | 会话 / 项目 / 工作区 / 用户 / 全局 / 团队 / agent；`user`/`agent` 轨；user-global/workspace；L0/L1/L2/L3；每项目独立库；跨项目/worktree 只读引用 | memento 2 轨×2 层×agent；auto user/project + cross_project/worktree；mnemon global/workspace/workspaces/custom；prime L0-L3；projects-mode 项目；Dot 每项目 SQLite + 个人 profile；fish 会话/工作区 + 分支继承/`/copy-to`；deja 项目/团队；OKF 项目/库/用户状态 | MEM-2（+MEM-6） |
+| STO-01 | 存储形态 | O | 单文件 MD / 多文件 MD / typed OKF / JSON / JSONL / SQLite / 哈希分片（JSON/SQLite/分片为显式 backend，须可导出 MD）；Markdown 共同底座；每作用域一个主真源；其他为派生/导出；默认预设不使用 JSON/SQLite 主形态 | auto 单条 MD + `MEMORY.md`；memoir JSON 事实源 + MD 投影；OKF typed OKF；fish 每会话/工作区 JSON；memento SQLite；meow 7 层 SQLite；prime SQLite + JSONL；project-memory 32KB 分片；mnemon 运行时 MD + 文档 MD + Provider | MEM-2 |
+| STO-02 | 生效范围 | O | 会话 / 项目 / 工作区 / 用户 / 全局 / 团队 / agent；`user`/`agent` 轨；user-global/workspace；L0/L1/L2/L3；每项目独立库；跨项目/worktree 只读引用 | memento 2 轨×2 层×agent；auto user/project + cross_project/worktree；mnemon global/workspace/workspaces/custom；prime L0-L3；projects-mode 项目；Dot 每项目 SQLite + 个人 profile；fish 会话/工作区 + 分支继承/`/copy-to`；deja 项目/团队；OKF 项目/库/用户状态 | MEM-2（+MEM-6） |
 | STO-03 | 原始日志 / 水位 / 快照 | O | 原始会话日志、L0 水位、历史读面；会话/轮次快照、注入快照、冻结 Hot Memory、turn View、快照退役占位 | prime L0 写停 + DRSC 投影；deja 已有会话日志；auto 会话快照；memento 快照；memoir 每会话快照；meow 首轮/重注入；mnemon turn View + 快照替换；OKF 无 | MEM-2/4 |
 | STO-04 | 派生索引 / 缓存 / 投影 | M | FTS/BM25/向量/图/`MEMORY.md`/`notes` 投影/refs；可重建；索引不是第二套真源 | auto `MEMORY.md`；memoir `PROJECT_MEMORY.md`；OKF index/notes/refs；fish 检索词；meow 7 层表；prime `memory.db`；deja FTS；mnemon BM25 实验 | MEM-2/3 |
 | STO-05 | 存储位置 / 后端 / Provider | O | 本地目录、全局/工作区/自定义；SQLite/JSON/MD；Mnemon Native + 8 第三方 Provider；记忆空间创建/更新/合并；库多包；per-profile/namespace | mnemon Provider 9 个；memento `dbPath`；auto `memoryDir`；fish 库/备份目录；prime `dataDir`；memos `home`/`profileId`/跨 profile 共享；OKF `libraryDir`/`cobwebDir`/多库；deja 索引/配置 | MEM-2 |
@@ -101,14 +101,14 @@
 
 | ID | 方法 | 类型 | 包含 / 可选项 | 来源示例 | 归属 |
 |---|---|---|---|---|---|
-| INJ-01 | 自动召回 / 注入触发 | M | **通用/项目记忆召回**：会话开始/首轮、每轮/每步、每用户消息命中、动作前、失败后、压缩后、显式召回；无自动注入（仅手动）；**不含 CORE-10 项目地图/库地图（KNW I）、项目指令（PRJ-04）、决策/证据读取（KNW/DEC-06）** | auto/memento/memoir 首轮或会话冻结；memos/prime/mnemon 每轮 pre-step；fish hint+动态 context；meow 首轮+命中+压缩后；deja 当前 hooks；projects-mode 项目记忆/指令（指令归 PRJ-04）；project-memory `[Memory Inject]`；OKF 项目地图归 KNW-05 | MEM-4 |
+| INJ-01 | 自动带入记忆 | M | **通用/项目记忆召回**：会话开始/首轮、每轮/每步、每用户消息命中、动作前、失败后、压缩后、显式召回；无自动注入（仅手动）；**不含 CORE-10 项目地图/库地图（KNW I）、项目指令（PRJ-04）、决策/证据读取（KNW/DEC-06）** | auto/memento/memoir 首轮或会话冻结；memos/prime/mnemon 每轮 pre-step；fish hint+动态 context；meow 首轮+命中+压缩后；deja 当前 hooks；projects-mode 项目记忆/指令（指令归 PRJ-04）；project-memory `[Memory Inject]`；OKF 项目地图归 KNW-05 | MEM-4 |
 | INJ-02 | 注入通道 / 位置 | O | systemPrompt section/context、pre-step 追加/原位替换、developer/message、用户消息前/后、tool result、guide；稳定 vs 易变；`STATE/[必读]` 全文/版本；`[Memory Inject]` | memento section；fish context+hint；memos 追加 user 消息；prime 合成消息；meow 独立 user 消息；mnemon snapshot 消息；projects-mode 原位替换；project-manager STATE/[必读]；project-memory `[Memory Inject]`；OKF 三段 | MEM-4 |
 | INJ-03 | 冻结 / 快照 | O | 首条 USER/会话/轮次冻结、`on-change`、`session-start`；快照版本/退役/保留；空则 0；`[必读]` 版本化全文 | auto 首条 USER 后冻结（systemPrompt）；memento 首帧（systemPrompt -50）；memoir 首帧（150）；meow 首轮（pre-step）；mnemon 每轮不可变 View + 快照替换；project-manager `[必读]` 按 hash 版本；prime/OKF 无显式冻结 | MEM-4 |
-| INJ-04 | 压缩边界 | M | 摘要前剥离瞬态记忆、压缩后重注入/重召回、checkpoint、退役快照、压缩摘要提案、首轮提醒 | mnemon `summaryWithoutTransientMemory` + 恢复；prime 压缩后增强召回；meow releaseSeen + 重注入；memento 压缩摘要→提案；deja 当前 pre-compaction；OKF 无 | MEM-4 |
-| INJ-05 | 内容形态 | O | 全量、摘要、索引/地图、命中片段、Hot Memory、projection、上下文包、active slot 常驻；只给线索 | auto 索引；memento 快照；auto/memento 首轮；OKF 地图；projects 索引；mnemon View；fish 命中条目；causal directory | MEM-4 |
-| INJ-06 | 预算 / 截断 / 去重 / 优先级 | O | token/char/byte 上限、工作区 60% 份额、topK、每会话去重、重复窗口、来源优先级、条目上限 | memento 硬字符预算；auto maxBytes/60%；fish 6 条/800 字/repeatWindow；prime 2000 字/去重；meow top-2/8/20；memos 6000 字；mnemon View 65536；OKF 200 token | MEM-4 |
+| INJ-04 | 压缩后恢复记忆 | M | 摘要前剥离瞬态记忆、压缩后重注入/重召回、checkpoint、退役快照、压缩摘要提案、首轮提醒 | mnemon `summaryWithoutTransientMemory` + 恢复；prime 压缩后增强召回；meow releaseSeen + 重注入；memento 压缩摘要→提案；deja 当前 pre-compaction；OKF 无 | MEM-4 |
+| INJ-05 | 带入内容形式 | O | 全量、摘要、索引/地图、命中片段、Hot Memory、projection、上下文包、active slot 常驻；只给线索 | auto 索引；memento 快照；auto/memento 首轮；OKF 地图；projects 索引；mnemon View；fish 命中条目；causal directory | MEM-4 |
+| INJ-06 | 每轮带入上限 | O | token/char/byte 上限、工作区 60% 份额、topK、每会话去重、重复窗口、来源优先级、条目上限 | memento 硬字符预算；auto maxBytes/60%；fish 6 条/800 字/repeatWindow；prime 2000 字/去重；meow top-2/8/20；memos 6000 字；mnemon View 65536；OKF 200 token | MEM-4 |
 | INJ-07 | 来源 / 信任 / 指南 / 提醒 | O | 来源标记、`untrusted` 包裹、新鲜度/引用提示、静态 guide、规则、用法提示、外部记忆 notice | memos `<memos_context>` 不可信；meow 外部库 notice/guide；memento 快照标记；fish hint；prime 注入确认；OKF 地图/库地图；deja 来源声明 | MEM-4 |
-| INJ-08 | 手动召回 / 工具拉取 | M | `memory_search`/`memory_read`/`/recall`/`/memory query`/工具；模型不调用就没有；地图+工具 | 全部；memento `memory_recall`；memos 6 工具；mnemon route/recall；deja MCP；OKF find/show | MEM-4 |
+| INJ-08 | 主动检索记忆 | M | `memory_search`/`memory_read`/`/recall`/`/memory query`/工具；模型不调用就没有；地图+工具 | 全部；memento `memory_recall`；memos 6 工具；mnemon route/recall；deja MCP；OKF find/show | MEM-4 |
 | INJ-09 | 失败回退 / 确认 / 审计 | M | fail-open/原 decision；注入确认/ack；注入审计；空/超时回退；空轮沿用上一条；最近召回原因；未调用回退 | memos fail-open；prime ack；auto audit；fish trace；memento 审计；OKF 库 recall（项目地图不记）；deja log | MEM-4/9 |
 | INJ-10 | 模式 / 子 agent 门控 | O | off/只写/自动/chat/work；每会话覆盖；子 agent 继承/隔离；排除工作区；权限 | prime 4 档+只写；auto default/workspace-only/off；mnemon excluded；memos toolsEnabled；meow 三参与；deja policy；OKF 仅全局/子 agent 提示 | MEM-4/11 |
 
@@ -116,7 +116,7 @@
 
 | ID | 方法 | 类型 | 包含 / 可选项 | 来源示例 | 归属 |
 |---|---|---|---|---|---|
-| WRT-01 | 写入策略 / 审批 | O | 直接/自动、审批 `ask`、候选、关闭；按 track/scope/source 覆盖；`confirmWrites`；`userRequested`；审批不可绕过；审批载荷=被改全文；被拒也审计 | memento `writePolicy` ask/auto/off + 审批瀑布；mnemon `confirmWrites` + pre-execute；prime 写工具门；auto 候选/核实；project-manager 唯一写通道；Dot `userRequested`；OKF 直接写 | MEM-8（SAFE-3） |
+| WRT-01 | 写入规则与审批 | O | 直接/自动、审批 `ask`、候选、关闭；按 track/scope/source 覆盖；`confirmWrites`；`userRequested`；审批不可绕过；审批载荷=被改全文；被拒也审计 | memento `writePolicy` ask/auto/off + 审批瀑布；mnemon `confirmWrites` + pre-execute；prime 写工具门；auto 候选/核实；project-manager 唯一写通道；Dot `userRequested`；OKF 直接写 | MEM-8（SAFE-3） |
 | WRT-02 | 候选 / 核实 / 证据 | M | candidate→verified；逐字证据；disputed/superseded 不注入；内容变更降级；提案/审查队列；人确认 | auto 4 状态+证据引文；memento proposals；prime room review；meow 信任；OKF `verified`/tier；Dot 未独立核验 | MEM-8（SAFE-3） |
 | WRT-03 | 预算 / 配额 / 限流 | O | 硬字符预算、条目上限、每日配额、重复窗口、价值门、容量、成本上限；OKF ingest 模型调用预算（`maxTokensPerRun/Day`，0=不限；默认 50k/100k 为观察/候选） | memento 4 层硬预算；auto minImportance/maxBytes；fish 8 条/天；prime 预算/成本；meow 容量；mnemon 文档/空间容量 | MEM-8（+MEM-1/5） |
 | WRT-04 | 去重 / 合并 / 冲突 / 替代 | M | 同名更新、事实键、相似合并（含 project-memory `dedupOverlap`/`reinforceBand`/`autoMergeCos`/`prev`）、consolidate、唯一子串条件写、写前相似候选/显式 resolution、冲突检测/裁决、invalidate、supersede、resolve_updates、双机 reconciliation | auto 同名/候选；fish 事实键/显式取代；meow 0.8 合并；memento consolidate/唯一子串；prime conflicts/room/失效；causal invalidate/resolve；memoir 写前候选/update/supersede/force；mnemon reconcile；OKF 同 path 更新 | MEM-8（+MEM-5/7） |
@@ -129,7 +129,7 @@
 
 | ID | 方法 | 类型 | 包含 / 可选项 | 来源示例 | 归属 |
 |---|---|---|---|---|---|
-| LIF-01 | 时间衰减 / 新鲜度 | O | 半衰期、地板、重要度延长、情绪半衰期、priority 衰减、recency 权重、任务→项目→全局晋升/衰减 | prime 30 天/0.5 地板；fish 30 天/情绪 7 天/重要度延长；auto aging；meow 近期；memos trace priority decay；project-memory 晋升/衰减 | MEM-5 |
+| LIF-01 | 时效衰减 | O | 半衰期、地板、重要度延长、情绪半衰期、priority 衰减、recency 权重、任务→项目→全局晋升/衰减 | prime 30 天/0.5 地板；fish 30 天/情绪 7 天/重要度延长；auto aging；meow 近期；memos trace priority decay；project-memory 晋升/衰减 | MEM-5 |
 | LIF-02 | 过期 / 有效期 / 陈旧 | O | `validUntil`、`staleAfterDays`、aging tier、`as_of`、renew、historical、过期清理 | auto validUntil/stale/health renew；prime 时效三档/回放；OKF deprecated；meow TTL 线索（个人）；fish dated | MEM-5 |
 | LIF-03 | 重要度 / 读取加权 | O | importance、reads 加权、priority、保护、emotion、稳定事实不淡 | auto reads/importance；fish importance/情绪；meow importance；prime priority；memos value/priority | MEM-5 |
 | LIF-04 | 归档 / 清理 / 删除 / 恢复（手动） | M | prune/delete/delete_all、trash/undo、archive、landfill、forget、恢复、保留期、软删/硬删、pin/disable 软控制、陈旧归档建议；自动清理/保留期归 LIF-07 | auto delete/prune/delete_all；fish 删除/恢复/彻底清理/备份；memento remove；deja forget（`delete` 语义未证；`restore` 是代码恢复，D/非记忆）；project-memory 归档；project-manager landfill（retire/merge/restore-dir/purge-retired）；projects memory 归档；prime 退场/恢复/清理；meow 归档；Dot 陈旧归档建议；OKF lib trash/undo/disabled + `cobweb_write(remove)` | MEM-5 |

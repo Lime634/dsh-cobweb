@@ -1,6 +1,7 @@
-# 记忆 skill、面板指南与 P0-C 面板清理（CTL-09，2026-12-26，未发版）
+# 记忆 skill、面板指南与 P0-C 面板清理（CTL-09，2026-12-26，已随 0.4.0 交付）
 
-> 状态：**已实现（未发版）**。`CTL-09` 由 `partial` 升 `implemented`（X 接口）：新增 bundled `memory` skill，保留并更新 `cobweb` skill，补 README/计划中的面板与用法指南；不新增开关、不改预设/默认值/运行行为、不改 WIRED 11 项。
+> 状态：**已实施（已随 0.4.0 一同交付；未单独发版）**。`CTL-09` 由 `partial` 升 `implemented`（X 接口）：新增 bundled `memory` skill，保留并更新 `cobweb` skill，补 README/计划中的面板与用法指南；不新增开关、不改预设/默认值/运行行为、不改 WIRED 11 项。
+> **后记（2026-12-27，未发版）**：面板文案与信息层级以 [18](./18-memory-panel-copy-and-disclosure.md) 为准；蛛网页自适应与渐进披露见 [19](./19-spider-web-adaptive-disclosure.md)；中英 README 结构按 [20](./20-readme-restructure.md) 重写。
 > 计数：`40 implemented / 34 partial / 17 design`（80 个可配置 M/O 仍 `31/32/17`）；91 = 11 可拨 + 24 已实现·恒开/命令用 + 9 恒开不变量/接口（7 I + 2 X：`CTL-02`、`CTL-09`）+ 30 未接线 partial + 17 design。
 > 依据：[12 覆盖](./12-memory-coverage-v1.md) §4 CTL-09、§5.6；[13 开关](./13-memory-switches-v1.md) §10.1；[14 首期](./14-memory-first-slice.md)；[15 面板](./15-memory-panel.md)。本页是实现记录（CTL-09 + P0-C 面板清理）；未发版；实时验证见 §4/§6。
 

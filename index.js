@@ -2131,7 +2131,12 @@ export function apply(ctx, rawConfig) {
         execute: (args, exec) => withLibrary(args?.library, () => tool.execute(args, exec)),
       })
       for (const tool of createCobwebTools({ getLib, pluginVersion: PLUGIN_VERSION, webDir: cfg.cobwebDir })) {
-        ctx.tools.register(withLibParam(tool))
+        try {
+          ctx.tools.register(withLibParam(tool))
+        } catch (e) {
+          // 单工具注册失败不拖垮其余 cobweb_*：已有记忆工具的 per-tool 隔离同理。
+          console.warn(`[dsh-cobweb] 注册工具 ${tool?.name ?? '(unknown)'} 失败：`, String(e?.message ?? e))
+        }
       }
     } catch (e) {
       // 工具注册失败不该拖垮插件：面板、命令、蒸馏都不依赖它
